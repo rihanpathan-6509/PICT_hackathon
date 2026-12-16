@@ -4,10 +4,12 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { parquetWriteFile } from 'hyparquet-writer';
 import { specification } from '../app/api/openapi.js';
-import { commands, login } from '../app/validators/public.js';
+import { commands, login, queries } from '../app/validators/public.js';
 import collection from '../postman/EpiWatch.postman_collection.json' with { type: 'json' };
 import { stageFacilities } from '../app/services/facilities.js';
 import config from './fixtures/facility-map.json' with { type: 'json' };
+import examples from '../docs/workspaces.json' with { type: 'json' };
+import { responses } from '../app/validators/dto.js';
 
 it('covers every OpenAPI operation and required header with the Postman demo', () => {
   const { paths } = specification();
@@ -137,4 +139,22 @@ describe('Facility staging', () => {
     expect(staged[0].location).toEqual(point);
     expect(staged[0]).not.toHaveProperty('unused');
   });
+});
+
+it('validates all nine frontend examples against the public request and response schemas', () => {
+  expect(Object.keys(examples)).toHaveLength(9);
+  for (const { url, method, query, body, response } of Object.values(examples)) {
+    const route = url
+      .slice(5)
+      .replace('/inv_demo', '/:id')
+      .replace(/\/DEMO-D0[12]/, '/:district_id');
+    if (method === 'GET') queries[route].parse(query);
+    else commands[route].parse(body);
+    expect(responses[route].parse(response.data)).toEqual(response.data);
+    expect(response.meta).toMatchObject({
+      simulation_run_id: 'run_demo',
+      inference_run_id: 'inf_demo_001',
+      data_mode: 'mock',
+    });
+  }
 });

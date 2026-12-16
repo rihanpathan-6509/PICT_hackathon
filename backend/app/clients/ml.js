@@ -1,16 +1,77 @@
 import axios from 'axios';
-import { check, ApiError } from '../core/utils.js';
+import { check, ApiError, engines, pick } from '../core/utils.js';
 import { mock } from './mock.js';
 import { inference, scenario, recommendation } from '../validators/dto.js';
+import { inferenceRequest, normalizeResult, readiness, engineMetadata } from '../validators/ml.js';
 const shapes = { infer: inference, simulate: scenario, allocate: recommendation };
-export function createClient({ mlUrl, timeout, token }) {
+const errors = {
+  VERSION_MISMATCH: 'Incompatible ML feature or config version',
+  MOCK_DISABLED: 'ML mock requests disabled',
+  MODELS_UNAVAILABLE: 'All engines unavailable',
+  SHIELD_UNAVAILABLE: 'Shield unavailable',
+  VALIDATION_ERROR: 'ML rejected the request schema',
+  UNAUTHORIZED: 'ML authentication failed',
+};
+function failure(err, input) {
+  const payload = err.response?.data?.error;
+  const code = payload?.code;
+  const message =
+    err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT'
+      ? 'ML request timed out'
+      : Object.hasOwn(errors, code)
+        ? errors[code]
+        : 'ML service unavailable';
+  const error = new ApiError(503, message);
+  if (code === 'MODELS_UNAVAILABLE') {
+    const detail = payload.details?.[0];
+    const parsed = engineMetadata.safeParse(detail);
+    if (
+      parsed.success &&
+      detail.inference_run_id === input.inference_run_id &&
+      detail.simulation_run_id === input.simulation_run_id &&
+      detail.data_mode === input.data_mode &&
+      detail.feature_version === input.feature_version &&
+      Date.parse(detail.as_of_timestamp) === Date.parse(input.as_of_timestamp) &&
+      engines.every((e) => parsed.data.engine_statuses[e].status === 'unavailable')
+    )
+      error.engines = parsed.data;
+  }
+  return error;
+}
+function planningPayload(action, input) {
+  const common = pick(input, 'simulation_run_id inference_run_id');
+  const props =
+    action === 'allocate'
+      ? 'resource_type available_units minimum_reserve'
+      : 'district_id horizon_days assumptions';
+  return {
+    ...common,
+    ...pick(input, props),
+    evidence: (input.evidence ?? []).map((row) => ({
+      engine: 'horizon',
+      metric: 'resource_gap',
+      value: row.gap,
+      unit: row.unit,
+      source_ref: [
+        input.inference_run_id,
+        row.district_id ?? input.district_id,
+        row.target_date,
+        row.resource_type ?? input.resource_type,
+      ].join('/'),
+      observed_at: input.as_of_timestamp,
+      model_version: input.model_version,
+    })),
+  };
+}
+export function createClient({ mlUrl, timeout, token, httpMock = false }) {
   const http =
     mlUrl &&
     axios.create({
-      baseURL: mlUrl + '/internal/v1/',
+      baseURL: mlUrl.replace(/\/+$/, '') + '/internal/v1/',
       headers: { 'X-Internal-Token': token },
-      timeout,
+      timeout: timeout ?? 15000,
       maxRedirects: 0,
+      proxy: false,
       maxContentLength: 16000000,
     });
   return {
@@ -18,21 +79,44 @@ export function createClient({ mlUrl, timeout, token }) {
       if (!http) return 'unavailable';
       try {
         const { data } = await http.get('health');
-        return data.status === 'ok' || data.ready === true ? 'ok' : 'unavailable';
+        const info = readiness.safeParse(data);
+        if (!info.success) return 'unavailable';
+        const states = Object.values(info.data.engine_statuses);
+        if (
+          engines.some(
+            (name) =>
+              info.data.engine_statuses[name].status !== 'unavailable' &&
+              !info.data.model_versions[name],
+          )
+        )
+          return 'unavailable';
+        if (info.data.ready && states.every((e) => e.status === 'ok')) return 'ok';
+        return states.some((e) => e.status !== 'unavailable') ? 'partial' : 'unavailable';
       } catch {
         return 'unavailable';
       }
     },
     async invoke(action, input) {
+      const local = input.data_mode === 'mock' && !httpMock;
       let raw;
-      if (input.data_mode === 'mock') raw = mock[action](input);
+      if (local) raw = mock[action](input);
       else {
-        check(http && input.data_mode === 'simulation', 503, 'ML service not configured');
+        check(
+          http && ['simulation', 'mock'].includes(input.data_mode),
+          503,
+          'ML service not configured',
+        );
+        let payload;
+        if (action === 'infer') {
+          const result = inferenceRequest.safeParse(input);
+          payload = check(result.success && result.data, 503, 'Invalid ML inference input');
+        } else payload = planningPayload(action, input);
         try {
-          raw = (await http.post(action, input)).data;
-        } catch {
-          throw new ApiError(503, 'ML service unavailable');
+          raw = (await http.post(action, payload)).data;
+        } catch (err) {
+          throw failure(err, input);
         }
+        if (action === 'infer') return normalizeResult(raw, payload);
       }
       const parsed = shapes[action].safeParse(raw);
       return check(parsed.success && parsed.data, 503, 'Invalid ML response');

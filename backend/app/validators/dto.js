@@ -63,7 +63,7 @@ export const demand = z
     projected_demand: amount,
     available_capacity: amount,
     gap: amount,
-    unit: key,
+    unit: string,
   })
   .refine((p) =>
     p.projected_demand == null || p.available_capacity == null
@@ -87,7 +87,7 @@ export const reporting = z.object({
   completeness: ratio,
   timeliness: ratio,
   blind_spot: boolean.nullable(),
-  affected_facility_ids: ids,
+  affected_facility_ids: z.array(key).max(10000),
   history: list(z.object({ date: day, completeness: ratio })),
 });
 const investigation = z.object({
@@ -139,7 +139,7 @@ const job = z.object({ job_id: key, status: key, inference_run_id: key });
 export const status = z.enum(['ok', 'partial', 'unavailable']);
 export const statuses = z.object(
   Object.fromEntries(
-    engines.map((e) => [e, z.union([status, z.object({ status, reason: string.optional() })])]),
+    engines.map((e) => [e, z.union([status, z.object({ status, reason: string.nullish() })])]),
   ),
 );
 const mode = z.enum(['mock', 'simulation']);
@@ -151,15 +151,56 @@ export const inference = z.object({
   model_versions: z.record(key, model_version),
   engine_statuses: statuses,
   quality_flags: ids,
-  pulse: list(alert),
+  pulse: z.array(alert.extend({ alert_id: key.nullish() })).max(36 * 366),
   // A complete Maharashtra replay contains 36 districts x (28 prior days + origin).
   echo: z.array(reporting.extend({ ...district, date: day })).max(36 * 29),
-  nexus: list(cluster),
+  nexus: list(cluster.extend({ cluster_id: key.nullish() })),
   horizon: z.object({ case_forecasts: list(forecast), resource_forecasts: list(resources) }),
   prism: list(risk),
   shield: list(recommendation),
 });
+const change = z.object({ target_id: key, status: key, version: count });
+const delivery = allocation.extend({
+  dispatched_units: count,
+  received_units: count,
+  pending_dispatch: count,
+  in_transit: count,
+});
+const movement = change.extend({ ...district, dispatched_units: count, received_units: count });
 export const responses = {
+  'bridge/reassign': change.extend({ assigned_user_id: key }),
+  'bridge/revise': change.extend({ allocations: list(allocation), unmet_demand: count }),
+  'bridge/dispatch': movement,
+  'bridge/receive': movement,
+  'bridge/progress': change.extend({
+    resource_type: key,
+    allocations: list(delivery),
+    progress: z.enum([
+      'proposed',
+      'rejected',
+      'awaiting_dispatch',
+      'in_transit',
+      'partially_received',
+      'delivered',
+      'no_units',
+    ]),
+  }),
+  'bridge/audit': list(
+    z.object({
+      allocations: list(allocation).nullable(),
+      audit_id: key,
+      actor_id: key,
+      action: string,
+      created_at: instant,
+      result: key,
+      version: nullable,
+      decision: key.nullable(),
+      district_id: key.nullable(),
+      units: nullable,
+      previous_assignee: key.nullable(),
+      assigned_user_id: key.nullable(),
+    }),
+  ),
   health: z.object({ status, db: status, ml_service: status }),
   'auth/login': user,
   'auth/refresh': user,

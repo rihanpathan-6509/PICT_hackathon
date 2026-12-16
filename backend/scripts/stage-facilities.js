@@ -1,3 +1,4 @@
+import { stageDataset } from '../app/services/datasets.js';
 import { readFile, open, link, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
@@ -9,13 +10,13 @@ import { stageFacilities } from '../app/services/facilities.js';
 // file with the manifest as its last line. Never replace an existing file.
 async function main([file, mapPath, output, ...extra]) {
   if (!file || !mapPath || extra.length)
-    throw new ApiError(400, 'Usage: npm run stage:facilities -- SOURCE MAPPING.json [OUTPUT.jsonl]');
+    throw new ApiError(400, 'Usage: npm run stage:dataset -- SOURCE MAPPING.json [OUTPUT.jsonl]');
   const config = JSON.parse(await readFile(mapPath, 'utf8'));
   const format = extname(file).slice(1).toLowerCase();
   const temporary = output && output + '.' + randomUUID() + '.partial';
   const handle = temporary && (await open(temporary, 'wx', 0o600));
   try {
-    const result = await stageFacilities({
+    const result = await (config.dataset ? stageDataset : stageFacilities)({
       file,
       format,
       config,

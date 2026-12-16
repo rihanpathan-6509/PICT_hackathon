@@ -1,0 +1,62 @@
+# Overlay for a separate, read-only checkout of the AIML owner's sources.
+services:
+  backend:
+    environment:
+      ML_URL: http://ml:8000
+      ML_TOKEN: ${ML_TOKEN:?Generate a private token}
+    networks: [default, database, inference]
+    depends_on:
+      ml:
+        condition: service_healthy
+  ml:
+    build:
+      context: ${AIML_DIR:?Set AIML_DIR to the AIML checkout}
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        WORKDIR /srv
+        RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
+        COPY --chown=65534:65534 requirements.txt .
+        RUN pip install --no-cache-dir -r requirements.txt
+        COPY --chown=65534:65534 ml_service/ ml_service/
+        COPY --chown=65534:65534 ml/__init__.py ml/
+        COPY --chown=65534:65534 ml/common/ ml/common/
+        COPY --chown=65534:65534 ml/engines/ ml/engines/
+        COPY --chown=65534:65534 ml/baselines/ ml/baselines/
+        COPY --chown=65534:65534 ml/inference/ ml/inference/
+        COPY --chown=65534:65534 configs/models/ configs/models/
+        COPY --chown=65534:65534 pipelines/feature_engineering/ pipelines/feature_engineering/
+        USER 65534:65534
+        CMD ["python","-m","uvicorn","ml_service.app:app","--host","0.0.0.0","--port","8000"]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+      EPIWATCH_INTERNAL_TOKEN: ${ML_TOKEN:?Generate a private token}
+      EPIWATCH_ALLOW_MOCK: "false"
+      EPIWATCH_ARTIFACT_ROOT: /models/artifacts
+      EPIWATCH_PULSE_VERSION: ${EPIWATCH_PULSE_VERSION:-}
+      EPIWATCH_ECHO_MANIFEST: ${EPIWATCH_ECHO_MANIFEST:-}
+      EPIWATCH_NEXUS_GRAPH: ${EPIWATCH_NEXUS_GRAPH:-}
+    volumes:
+      - type: bind
+        source: ${MODEL_DIR:?Set MODEL_DIR to a dedicated directory}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [inference]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import json, os, urllib.request as http
+          request = http.Request('http://127.0.0.1:8000/internal/v1/health', headers={'X-Internal-Token': os.environ['EPIWATCH_INTERNAL_TOKEN']})
+          with http.urlopen(request, timeout=4) as response:
+              assert len(json.load(response)['engine_statuses']) == 6
+      interval: 10s
+      timeout: 6s
+      retries: 10
+      start_period: 20s
+networks:
+  inference:
+    internal: true

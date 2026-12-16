@@ -1,5 +1,5 @@
 import db from '../models/index.js';
-import { check, id, cutoff, localDay, shift, engines } from '../core/utils.js';
+import { check, ApiError, hash, id, cutoff, localDay, shift, engines } from '../core/utils.js';
 import { transaction } from '../db/connect.js';
 import { runKey, engineStatus } from '../repositories/context.js';
 import { buildRequest } from '../services/observations.js';
@@ -24,6 +24,8 @@ export async function enqueue(run, body, key) {
     as_of_timestamp: cutoff(target_date),
     feature_version: run.feature_version,
     snapshot_version: run.snapshot_version,
+    config_version: run.config_version,
+    graph_version: run.graph_version,
   });
   return { job_id, inference_run_id, status: 'queued' };
 }
@@ -59,21 +61,35 @@ export async function publish(run, job, result) {
     });
   }
   for (const r of result.pulse) add('alerts', 'pulse', r);
+  // Store Echo history without inferring unreported counts or flags from ratios.
+  const dates = new Map();
   for (const { history, ...r } of result.echo) {
-    check(
-      r.expected_reports != null &&
-        r.received_reports != null &&
-        r.received_reports <= r.expected_reports,
-    );
-    check(
-      !r.expected_reports
-        ? r.completeness === null
-        : r.completeness !== null &&
-            Math.abs(r.completeness - r.received_reports / r.expected_reports) < 1e-6,
-    );
-    check(r.received_reports || r.timeliness === null);
-    add('reporting', 'echo', r);
+    const { expected_reports: expected, received_reports: received, completeness } = r;
+    if (expected != null && received != null) check(received <= expected);
+    if (completeness != null)
+      check(expected && received != null && Math.abs(completeness - received / expected) < 1e-6);
+    check(received || r.timeliness === null);
+    for (const p of history) {
+      check(p.date <= r.date);
+      const k = r.district_id + '/' + p.date;
+      const prev = dates.get(k);
+      if (prev) check(prev.completeness === p.completeness);
+      else
+        dates.set(k, {
+          ...p,
+          district_id: r.district_id,
+          expected_reports: null,
+          received_reports: null,
+          timeliness: null,
+          blind_spot: null,
+          affected_facility_ids: [],
+        });
+    }
+    const k = r.district_id + '/' + r.date;
+    if (dates.has(k)) check(dates.get(k).completeness === r.completeness);
+    dates.set(k, r);
   }
+  for (const r of dates.values()) add('reporting', 'echo', r);
   for (const r of result.nexus) {
     check(
       [...r.district_ids, ...r.watch_district_ids].every(valid) &&
@@ -111,7 +127,15 @@ export async function publish(run, job, result) {
   );
   check(published.modifiedCount, 409, 'Worker lease lost');
   const moved = await db.runs.updateOne(
-    { ...runKey(run), pending_job: job.job_id, state_version: job.expected_state_version },
+    {
+      ...runKey(run),
+      feature_version: run.feature_version,
+      snapshot_version: run.snapshot_version,
+      config_version: run.config_version,
+      graph_version: run.graph_version,
+      pending_job: job.job_id,
+      state_version: job.expected_state_version,
+    },
     {
       $set: {
         pending_job: null,
@@ -134,7 +158,26 @@ export async function workOnce(client, logger) {
   if (!job) return false;
   try {
     const run = await db.runs.findOne({ ...runKey(job), pending_job: job.job_id }).lean();
+    check(
+      run &&
+        ['feature_version', 'snapshot_version', 'config_version', 'graph_version'].every(
+          (k) => job[k] === run[k],
+        ),
+      409,
+      'Replay versions changed',
+    );
     const input = await buildRequest(run, job);
+    const input_hash = hash(JSON.stringify(input));
+    const locked = await db.inferences.updateOne(
+      {
+        job_id: job.job_id,
+        lease_id: job.lease_id,
+        status: 'running',
+        $or: [{ input_hash: null }, { input_hash }],
+      },
+      { $set: { input_hash } },
+    );
+    check(locked.matchedCount, 409, 'Replay inputs changed or lease lost');
     const result = await client.invoke('infer', input);
     await transaction(() => publish(run, job, result));
   } catch (err) {
@@ -142,7 +185,13 @@ export async function workOnce(client, logger) {
     await transaction(async () => {
       const changed = await db.inferences.updateOne(
         { job_id: job.job_id, lease_id: job.lease_id, status: 'running' },
-        { $set: { status: 'failed', error_summary: 'Snapshot could not be published' } },
+        {
+          $set: {
+            status: 'failed',
+            ...err.engines,
+            error_summary: err instanceof ApiError ? err.message : 'Snapshot could not be published',
+          },
+        },
       );
       if (changed.modifiedCount)
         await db.runs.updateOne(

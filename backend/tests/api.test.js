@@ -65,7 +65,7 @@ describe('EpiWatch', () => {
     await request(app).get('/health').expect(200);
     await request(app).get('/api/overview').expect(401);
     const spec = (await state.agent.get('/api/openapi.json').expect(200)).body;
-    expect(Object.keys(spec.paths)).toHaveLength(28);
+    expect(Object.keys(spec.paths)).toHaveLength(34);
     await Parser.validate(spec);
     await state.agent.get('/api/auth/me').expect(200);
     await state.post('auth/register', { role: admin }).expect(404);
@@ -445,5 +445,158 @@ describe('Snapshot integrity', () => {
       previous.current_inference_run_id,
     );
     await state.get('overview', { ...run, inference_run_id }).expect(404);
+  });
+});
+
+describe('Confirmed Bridge contract', () => {
+  const change = (target_id, expected_version = 1) => ({
+    ...pin,
+    target_id,
+    expected_version,
+    reason: 'Review evidence',
+  });
+  const units = (a, b) => [
+    { district_id, allocated_units: a },
+    { district_id: 'DEMO-D02', allocated_units: b },
+  ];
+  const proposal = async () =>
+    change((await state.post('allocate', allocate).expect(200)).body.data.plan_id);
+  it('authorizes reassignment against case geography, active role and version', async () => {
+    const create = async (d) =>
+      change(
+        (
+          await state
+            .post('investigation/plan', {
+              ...plan,
+              district_id: d,
+              assigned_user_id: 'demo_state_admin',
+              alert_id: null,
+            })
+            .expect(200)
+        ).body.data.investigation_id,
+      );
+    const body = { ...(await create(district_id)), assigned_user_id: 'demo_district_officer' };
+    const other = { ...(await create('DEMO-D02')), assigned_user_id: body.assigned_user_id };
+    await officer.post('bridge/reassign', other).expect(403);
+    await state.post('bridge/reassign', other).expect(422);
+    await analyst.post('bridge/reassign', body).expect(403);
+    await state.post('bridge/reassign', { ...body, assigned_user_id: 'demo_analyst' }).expect(422);
+    await officer.post('bridge/reassign', body).expect(200);
+    await officer.post('bridge/reassign', body).expect(409);
+    const query = { ...pin, target_type: 'investigation', target_id: body.target_id };
+    await officer.get('bridge/audit', { ...query, target_id: other.target_id }).expect(403);
+    const logs = (await officer.get('bridge/audit', query).expect(200)).body.data;
+    expect(logs[0]).toMatchObject({
+      version: 2,
+      previous_assignee: 'demo_state_admin',
+      assigned_user_id: body.assigned_user_id,
+    });
+    expect(logs[0]).not.toHaveProperty('reason');
+    const review = { ...query, reason: 'Check closed state' };
+    await state.post('reviews', { ...review, expected_version: 2, decision: 'investigate' }).expect(200);
+    await state.post('reviews', { ...review, expected_version: 3, decision: 'confirm' }).expect(200);
+    await state.post('bridge/reassign', { ...body, expected_version: 4 }).expect(409);
+  });
+  it('rejects duplicate, missing, over-demand, unchanged and reserve-breaking replacements', async () => {
+    const b = await proposal();
+    const allocations = units(4, 1);
+    await officer.post('bridge/revise', { ...b, allocations }).expect(403);
+    for (const bad of [
+      [allocations[0]],
+      [allocations[0], allocations[0]],
+      units(1, 3),
+      units(5, 0),
+      units(5, 1),
+      units(-1, 0),
+    ]) {
+      await state.post('bridge/revise', { ...b, allocations: bad }).expect(422);
+    }
+    const movement = { ...b, district_id, units: 1 };
+    await state.post('bridge/dispatch', movement).expect(409);
+    await state.post('bridge/revise', { ...b, allocations }).expect(200);
+    await state.post('bridge/revise', { ...b, allocations }).expect(409);
+    const review = { ...b, target_type: 'allocation_plan', decision: 'reject' };
+    await state.post('reviews', review).expect(409);
+    await state.post('reviews', { ...review, expected_version: 2 }).expect(200);
+    await state.post('bridge/dispatch', { ...movement, expected_version: 3 }).expect(409);
+    const saved = await db.revisions.find({ plan_id: b.target_id }).sort({ version: 1 });
+    expect(saved.map((r) => r.allocations[0].allocated_units)).toEqual([5, 4]);
+  });
+  it('serializes concurrent approvals and tracks district-scoped delivery exactly once', async () => {
+    const b = await proposal();
+    await state.post('bridge/revise', { ...b, allocations: units(4, 1) }).expect(200);
+    const review = { ...b, expected_version: 2, target_type: 'allocation_plan', decision: 'approve' };
+    await officer.post('reviews', review).expect(403);
+    const race = await Promise.all([1, 2].map(() => state.post('reviews', review)));
+    expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+    const move = { ...b, expected_version: 3, district_id, units: 4 };
+    await officer.post('bridge/dispatch', move).expect(403);
+    await state.post('bridge/dispatch', { ...move, units: 5 }).expect(422);
+    await state.post('bridge/dispatch', move, 'ship').expect(200);
+    await state.post('bridge/dispatch', move, 'ship').expect(200);
+    const receive = { ...move, expected_version: 4 };
+    await state.post('bridge/receive', receive).expect(403);
+    await officer.post('bridge/receive', { ...receive, district_id: 'DEMO-D02' }).expect(403);
+    await officer.post('bridge/receive', { ...receive, units: 5 }).expect(422);
+    await officer.post('bridge/receive', receive).expect(200);
+    await state
+      .post('bridge/dispatch', { ...move, district_id: 'DEMO-D02', expected_version: 5, units: 1 })
+      .expect(200);
+    const q = { ...pin, target_id: b.target_id };
+    await reporter.get('bridge/progress', q).expect(403);
+    const scoped = (await officer.get('bridge/progress', q).expect(200)).body.data;
+    expect(scoped.progress).toBe('delivered');
+    expect(scoped.allocations).toHaveLength(1);
+    expect((await state.get('bridge/progress', q)).body.data.progress).toBe('partially_received');
+    const logs = (
+      await officer
+        .get('bridge/audit', { ...q, target_type: 'allocation_plan', limit: 2, page: 1 })
+        .expect(200)
+    ).body;
+    expect(logs.meta.total).toBe(5);
+    const history = await officer
+      .get('bridge/audit', { ...q, target_type: 'allocation_plan', limit: 2, page: 2 })
+      .expect(200);
+    const revision = history.body.data[1];
+    expect(revision.version).toBe(2);
+    expect(revision.allocations).toHaveLength(1);
+    expect(revision.allocations[0].allocated_units).toBe(4);
+    expect(logs.data.map((r) => r.action)).toEqual(['bridge/receive', 'bridge/dispatch']);
+  });
+  it('serializes competing proposal edits and writes only one new audit event', async () => {
+    const b = await proposal();
+    const revisions = await Promise.all(
+      [units(4, 1), units(3, 2)].map((allocations) =>
+        state.post('bridge/revise', { ...b, allocations }),
+      ),
+    );
+    expect(revisions.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await db.revisions.countDocuments({ plan_id: b.target_id })).toBe(2);
+    const q = { ...pin, target_id: b.target_id, target_type: 'allocation_plan' };
+    const history = (await state.get('bridge/audit', q).expect(200)).body.data;
+    expect(history.map((r) => r.version)).toEqual([2, 1]);
+    const runState = await db.runs.findOne(run).lean();
+    await state
+      .get('bridge/audit', { ...q, inference_run_id: runState.current_inference_run_id })
+      .expect(409);
+  });
+  it('rejects changed replay inputs on lease recovery without moving the pin', async () => {
+    const before = await db.runs.findOne(run).lean();
+    const { job_id } = (
+      await state
+        .post('replay/day', {
+          ...run,
+          target_date: '2023-09-19',
+          expected_state_version: before.state_version,
+        })
+        .expect(202)
+    ).body.data;
+    await db.inferences.updateOne(
+      { job_id },
+      { $set: { status: 'running', lease_until: new Date(0), input_hash: 'changed' } },
+    );
+    await workOnce(client);
+    expect((await db.inferences.findOne({ job_id })).status).toBe('failed');
+    expect((await db.runs.findOne(run)).current_inference_run_id).toBe(before.current_inference_run_id);
   });
 });

@@ -1,15 +1,7 @@
-import { z } from 'zod';
-import { features, check, shift, localDay, iso, pick } from '../core/utils.js';
+import { featureSchema } from '../validators/ml.js';
+import { check, shift, localDay, iso, pick } from '../core/utils.js';
 import db from '../models/index.js';
 import { runKey, districtResources } from '../repositories/context.js';
-const featureSchema = z.strictObject(
-  Object.fromEntries(
-    features.map((k) => [
-      k,
-      k.endsWith('_missing') ? z.union([z.literal(0), z.literal(1)]) : z.number().nullable(),
-    ]),
-  ),
-);
 export async function dueReports(run, asOf, from) {
   const scoped = runKey(run);
   const schedules = await db.schedules.aggregate([
@@ -68,13 +60,15 @@ export async function dueReports(run, asOf, from) {
       if (!row.affected_facility_ids.includes(facility_id)) row.affected_facility_ids.push(facility_id);
     }
   }
-  return [...groups.values()];
+  return [...groups.values()]
+    .map((r) => ({ ...r, affected_facility_ids: r.affected_facility_ids.sort() }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.district_id.localeCompare(b.district_id));
 }
 // Read only versioned, as-of aggregates. Never spread source records into ML requests.
 export async function buildRequest(run, job) {
   const { as_of_timestamp, inference_run_id } = job;
   const end = localDay(as_of_timestamp),
-    from = shift(end, -28);
+    from = shift(end, run.feature_version === 'mock-v1' ? -28 : -365);
   const district_id = { $in: run.district_ids };
   const window = { ...runKey(run), district_id, as_of_timestamp, date: { $gte: from, $lte: end } };
   const rows = await db.surveillance.find(window).sort({ date: 1, district_id: 1 }).lean();
@@ -92,6 +86,7 @@ export async function buildRequest(run, job) {
   const adjacency = (
     await db.adjacency
       .find({ district_id, neighbor_district_id: district_id, graph_version: run.graph_version })
+      .sort({ district_id: 1, neighbor_district_id: 1 })
       .lean()
   ).map((r) => pick(r, 'district_id neighbor_district_id'));
   const resources = await districtResources(window);

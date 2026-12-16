@@ -1,0 +1,17 @@
+{
+  "dataset": "weather",
+  "source": "demo-weather",
+  "version": "mock-v1",
+  "simulation_run_id": "run_demo",
+  "data_mode": "mock",
+  "as_of_timestamp": "2023-09-17T18:29:59Z",
+  "district_ids": { "A": "DEMO-D01" },
+  "columns": {
+    "district_id": "code",
+    "date": "day",
+    "available_at": "at",
+    "rainfall_mm": "mm",
+    "temperature_c": "c",
+    "humidity_pct": "pct"
+  }
+}

@@ -1,3 +1,4 @@
+import { readBridge } from '../services/workflow.js';
 import db from '../models/index.js';
 import { check, allowed, scope, iso, shift, localDay, pick } from '../core/utils.js';
 import {
@@ -21,13 +22,17 @@ async function overview(ctx, district_id) {
     read(db.risks, latest),
   ]);
   const count = (name, rows, test) =>
-    engineStatus(snap, name) === 'unavailable' ? null : rows.filter(test).length;
+    engineStatus(snap, name) === 'unavailable' || !rows.length ? null : rows.filter(test).length;
   const high = (r) => ['high', 'urgent'].includes(r.investigation_priority);
   const known = cases.filter((r) => r.reported_cases != null);
   const summary = {
     reported_cases: known.length ? known.reduce((s, r) => s + r.reported_cases, 0) : null,
     active_candidate_alerts: count('pulse', alerts, (r) => r.candidate),
-    blind_spot_districts: count('echo', echo, (r) => r.blind_spot),
+    blind_spot_districts: count(
+      'echo',
+      echo.filter((r) => r.blind_spot != null),
+      (r) => r.blind_spot,
+    ),
     high_priority_districts: count('prism', risks, high),
   };
   return {
@@ -68,6 +73,7 @@ export async function readApi(path, { user, params, query }) {
   }
   const run = await getRun(user, q.simulation_run_id);
   const ctx = await context(run, q.inference_run_id);
+  if (path.startsWith('bridge/')) return readBridge(path, ctx, q, user);
   const { filter, meta, date, observed, snap } = ctx;
   const district_id = districtFilter(
     user,

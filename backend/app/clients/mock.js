@@ -101,7 +101,7 @@ export const mock = {
     return result;
   },
   simulate({ assumptions, evidence }) {
-    const gap = evidence.forecasts[0].gap;
+    const gap = evidence[0].gap;
     return {
       assumptions,
       baseline: { staff_gap: gap },

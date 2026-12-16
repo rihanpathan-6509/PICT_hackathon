@@ -1,10 +1,12 @@
 # EpiWatch backend
 
-This branch implements the v1.0 Express API in the December team handoff. It replaces the older FastAPI/PostgreSQL backend plan in the repository overview. Express owns browser access, authorization, workflow state and publication. Python is a private dependency for simulation runs.
+This branch implements the v1 Express API with the approved Stage 3 Bridge extensions. It replaces the older FastAPI/PostgreSQL backend plan in the repository overview. Express owns browser access, authorization, workflow state and publication. Python is a private dependency for simulation runs.
 
 The included data is fictional. The scores are illustrative and have no clinical or operational validity.
 
-[Frontend integration and examples](INTEGRATION.md) · [Postman collection](postman/EpiWatch.postman_collection.json) · [Bridge proposals](BRIDGE_PROPOSALS.md)
+[Frontend integration and examples](INTEGRATION.md) · [Postman collection](postman/EpiWatch.postman_collection.json) · [Bridge workflow contract](BRIDGE_PROPOSALS.md)
+
+[Windows and Linux setup](DEPLOYMENT.md) · [Dataset mappings](DATASETS.md) · [Python compatibility](ML_COMPATIBILITY.md) · [Test results](VERIFICATION.md)
 
 ## Run a local demo
 
@@ -13,7 +15,7 @@ Use Node.js 24 LTS and Docker Compose v2. From the repository root, run these co
 ```sh
 cd backend
 npm run init:demo
-docker compose --env-file .env -f ../deployment/docker/compose.yaml up -d --build
+docker compose --env-file .env -f ../deployment/docker/compose.yaml up -d --build --wait
 export DEMO_PASSWORD="$(sed -n 's/^DEMO_PASSWORD=//p' .env)"
 docker compose --env-file .env -f ../deployment/docker/compose.yaml exec -T -e DEMO_PASSWORD backend node app/seed.js
 curl -sS http://127.0.0.1:4000/health
@@ -25,8 +27,8 @@ The four fictional sign-ins use the generated DEMO_PASSWORD. Keep it local.
 
 | Email | Access |
 | --- | --- |
-| state_admin@demo.invalid | State views, replay, scenarios, investigations, allocation proposals and reviews |
-| district_officer@demo.invalid | DEMO-D01 views, scenarios and investigations |
+| state_admin@demo.invalid | State views, replay, scenarios, investigations, allocation proposals, reviews and dispatch |
+| district_officer@demo.invalid | DEMO-D01 views, scenarios and investigations, reassignment and district receipt |
 | hospital_reporter@demo.invalid | Assigned facility DEMO-F01, report submission and revisions |
 | analyst@demo.invalid | Read-only views for both demo districts |
 
@@ -88,18 +90,22 @@ Tests use a random database name and drop only that database. For the isolated a
 
 Set ML_URL to the private service origin, ML_TOKEN to an independent server secret of at least 24 characters, and ML_TIMEOUT_MS to the desired timeout. Browser requests cannot choose this destination or the run mode. Express calls /internal/v1/health, /infer, /allocate and /simulate under the same /internal/v1 prefix with X-Internal-Token. Simulation mode fails explicitly if the private service is unavailable. Only mock runs use app/clients/mock.js.
 
-Loaders must stage an immutable district master, facilities, a versioned graph, schedules, accepted event revisions, as-of daily aggregates and feature snapshots. Export only the 24 contract features, availability flags and allowed reporting/resource fields. The worker selects the origin and up to 28 prior days from the exact cutoff. Keep simulation truth, patient data and full event history outside the API database.
+Loaders must stage an immutable district master, facilities, a versioned graph, schedules, accepted event revisions, as-of daily aggregates and feature snapshots. Export only the 24 contract features, availability flags and allowed reporting/resource fields. The worker selects the exact cutoff and up to 365 prior days for district-day-v2. The original mock-v1 demo retains its 29-day window. Keep simulation truth, patient data and full event history outside the API database.
 
 app/services/imports.js accepts a trusted local CSV, Parquet or GeoJSON partition, a Zod schema, adapter, canonical ID mapping, identity function and staging callback. It records checksums, duplicate counts and batch progress. Use a staging destination that can discard incomplete imports. Publish the returned manifest only after all batches succeed. Split partitions above 100,000 unique rows and GeoJSON above 32 MiB. Run `npm run stage:facilities -- tests/fixtures/facilities.csv tests/fixtures/facility-map.json` to validate the sample offline. See the [facility staging guide](INTEGRATION.md#stage-a-facility-master-offline) for mapping and export options.
 
-## Integration decisions still to confirm
+## Integration status
 
-- The v1 run listing needs state_version for optimistic replay. The implementation includes it. Investigation detail also returns notes. Confirm these additive fields and the review decision spellings with the frontend team.
-- The example scenario uses numeric assumptions and additional_staff. The mock allocation uses the earliest daily staff gap in each district. The private planning evidence shape, transferable resource vocabulary and policy for revisions need agreement with the ML and workflow owners.
-- The v1 public endpoints support proposal, approval and rejection. A versioned plan modification body, delivery tracking, reassignment after creation and standalone audit browsing still need contracts. Audit events are stored with the corresponding command. Review history is returned with investigation detail.
-- Final source mappings, episode deduplication, generation of cutoff aggregates, registry/artifact checks and real engine integration are pending. Report intake persists validated revisions separately and does not calculate district totals. The seed only creates a mock run. No frontend, model training or real public health data is bundled.
-- For production, provision a secured replica set, configure HTTPS and trusted proxy settings, use managed secrets and disable demo accounts. The local rate limiter and single replay worker target one instance.
+The API has 34 operations including the six [Bridge extensions](BRIDGE_PROPOSALS.md). Run the migration before accepting writes on an existing replica set. Express also creates indexes on startup. Finish old queued jobs before upgrading because Stage 3 expects pinned configuration and graph versions.
 
-## Verification
+- Final source mappings, event deduplication across partitions, cutoff promotion and model artifact approval remain pending. The reporting API stores validated submissions separately from historical totals.
+- The live Python fixture covered Pulse, Echo and Nexus. Horizon, Prism and Shield still require owner-provided implementations and integration tests. The current allocation demo uses the earliest known staff gap for each district.
+- The frontend build and production deployment are external. For production, provision a secured replica set, trusted proxy settings, HTTPS and managed secrets. Disable demo accounts. The local rate limiter and replay worker target a single instance.
 
-The local Vitest run passed 26 tests across three files on Node 24 and MongoDB 8. Checks include the supplied overview, OpenAPI validation, cookies, CSRF, authorization, three report channels, as-of cutoffs, command retries, concurrent reviews, allocation feasibility, replay failures, file adapters and an HTTP stand-in for the private service. Newman ran the 38-request Postman collection against a local seed, covering all 28 operations and checking negative responses. The original Compose smoke test covered startup, database readiness, seed, login, overview, Swagger and OpenAPI. The real Python service and final datasets have not been tested.
+## Package the backend
+
+Run this from the repository root on Backend to produce a ZIP containing only tracked application files, the migration and Compose resources.
+
+```sh
+git archive --format=zip --prefix=EpiWatch/ -o ../EpiWatch-Backend-Stage3.zip HEAD -- backend database/migrations/indexes.mjs deployment/docker
+```

@@ -1,3 +1,4 @@
+import { authorizeBridge, editBridge, recordRevision } from '../services/workflow.js';
 import db from '../models/index.js';
 import { transaction } from '../db/connect.js';
 import { check, id, hash, allowed } from '../core/utils.js';
@@ -37,7 +38,9 @@ export async function command(path, req, client) {
     return receipt.response;
   };
   // Recheck scope before returning a cached response after a change to roles.
-  if (path.startsWith('reports/')) {
+  if (path.startsWith('bridge/')) {
+    await authorizeBridge(path, run, b, user);
+  } else if (path.startsWith('reports/')) {
     allowed(user, 'hospital_reporter');
     check(user.facility_ids.includes(b.facility_id), 403, 'Facility outside scope');
   } else if (['allocate', 'replay/day'].includes(path) || b.target_type === 'allocation_plan') {
@@ -65,8 +68,13 @@ export async function command(path, req, client) {
     return await transaction(async () => {
       const cached = await prior();
       if (cached) return cached;
-      let result, resource_id;
-      if (path.startsWith('reports/')) {
+      let result,
+        resource_id,
+        extra = {};
+      if (path.startsWith('bridge/')) {
+        ({ result, extra } = await editBridge(path, ctx, b, user));
+        resource_id = b.target_id;
+      } else if (path.startsWith('reports/')) {
         result = await submit(run, b, user);
         resource_id = result.report_id;
       } else if (path === 'replay/day') {
@@ -80,7 +88,12 @@ export async function command(path, req, client) {
         result = await review(run, b, user);
         resource_id = result.target_id;
       } else if (path === 'allocate') {
-        await db.plans.create({ ...ctx.filter, ...prepared, resource_type: b.resource_type });
+        const plan = await db.plans.create({
+          ...ctx.filter,
+          ...prepared,
+          resource_type: b.resource_type,
+        });
+        await recordRevision(plan.toObject(), user.user_id, 'Initial proposal');
         result = prepared;
         resource_id = result.plan_id;
       } else if (path === 'simulate') {
@@ -104,7 +117,14 @@ export async function command(path, req, client) {
         audit_id: id('audit'),
         actor_id: user.user_id,
         action: path,
-        resource_type: b.target_type ?? path,
+        resource_type:
+          b.target_type ??
+          { 'investigation/plan': 'investigation', allocate: 'allocation_plan' }[path] ??
+          path,
+        version: result.version ?? (path === 'allocate' ? 1 : undefined),
+        decision: b.decision,
+        inference_run_id: b.inference_run_id,
+        ...extra,
         resource_id,
         request_id,
         result: result.status ?? 'ok',

@@ -1,6 +1,7 @@
 name: epiwatch
 services:
   mongo:
+    networks: [database]
     image: mongo:8.0
     command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
@@ -17,6 +18,13 @@ services:
       retries: 20
   backend:
     build: ../../backend
+    networks: [default, database]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 20s
+      retries: 6
+      start_period: 10s
     depends_on:
       mongo:
         condition: service_healthy
@@ -27,6 +35,10 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Generate JWT_SECRET first}
       MONGODB_URI: mongodb://mongo:27017/epiwatch?replicaSet=rs0
       ML_URL: ${ML_URL:-}
+      ML_TIMEOUT_MS: ${ML_TIMEOUT_MS:-15000}
       ML_TOKEN: ${ML_TOKEN:-}
 volumes:
   demo-data:
+networks:
+  database:
+    internal: true

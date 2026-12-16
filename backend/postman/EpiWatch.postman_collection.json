@@ -942,6 +942,805 @@
       ]
     },
     {
+      "name": "3b · Bridge revisions and delivery",
+      "item": [
+        {
+          "name": "Create active case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-bridge-case"
+              }
+            ],
+            "url": "{{base_url}}/api/investigation/plan",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"district_id\": \"DEMO-D01\",\n  \"assigned_user_id\": \"demo_state_admin\",\n  \"alert_id\": \"{{alert_id}}\",\n  \"notes\": \"Check scope\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.set('active_case',data.investigation_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reassign case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-bridge-reassign"
+              }
+            ],
+            "url": "{{base_url}}/api/bridge/reassign",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_id\": \"{{active_case}}\",\n  \"expected_version\": 1,\n  \"reason\": \"Demo workflow\",\n  \"assigned_user_id\": \"demo_district_officer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Reassigned',()=>pm.expect(data.version).to.eql(2));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Case audit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/bridge/audit?simulation_run_id=run_demo&inference_run_id=inf_demo_001&target_type=investigation&target_id={{active_case}}&limit=5&page=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.length).to.eql(2));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propose for reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-bridge-reject"
+              }
+            ],
+            "url": "{{base_url}}/api/allocate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"resource_type\": \"staff\",\n  \"available_units\": 7,\n  \"minimum_reserve\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.set('shipment',data.plan_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revise for reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-revise-reject"
+              }
+            ],
+            "url": "{{base_url}}/api/bridge/revise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_id\": \"{{shipment}}\",\n  \"expected_version\": 1,\n  \"reason\": \"Demo workflow\",\n  \"allocations\": [\n    {\n      \"district_id\": \"DEMO-D01\",\n      \"allocated_units\": 4\n    },\n    {\n      \"district_id\": \"DEMO-D02\",\n      \"allocated_units\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Revised',()=>pm.expect(data.version).to.eql(2));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Human review · reject",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-revised-reject"
+              }
+            ],
+            "url": "{{base_url}}/api/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_id\": \"{{shipment}}\",\n  \"expected_version\": 2,\n  \"reason\": \"Demo workflow\",\n  \"target_type\": \"allocation_plan\",\n  \"decision\": \"reject\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Reviewed',()=>pm.expect(data.version).to.eql(3));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propose for approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-bridge-approve"
+              }
+            ],
+            "url": "{{base_url}}/api/allocate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"resource_type\": \"staff\",\n  \"available_units\": 7,\n  \"minimum_reserve\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.set('shipment',data.plan_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revise for approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-revise-approve"
+              }
+            ],
+            "url": "{{base_url}}/api/bridge/revise",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_id\": \"{{shipment}}\",\n  \"expected_version\": 1,\n  \"reason\": \"Demo workflow\",\n  \"allocations\": [\n    {\n      \"district_id\": \"DEMO-D01\",\n      \"allocated_units\": 4\n    },\n    {\n      \"district_id\": \"DEMO-D02\",\n      \"allocated_units\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Revised',()=>pm.expect(data.version).to.eql(2));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Human review · approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-revised-approve"
+              }
+            ],
+            "url": "{{base_url}}/api/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_id\": \"{{shipment}}\",\n  \"expected_version\": 2,\n  \"reason\": \"Demo workflow\",\n  \"target_type\": \"allocation_plan\",\n  \"decision\": \"approve\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Reviewed',()=>pm.expect(data.version).to.eql(3));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dispatch four units",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-bridge-dispatch"
+              }
+            ],
+            "url": "{{base_url}}/api/bridge/dispatch",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_id\": \"{{shipment}}\",\n  \"expected_version\": 3,\n  \"reason\": \"Demo workflow\",\n  \"district_id\": \"DEMO-D01\",\n  \"units\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Sent',()=>pm.expect(data.dispatched_units).to.eql(4));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "State progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/bridge/progress?simulation_run_id=run_demo&inference_run_id=inf_demo_001&target_id={{shipment}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.progress).to.be.oneOf(['in_transit','partially_received']));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as district_officer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"district_officer@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('district_officer'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receive district units",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-bridge-receive"
+              }
+            ],
+            "url": "{{base_url}}/api/bridge/receive",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_id\": \"{{shipment}}\",\n  \"expected_version\": 4,\n  \"reason\": \"Demo workflow\",\n  \"district_id\": \"DEMO-D01\",\n  \"units\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Delivered',()=>pm.expect(data.received_units).to.eql(4));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "District progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/bridge/progress?simulation_run_id=run_demo&inference_run_id=inf_demo_001&target_id={{shipment}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.progress).to.eql('delivered'));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Plan events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/bridge/audit?simulation_run_id=run_demo&inference_run_id=inf_demo_001&target_type=allocation_plan&target_id={{shipment}}&limit=2&page=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.length).to.eql(2));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 3",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as state_admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"state_admin@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('state_admin'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "4 · Replay and publication",
       "item": [
         {

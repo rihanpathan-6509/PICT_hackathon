@@ -6,16 +6,61 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { parquetWriteFile } from 'hyparquet-writer';
 import { createClient } from '../app/clients/ml.js';
 import { importPartition, canonicalId } from '../app/services/imports.js';
-import { shift } from '../app/core/utils.js';
+import { shift, engines, features } from '../app/core/utils.js';
 import { key } from '../app/validators/public.js';
 import { feasible } from '../app/services/bridge.js';
+import { normalizeResult, inferenceRequest } from '../app/validators/ml.js';
+const input = {
+  simulation_run_id: 'test',
+  inference_run_id: 'inf_test',
+  as_of_timestamp: '2023-09-17T18:29:59Z',
+  data_mode: 'simulation',
+  horizon_days: 7,
+  config_version: 'foundation-v1',
+  snapshot_version: 'v1',
+  feature_version: 'district-day-v2',
+  observations: [
+    {
+      district_id: 'D1',
+      date: '2023-09-17',
+      features: Object.fromEntries(features.map((k) => [k, k.endsWith('_missing') ? 1 : null])),
+      quality_flags: [],
+    },
+  ],
+  adjacency: [],
+  resources: [],
+  reporting: [],
+};
+it('times out without falling back to mock inference', async () => {
+  const server = createServer(() => {});
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const client = createClient({
+      mlUrl: 'http://127.0.0.1:' + server.address().port,
+      token: randomUUID(),
+      timeout: 80,
+    });
+    await expect(client.invoke('infer', input)).rejects.toThrow('timed out');
+    expect(await client.health()).toBe('unavailable');
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
 it('sends the internal token and fails closed on bad responses and outages', async () => {
   const token = randomUUID(),
     seen = [];
   const server = createServer((req, res) => {
     seen.push([req.url, req.headers['x-internal-token']]);
     res.setHeader('Content-Type', 'application/json');
-    if (req.url.endsWith('/health')) return res.end('{"ready":true}');
+    if (req.url.endsWith('/health'))
+      return res.end(
+        JSON.stringify({
+          ready: true,
+          engine_statuses: Object.fromEntries(engines.map((e) => [e, { status: 'ok', reason: null }])),
+          model_versions: Object.fromEntries(engines.map((e) => [e, 'v1'])),
+        }),
+      );
     if (req.url.endsWith('/simulate'))
       return res.end('{"baseline":{"gap":1},"result":{"gap":0},"assumptions":{},"limitations":[]}');
     if (req.url.endsWith('/allocate')) res.writeHead(503);
@@ -27,7 +72,7 @@ it('sends the internal token and fails closed on bad responses and outages', asy
     token,
     timeout: 2000,
   });
-  const input = { data_mode: 'simulation' };
+
   try {
     expect(await client.health()).toBe('ok');
     expect((await client.invoke('simulate', input)).result.gap).toBe(0);
@@ -118,4 +163,75 @@ it('accepts the full 36-district Echo window and keeps undefined ratios null', a
   });
   expect(result.echo).toHaveLength(1044);
   expect(result.echo[1043]).toMatchObject({ completeness: null, timeliness: null });
+});
+
+const unavailable = {
+  model_versions: Object.fromEntries(engines.map((e) => [e, null])),
+  engine_statuses: Object.fromEntries(
+    engines.map((e) => [e, { status: 'unavailable', reason: 'NOT_REGISTERED' }]),
+  ),
+};
+it('retains six engine failures from a matching 503 response and excludes raw details', async () => {
+  const server = createServer((req, res) => {
+    res.writeHead(503, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({
+        error: { code: 'MODELS_UNAVAILABLE', details: [{ ...input, ...unavailable, secret: 'hidden' }] },
+      }),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const client = createClient({
+      mlUrl: 'http://127.0.0.1:' + server.address().port,
+      token: randomUUID(),
+    });
+    const error = await client.invoke('infer', input).catch((err) => err);
+    expect(error.status).toBe(503);
+    expect(error.engines).toEqual(unavailable);
+  } finally {
+    server.close();
+  }
+});
+it('validates partial engine metadata, source keys, geography and pinned model versions', () => {
+  const partial = {
+    ...input,
+    ...unavailable,
+    engine_statuses: { ...unavailable.engine_statuses, pulse: { status: 'ok', reason: null } },
+    model_versions: { ...unavailable.model_versions, pulse: 'example-v1' },
+    pulse: [
+      {
+        alert_id: null,
+        district_id: 'D1',
+        date: '2023-09-17',
+        model_version: 'example-v1',
+        anomaly_score: null,
+        candidate: false,
+        level: 'none',
+        evidence: [],
+      },
+    ],
+    echo: [],
+    nexus: [],
+    horizon: { case_forecasts: [], resource_forecasts: [] },
+    prism: [],
+    shield: [],
+    quality_flags: [],
+  };
+  expect(normalizeResult(partial, input).pulse[0].alert_id).toMatch(/^alert_/);
+  for (const patch of [
+    { feature_version: 'old' },
+    { as_of_timestamp: '2023-09-18T00:00:00Z' },
+    { model_versions: { ...partial.model_versions, pulse: 'other' } },
+    { pulse: [{ ...partial.pulse[0], district_id: 'other' }] },
+    { engine_statuses: unavailable.engine_statuses },
+    { quality_flags: ['ILLUSTRATIVE_MOCK_DATA'] },
+  ]) {
+    expect(() => normalizeResult({ ...partial, ...patch }, input)).toThrow();
+  }
+  expect(
+    inferenceRequest.safeParse({ ...input, observations: input.observations.concat(input.observations) })
+      .success,
+  ).toBe(false);
+  expect(inferenceRequest.safeParse({ ...input, labels: [] }).success).toBe(false);
 });

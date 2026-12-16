@@ -1,6 +1,6 @@
 # EpiWatch API integration
 
-Start the local demo and seed the database with the [setup guide](README.md#run-a-local-demo). The initial run covers 17–19 September 2023. All facilities, reports and scores in this guide are fictional.
+Start the local demo and seed the database with the [Linux or Windows setup guide](DEPLOYMENT.md). The initial run covers 17–19 September 2023. All facilities, reports and scores in this guide are fictional.
 
 ## Run the Postman collection
 
@@ -9,7 +9,7 @@ Start the local demo and seed the database with the [setup guide](README.md#run-
 3. Check `base_url` (default http://127.0.0.1:4000) and `origin` (default http://localhost:5173). Use the server's APP_ORIGIN value for Origin. The collection allows loopback HTTP destinations only.
 4. Run the **entire collection in order**, one iteration, with the Collection Runner. Run-local variables carry CSRF tokens, job IDs and versions across folders. The replay check polls at most 30 times. The final request signs the hospital reporter out.
 
-The 38 requests cover all 28 v1 operations. A run makes additional calls while polling. Four deliberate errors check an unsupported horizon (422), reuse of a command key with different stock (409), access after logout (401) and access outside a reporter's district (403). These should pass their assertions.
+The 56 collection items cover all 34 v1 operations. A run makes additional calls while polling. Four deliberate errors check an unsupported horizon (422), reuse of a command key with different stock (409), access after logout (401) and access outside a reporter's district (403). These should pass their assertions.
 
 The demo pins the original snapshot for stable reads. It reuses the same keys for fixture writes, so rerunning with the same seed replays those responses. Replay uses the latest state version and alternates between September 18 and 19. If another user already edited those report revisions, use a fresh demo database. Keep real and shared databases separate from this test.
 
@@ -87,7 +87,7 @@ const started = await api('reviews', {
 }, crypto.randomUUID());
 ```
 
-An investigation starts open. Use investigate before confirm, reject or request_information. Use reopen for closed investigations. A note also advances the version. Review an allocation with target_type allocation_plan and the returned plan_id. A newly proposed plan starts at version 1. Approval records a human decision. Delivery has no v1 endpoint.
+An investigation starts open. Use investigate before confirm, reject or request_information. Use reopen for closed investigations. A note also advances the version. Review an allocation with target_type allocation_plan and the returned plan_id. A newly proposed plan starts at version 1. Approval records a human decision. Use the [Bridge guide](BRIDGE_PROPOSALS.md) for reassignment, plan revisions, human review, dispatch, receipt, progress and scoped audits.
 
 ## Replay as state admin
 
@@ -133,4 +133,70 @@ The sample has three rows, two unique sites and one exact duplicate. Change the 
 
 Dates use YYYY-MM-DD. Supply true or false for synthetic and a pipe-separated list or array for capabilities. For flat files, map both longitude and latitude columns or neither. For GeoJSON, supply a FeatureCollection with Point geometries in WGS84 longitude, latitude order or null. The final JSONL line contains a manifest with counts and the SHA-256 source checksum. Only mapped fields are retained. Existing output files are preserved. This is a local validation and staging step. It never writes to MongoDB or publishes a run.
 
-For the remaining contract decisions see [Bridge proposals](BRIDGE_PROPOSALS.md).
+For the other sources see [dataset staging](DATASETS.md).
+
+## Endpoint directory
+
+Prefix paths with `/api/` except for `/health`. After login, `/api/docs/` and `/api/openapi.json` provide the exact schemas. Browser calls never go directly to Python.
+
+| Purpose | GET | POST |
+| --- | --- | --- |
+| Readiness and identity | /health, auth/me | auth/login, auth/refresh, auth/logout |
+| Replay | simulation-runs, jobs/{job_id} | replay/day |
+| Geography and summary | districts, facilities, overview | |
+| Observations | surveillance/{district_id}, alerts, reporting/{district_id}, clusters | |
+| Planning evidence | forecast/{district_id}, resources/{district_id}, risk/{district_id}, data-quality | simulate, allocate |
+| Investigations | investigations, investigations/{id} | investigation/plan, reviews |
+| Bridge | bridge/progress, bridge/audit | bridge/reassign, bridge/revise, bridge/dispatch, bridge/receive |
+| Hospital submissions | | reports/hospital, reports/lab, reports/resources |
+
+## Nine dashboard examples
+
+[Download the paired requests and responses](docs/workspaces.json). Each item contains method, URL, query or body, and the actual JSON response from a fresh mock seed. Use the response property directly for an offline component fixture. IDs generated in other sessions will differ. Create your own proposal before editing it.
+
+| Workspace | Example | Expected interpretation |
+| --- | --- | --- |
+| Command Centre | overview | 46 reported cases across two fictional districts |
+| Pulse | alerts | A high candidate in DEMO-D01 awaiting review |
+| Echo | reporting/DEMO-D02 | Blind spot with affected facilities |
+| Nexus | clusters | Render the returned list, including an empty state |
+| Horizon | forecast/DEMO-D01 | Seven target dates with intervals |
+| Prism | risk/DEMO-D01 | Risk index 77. Switch to DEMO-D02 to test unknown risk. |
+| Shield | POST allocate | Seven staff available, two reserved, five proposed |
+| Bridge | investigations/inv_demo | Open investigation with a linked alert |
+| Data Trust | data-quality | Fictional source, flags, coverage and engine statuses |
+
+For example, use `GET /api/alerts?simulation_run_id=run_demo&inference_run_id=inf_demo_001&district_id=DEMO-D01&from=2023-09-17&to=2023-09-17&level=high&page=1&limit=20`. The range filters apply to alerts, reporting and surveillance. District IDs go in the path for district detail and in the query for overview, facilities, districts, investigations, alerts and clusters. Forecasts and resources use horizon_days of 7 or 14. Set geometry=true on districts to request available geometry.
+
+## React example
+
+Use the earlier api helper in the same module. Key the panel by district and snapshot so a previous result cannot flash under a new filter. The effect ignores a request that finishes after unmount.
+
+```jsx
+import { useState, useEffect } from 'react';
+
+export function RiskPanel({ pin, district }) {
+  const path = 'risk/' + encodeURIComponent(district) + '?' + new URLSearchParams(pin);
+  return <RiskValue key={path} path={path} />;
+}
+
+function RiskValue({ path }) {
+  const [view, setView] = useState({ loading: true });
+  useEffect(() => {
+    let active = true;
+    api(path).then(
+      result => { if (active) setView(result); },
+      error => { if (active) setView({ error }); }
+    );
+    return () => { active = false; };
+  }, [path]);
+
+  if (view.loading) return <p role="status">Loading risk…</p>;
+  if (view.error) return <p role="alert">Unable to load risk. {view.error.requestId}</p>;
+  if (view.meta.status === 'unavailable') return <p>Risk engine unavailable</p>;
+  if (view.data.risk_index == null) return <p>Risk unknown for this district</p>;
+  return <p>{view.data.risk_index} / 100 {view.meta.status === 'partial' && '(partial)'}</p>;
+}
+```
+
+For list panels, show “No matching records” only after a successful available response with an empty array. Keep 0 visible. A partial snapshot can include unavailable individual engines. Consult data-quality before enabling planning controls. The demo supports the full workflow. Successful planning from private Shield is pending, and both simulation-mode planning calls may return 503. See [ML compatibility](ML_COMPATIBILITY.md) and [Bridge permissions](BRIDGE_PROPOSALS.md).

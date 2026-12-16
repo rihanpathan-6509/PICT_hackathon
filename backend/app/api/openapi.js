@@ -68,7 +68,7 @@ export function specification() {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'EpiWatch API', version: '1.0.0' },
+    info: { title: 'EpiWatch API', version: '1.1.0' },
     paths,
     components: {
       securitySchemes: Object.fromEntries(

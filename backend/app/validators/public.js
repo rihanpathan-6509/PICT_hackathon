@@ -25,6 +25,13 @@ const filter = { ...common, district_id: key.optional() };
 const range = { from: day.optional(), to: day.optional() };
 const forecast = z.strictObject({ ...common, horizon_days: z.coerce.number().pipe(horizon).default(7) });
 export const queries = {
+  'bridge/progress': z.strictObject({ ...common, target_id: key }),
+  'bridge/audit': z.strictObject({
+    ...common,
+    ...paged,
+    target_type: z.enum(['investigation', 'allocation_plan']),
+    target_id: key,
+  }),
   'simulation-runs': z.strictObject({}),
   districts: z.strictObject({ ...filter, geometry: z.enum(['true', 'false']).optional() }),
   facilities: z.strictObject({ ...common, ...district, ...paged }),
@@ -97,7 +104,24 @@ const assumptions = z
     z.number().nonnegative(),
   )
   .refine((o) => Object.keys(o).length <= 24);
+const change = {
+  ...pinned,
+  target_id: key,
+  expected_version: count.min(1),
+  reason: z.string().trim().min(1).max(2000),
+};
+const movement = z.strictObject({ ...change, ...district, units: count.min(1) });
 export const commands = {
+  'bridge/reassign': z.strictObject({ ...change, assigned_user_id: key }),
+  'bridge/revise': z.strictObject({
+    ...change,
+    allocations: z
+      .array(z.strictObject({ ...district, allocated_units: count }))
+      .min(1)
+      .max(36),
+  }),
+  'bridge/dispatch': movement,
+  'bridge/receive': movement,
   'reports/hospital': report('hospital'),
   'reports/resources': report('resources'),
   'reports/lab': report('lab'),

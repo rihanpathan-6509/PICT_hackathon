@@ -12,15 +12,7 @@ export async function investigate({ run, filter }, body, user) {
       404,
       'Alert not found in snapshot',
     );
-  check(
-    await db.users.exists({
-      user_id: assigned_user_id,
-      active: true,
-      $or: [{ role: 'state_admin' }, { role: 'district_officer', district_ids: district_id }],
-    }),
-    422,
-    'Assignee outside scope',
-  );
+  await validateAssignee(district_id, assigned_user_id);
   const row = await db.investigations.create({
     ...filter,
     district_id,
@@ -93,7 +85,11 @@ export async function review(run, body, user) {
   );
   const status = decision === 'note' && !plan ? row.status : transitions[row.status]?.[decision];
   check(status && row.version === expected_version, 409, 'Invalid transition or stale version');
-  if (status === 'approved') feasible(row);
+  if (status === 'approved')
+    feasible(
+      row,
+      await pinnedDemands({ ...runKey(run), inference_run_id: row.inference_run_id }, row.resource_type),
+    );
   const changed = await model.updateOne(
     { ...query, version: expected_version },
     { $set: { status }, $inc: { version: 1 } },
@@ -124,7 +120,12 @@ export async function planning(path, ctx, body, user, client) {
     503,
     'Planning unavailable',
   );
-  const input = { ...body, ...filter };
+  const input = {
+    ...body,
+    ...filter,
+    as_of_timestamp: ctx.meta.as_of_timestamp,
+    model_version: snap.model_versions.horizon,
+  };
   if (path === 'simulate') {
     const district_id = districtFilter(user, run, body.district_id);
     const forecasts = await db.demands
@@ -137,7 +138,7 @@ export async function planning(path, ctx, body, user, client) {
     check(days.length === body.horizon_days, 503, 'Incomplete evidence');
     const result = await client.invoke(path, {
       ...input,
-      evidence: { forecasts: forecasts.filter((r) => days.includes(r.target_date)) },
+      evidence: forecasts.filter((r) => days.includes(r.target_date)),
     });
     check(isDeepStrictEqual(result.assumptions, body.assumptions), 503, 'Scenario mismatch');
     return { ...result, scenario_id: id('scenario') };
@@ -148,6 +149,34 @@ export async function planning(path, ctx, body, user, client) {
     422,
     'Only deployable units can be allocated',
   );
+  const evidence = await pinnedDemands(filter, resource_type);
+  const plan = await client.invoke(path, { ...input, evidence });
+  check(
+    plan.constraints.available_units === available_units &&
+      plan.constraints.minimum_reserve === minimum_reserve,
+    503,
+    'Constraints changed',
+  );
+  feasible(plan, evidence);
+  return { ...plan, plan_id: id('plan') };
+}
+
+export async function validateAssignee(district_id, assigned_user_id, officerOnly = false) {
+  check(
+    await db.users.exists({
+      user_id: assigned_user_id,
+      active: true,
+      $or: [
+        ...(officerOnly ? [] : [{ role: 'state_admin' }]),
+        { role: 'district_officer', district_ids: district_id },
+      ],
+    }),
+    422,
+    'Assignee outside scope',
+  );
+}
+
+export async function pinnedDemands(filter, resource_type) {
   const rows = await db.demands
     .find({ ...filter, resource_type, gap: { $ne: null } })
     .sort({ district_id: 1, target_date: 1 })
@@ -161,13 +190,5 @@ export async function planning(path, ctx, body, user, client) {
     503,
     'No compatible demands',
   );
-  const plan = await client.invoke(path, { ...input, evidence });
-  check(
-    plan.constraints.available_units === available_units &&
-      plan.constraints.minimum_reserve === minimum_reserve,
-    503,
-    'Constraints changed',
-  );
-  feasible(plan, evidence);
-  return { ...plan, plan_id: id('plan') };
+  return evidence;
 }
