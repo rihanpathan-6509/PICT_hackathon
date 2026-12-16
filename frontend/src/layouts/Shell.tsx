@@ -214,12 +214,11 @@ export function DashboardTopbar() {
           </div>
         )}
       </div>
-      <span
-        className="mode"
-        title={mock ? "Local synthetic demonstration" : "Express · " + s.mode}
-      >
-        {mock ? "Demo" : s.mode}
-      </span>
+      {!mock && (
+        <span className="mode" title={"Express · " + s.mode}>
+          {s.mode}
+        </span>
+      )}
       <button
         aria-label="Theme"
         className="icon"

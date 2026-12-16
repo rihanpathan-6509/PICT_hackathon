@@ -568,42 +568,102 @@ progress::-webkit-progress-value {
 .legend span {
   gap: 5px;
 }
+/* Priority alerts and notifications share a restrained, severity-aware style. */
 .alerts {
   display: grid;
+  align-content: start;
+  gap: 8px;
   flex: 1;
 }
-.alerts button {
+.alerts .alert-row {
+  --alert-ink: #52606a;
+  --alert-tint: #edf0f2;
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   text-align: left;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
+  padding: 11px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--foreground);
 }
-.alerts button:hover b {
-  color: var(--ink);
+.alerts .alert-row:hover {
+  background: var(--accent);
 }
-.alerts button:last-child {
-  border-bottom: 0;
-}
-.alerts button > div {
+.alerts .alert-row > div {
   flex: 1;
+  min-width: 0;
 }
 .alerts b {
   margin-right: 4px;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 550;
 }
 .alerts p {
-  font-size: 13px;
-  margin: 3px 0;
+  font-size: 12px;
+  margin: 4px 0 2px;
 }
 .alerts small {
   font-size: 11px;
+  line-height: 1.45;
 }
-.flag {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+.alerts .flag {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--alert-ink);
+}
+.alerts .badge {
+  background: var(--alert-tint);
+  color: var(--alert-ink);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 500;
+}
+.alerts .alert-chevron {
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.alerts .alert-row.critical {
+  --alert-ink: #8d4446;
+  --alert-tint: #f3e7e7;
+}
+.alerts .alert-row.high {
+  --alert-ink: #815d32;
+  --alert-tint: #f2ebe1;
+}
+.alerts .alert-row.blind-spot {
+  --alert-ink: #536775;
+  --alert-tint: #e8edf0;
+}
+.alerts .alert-row.watch {
+  --alert-ink: #6a6352;
+  --alert-tint: #eeece6;
+}
+.dark .alerts .alert-row {
+  --alert-ink: #bbc5cb;
+  --alert-tint: #30383c;
+}
+.dark .alerts .alert-row.critical {
+  --alert-ink: #e2aaa9;
+  --alert-tint: #433233;
+}
+.dark .alerts .alert-row.high {
+  --alert-ink: #d9bb91;
+  --alert-tint: #3e362c;
+}
+.dark .alerts .alert-row.blind-spot {
+  --alert-ink: #adc1cd;
+  --alert-tint: #303d45;
+}
+.dark .alerts .alert-row.watch {
+  --alert-ink: #c9c1a8;
+  --alert-tint: #38382f;
 }
 .critical,
 .urgent,

@@ -1,5 +1,11 @@
 import { lazy } from "react";
-import { TriangleAlert, Radio, ChevronRight } from "lucide-react";
+import {
+  TriangleAlert,
+  CircleAlert,
+  FileWarning,
+  Clock,
+  ChevronRight,
+} from "lucide-react";
 import {
   avg,
   burden,
@@ -69,11 +75,22 @@ export function Alerts({
       {events.slice(0, limit).map((a) => {
         const d = rows.find((d) => d.id === a.id)!,
           echo = a.source === "Echo",
-          Icon = echo ? Radio : TriangleAlert;
+          severity = a.level.toLowerCase().replaceAll(" ", "-"),
+          Icon = echo
+            ? FileWarning
+            : severity === "critical"
+              ? TriangleAlert
+              : severity === "watch"
+                ? Clock
+                : CircleAlert;
         return (
-          <button key={a.key} onClick={() => set({ alert: a.key })}>
-            <span className={"flag " + a.level.toLowerCase().replace(" ", "-")}>
-              <Icon size={18} />
+          <button
+            className={"alert-row " + severity}
+            key={a.key}
+            onClick={() => set({ alert: a.key })}
+          >
+            <span className="flag" aria-hidden="true">
+              <Icon size={18} strokeWidth={1.65} />
             </span>
             <div>
               <b>{d.name}</b> <Badge value={a.level} />
@@ -87,7 +104,12 @@ export function Alerts({
                 {cases.find((c) => c.alert_id === a.key)?.status ?? "Review"}
               </small>
             </div>
-            <ChevronRight size={15} />
+            <ChevronRight
+              className="alert-chevron"
+              size={15}
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           </button>
         );
       })}
