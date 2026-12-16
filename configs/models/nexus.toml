@@ -1,0 +1,9 @@
+version = "nexus-v1"
+window_days = 3
+min_members = 1
+high_members = 2
+critical_members = 4
+high_score = 0.7
+critical_score = 0.9
+watch_burden_per_100k = 15.0
+low_reliability = 0.8

@@ -1,0 +1,66 @@
+[
+  {
+    "condition": "timely",
+    "completeness": 0.95,
+    "timeliness": 1.0,
+    "reliability": 0.9588235294117646,
+    "on_time_coverage": 0.95,
+    "backlog": 5
+  },
+  {
+    "condition": "half_late",
+    "completeness": 0.95,
+    "timeliness": 0.49473684210526314,
+    "reliability": 0.75671826625387,
+    "on_time_coverage": 0.47,
+    "backlog": 5
+  },
+  {
+    "condition": "timely",
+    "completeness": 0.8,
+    "timeliness": 1.0,
+    "reliability": 0.835294117647059,
+    "on_time_coverage": 0.8,
+    "backlog": 20
+  },
+  {
+    "condition": "half_late",
+    "completeness": 0.8,
+    "timeliness": 0.5,
+    "reliability": 0.6529411764705884,
+    "on_time_coverage": 0.4,
+    "backlog": 20
+  },
+  {
+    "condition": "timely",
+    "completeness": 0.6,
+    "timeliness": 1.0,
+    "reliability": 0.6705882352941176,
+    "on_time_coverage": 0.6,
+    "backlog": 40
+  },
+  {
+    "condition": "half_late",
+    "completeness": 0.6,
+    "timeliness": 0.5,
+    "reliability": 0.5117647058823529,
+    "on_time_coverage": 0.3,
+    "backlog": 40
+  },
+  {
+    "condition": "timely",
+    "completeness": 0.4,
+    "timeliness": 1.0,
+    "reliability": 0.5058823529411766,
+    "on_time_coverage": 0.4,
+    "backlog": 60
+  },
+  {
+    "condition": "half_late",
+    "completeness": 0.4,
+    "timeliness": 0.5,
+    "reliability": 0.37058823529411766,
+    "on_time_coverage": 0.2,
+    "backlog": 60
+  }
+]

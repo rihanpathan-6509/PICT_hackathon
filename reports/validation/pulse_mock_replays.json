@@ -1,0 +1,285 @@
+{
+  "data_mode": "mock",
+  "district_id": "DEMO-D01",
+  "model_version": "smoke-v1",
+  "scenarios": {
+    "spike": [
+      {
+        "date": "2023-02-12",
+        "cases": 8,
+        "score": 0.15139196354477455,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-13",
+        "cases": 9,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-14",
+        "cases": 8,
+        "score": 0.15139196354477455,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-15",
+        "cases": 42,
+        "score": 0.9099833593391291,
+        "level": "critical",
+        "candidate": true,
+        "quality": "ELIGIBLE",
+        "lifecycle": "opened",
+        "notify": true
+      },
+      {
+        "date": "2023-02-16",
+        "cases": 44,
+        "score": 0.9099833593391291,
+        "level": "critical",
+        "candidate": true,
+        "quality": "ELIGIBLE",
+        "lifecycle": "continuing",
+        "notify": false
+      },
+      {
+        "date": "2023-02-17",
+        "cases": 8,
+        "score": 0.15139196354477455,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "cooling",
+        "notify": false
+      },
+      {
+        "date": "2023-02-18",
+        "cases": 7,
+        "score": 0.21673212047344095,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "resolved",
+        "notify": false
+      }
+    ],
+    "gradual": [
+      {
+        "date": "2023-02-12",
+        "cases": 9,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-13",
+        "cases": 11,
+        "score": 0.21318599072265057,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-14",
+        "cases": 13,
+        "score": 0.3181704968131903,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-15",
+        "cases": 17,
+        "score": 0.53906419513867,
+        "level": "watch",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "pending",
+        "notify": false
+      },
+      {
+        "date": "2023-02-16",
+        "cases": 21,
+        "score": 0.6758191918044952,
+        "level": "high",
+        "candidate": true,
+        "quality": "ELIGIBLE",
+        "lifecycle": "opened",
+        "notify": true
+      },
+      {
+        "date": "2023-02-17",
+        "cases": 25,
+        "score": 0.7501884658101776,
+        "level": "high",
+        "candidate": true,
+        "quality": "ELIGIBLE",
+        "lifecycle": "continuing",
+        "notify": false
+      }
+    ],
+    "seasonal_ramp": [
+      {
+        "date": "2023-02-12",
+        "cases": 8,
+        "score": 0.15139196354477455,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-13",
+        "cases": 9,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-14",
+        "cases": 10,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-15",
+        "cases": 10,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-16",
+        "cases": 11,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-17",
+        "cases": 11,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-18",
+        "cases": 12,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-19",
+        "cases": 12,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-20",
+        "cases": 13,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-21",
+        "cases": 13,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-22",
+        "cases": 14,
+        "score": 0.20998335933912912,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      }
+    ],
+    "missing": [
+      {
+        "date": "2023-02-12",
+        "cases": 8,
+        "score": 0.15139196354477455,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      },
+      {
+        "date": "2023-02-13",
+        "cases": null,
+        "score": null,
+        "level": "none",
+        "candidate": false,
+        "quality": "MISSING_CASES",
+        "lifecycle": "unscored",
+        "notify": false
+      },
+      {
+        "date": "2023-02-14",
+        "cases": 0,
+        "score": 0.21673212047344095,
+        "level": "none",
+        "candidate": false,
+        "quality": "ELIGIBLE",
+        "lifecycle": "quiet",
+        "notify": false
+      }
+    ]
+  }
+}

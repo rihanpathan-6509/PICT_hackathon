@@ -1,0 +1,68 @@
+{
+  "nexus": {
+    "snapshot_count": 9,
+    "cluster_precision": 0.6,
+    "cluster_recall": 1.0,
+    "membership_accuracy": 0.8333333333333334,
+    "spatial_iou": 0.625,
+    "fragmentation_errors": 0,
+    "merging_errors": 0,
+    "detected_episodes": 1,
+    "missed_episodes": 0,
+    "mean_delay_days": 0
+  },
+  "district_only": {
+    "snapshot_count": 9,
+    "cluster_precision": 0.75,
+    "cluster_recall": 1.0,
+    "membership_accuracy": 0.9444444444444444,
+    "spatial_iou": 0.8,
+    "fragmentation_errors": 1,
+    "merging_errors": 0,
+    "detected_episodes": 1,
+    "missed_episodes": 0,
+    "mean_delay_days": 0
+  },
+  "by_reporting": {
+    "complete": {
+      "nexus": {
+        "snapshot_count": 6,
+        "cluster_precision": 1.0,
+        "cluster_recall": 1.0,
+        "membership_accuracy": 1.0,
+        "spatial_iou": 1.0,
+        "fragmentation_errors": 0,
+        "merging_errors": 0
+      },
+      "district_only": {
+        "snapshot_count": 6,
+        "cluster_precision": 0.6666666666666666,
+        "cluster_recall": 1.0,
+        "membership_accuracy": 1.0,
+        "spatial_iou": 1.0,
+        "fragmentation_errors": 1,
+        "merging_errors": 0
+      }
+    },
+    "incomplete": {
+      "nexus": {
+        "snapshot_count": 3,
+        "cluster_precision": 0.3333333333333333,
+        "cluster_recall": 1.0,
+        "membership_accuracy": 0.5,
+        "spatial_iou": 0.4,
+        "fragmentation_errors": 0,
+        "merging_errors": 0
+      },
+      "district_only": {
+        "snapshot_count": 3,
+        "cluster_precision": 1.0,
+        "cluster_recall": 1.0,
+        "membership_accuracy": 0.8333333333333334,
+        "spatial_iou": 0.5,
+        "fragmentation_errors": 0,
+        "merging_errors": 0
+      }
+    }
+  }
+}

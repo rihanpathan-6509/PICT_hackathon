@@ -1,0 +1,60 @@
+Stage 2 | 16 December 2026 | Windows
+Runner: unittest discovery (tests/unit), 27 existing and 19 new tests.
+Python 3.13.5, PyArrow 23.0.1, with locally available FastAPI/Uvicorn
+from the Python 3.14 user site appended to the process import path.
+The target Python 3.12 runtime, pytest, Polars and DuckDB were unavailable.
+PyPI DNS resolution failed. The optional --audit branch was not run.
+The first expanded run caught a blank adjacency line and an open file on
+CSV validation failure. Both were fixed before the final run below.
+
+test_all_24_against_hand_calculated_values (test_features.FeatureTests.test_all_24_against_hand_calculated_values) ... ok
+test_batch_isolation (test_features.FeatureTests.test_batch_isolation) ... ok
+test_current_count_cannot_change_baseline (test_features.FeatureTests.test_current_count_cannot_change_baseline) ... ok
+test_due_and_accepted_boundaries (test_features.FeatureTests.test_due_and_accepted_boundaries) ... ok
+test_future_weather_and_revision_do_not_leak_into_training (test_features.FeatureTests.test_future_weather_and_revision_do_not_leak_into_training) ... ok
+test_gap_is_not_a_row_shift (test_features.FeatureTests.test_gap_is_not_a_row_shift) ... ok
+test_growth_zero_history_and_finite_transition (test_features.FeatureTests.test_growth_zero_history_and_finite_transition) ... ok
+test_hidden_table_location_is_rejected (test_features.FeatureTests.test_hidden_table_location_is_rejected) ... ok
+test_incremental_matches_one_shot_and_batch (test_features.FeatureTests.test_incremental_matches_one_shot_and_batch) ... ok
+test_leap_year (test_features.FeatureTests.test_leap_year) ... ok
+test_missing_whole_day_and_imputation_isolation (test_features.FeatureTests.test_missing_whole_day_and_imputation_isolation) ... ok
+test_spatial_as_of_and_zero (test_features.FeatureTests.test_spatial_as_of_and_zero) ... ok
+test_truth_alias_rejected (test_features.FeatureTests.test_truth_alias_rejected) ... ok
+test_typed_parquet_and_validation (test_features.FeatureTests.test_typed_parquet_and_validation) ... ok
+test_typed_parquet_input_matches_csv (test_features.FeatureTests.test_typed_parquet_input_matches_csv) ... ok
+test_unsorted_batch_leaves_no_output (test_features.FeatureTests.test_unsorted_batch_leaves_no_output) ... ok
+test_visible_withdrawal_removes_spatial_value (test_features.FeatureTests.test_visible_withdrawal_removes_spatial_value) ... ok
+test_warmup_history_is_preserved (test_features.FeatureTests.test_warmup_history_is_preserved) ... ok
+test_zero_denominators (test_features.FeatureTests.test_zero_denominators) ... ok
+test_accepted_due_reports (test_foundation.DistrictDayTests.test_accepted_due_reports) ... ok
+test_bad_features_and_truth_rejected (test_foundation.DistrictDayTests.test_bad_features_and_truth_rejected) ... ok
+test_cutoff_and_revision_replay (test_foundation.DistrictDayTests.test_cutoff_and_revision_replay) ... ok
+test_exact_pool_and_round_trip (test_foundation.DistrictDayTests.test_exact_pool_and_round_trip) ... ok
+test_future_duplicates_mixed_rows_and_bad_dates (test_foundation.DistrictDayTests.test_future_duplicates_mixed_rows_and_bad_dates) ... ok
+test_ist_rollover_and_utc_only (test_foundation.DistrictDayTests.test_ist_rollover_and_utc_only) ... ok
+test_max_districts (test_foundation.DistrictDayTests.test_max_districts) ... ok
+test_missing_and_nil (test_foundation.DistrictDayTests.test_missing_and_nil) ... ok
+test_parquet_roundtrip (test_foundation.DistrictDayTests.test_parquet_roundtrip) ... ok
+test_rolling_prior_only_with_calendar_gap (test_foundation.DistrictDayTests.test_rolling_prior_only_with_calendar_gap) ... ok
+test_schema_rejects_extra_columns (test_foundation.DistrictDayTests.test_schema_rejects_extra_columns) ... ok
+test_spatial_and_lab_inputs (test_foundation.DistrictDayTests.test_spatial_and_lab_inputs) ... ok
+test_wrong_run_or_mode (test_foundation.DistrictDayTests.test_wrong_run_or_mode) ... ok
+test_bounds (test_foundation.OutputTests.test_bounds) ... ok
+test_forecast_window (test_foundation.OutputTests.test_forecast_window) ... ok
+test_artifact_integrity (test_foundation.RuntimeTests.test_artifact_integrity) ... ok
+test_degraded_dependency (test_foundation.RuntimeTests.test_degraded_dependency) ... ok
+test_future_forecast_outside_requested_horizon_is_isolated (test_foundation.RuntimeTests.test_future_forecast_outside_requested_horizon_is_isolated) ... ok
+test_loaded_artifact_is_pinned_and_reused (test_foundation.RuntimeTests.test_loaded_artifact_is_pinned_and_reused) ... ok
+test_missing_artifact (test_foundation.RuntimeTests.test_missing_artifact) ... ok
+test_order_and_mode (test_foundation.RuntimeTests.test_order_and_mode) ... ok
+test_seed (test_foundation.RuntimeTests.test_seed) ... ok
+test_auth_precedes_parsing (test_private_api.PrivateApiTests.test_auth_precedes_parsing) ... ok
+test_health_and_routes (test_private_api.PrivateApiTests.test_health_and_routes) ... ok
+test_no_artifacts_no_predictions (test_private_api.PrivateApiTests.test_no_artifacts_no_predictions) ... ok
+test_schema_errors_redacted (test_private_api.PrivateApiTests.test_schema_errors_redacted) ... ok
+test_shield_is_unavailable (test_private_api.PrivateApiTests.test_shield_is_unavailable) ... ok
+
+----------------------------------------------------------------------
+Ran 46 tests in 7.440s
+
+OK

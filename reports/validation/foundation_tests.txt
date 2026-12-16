@@ -1,0 +1,47 @@
+EpiWatch common foundation | 16 December 2026 | Windows
+
+Final combined run on Python 3.13.5 with PyArrow 23.0.1 and Pydantic 2.12.5.
+FastAPI and Uvicorn were made available from the local Python 3.14 user
+site-packages via a process-only sys.path addition after 3.13 packages.
+Runner: unittest discovery in tests/unit. HTTP tests use a temporary loopback port.
+No system packages were installed or changed.
+
+The initial Python 3.14.6 run passed 24 tests and skipped the Parquet test.
+The 3.13 installation passed the Parquet test but initially lacked Uvicorn.
+The combined run below includes two further checks and covers all tests.
+Python 3.12 was unavailable. Source passed the Python 3.12 grammar check.
+Pytest was unavailable and the environment could not resolve PyPI.
+No training, model metrics or production integrations were attempted.
+
+test_accepted_due_reports (test_foundation.DistrictDayTests.test_accepted_due_reports) ... ok
+test_bad_features_and_truth_rejected (test_foundation.DistrictDayTests.test_bad_features_and_truth_rejected) ... ok
+test_cutoff_and_revision_replay (test_foundation.DistrictDayTests.test_cutoff_and_revision_replay) ... ok
+test_exact_pool_and_round_trip (test_foundation.DistrictDayTests.test_exact_pool_and_round_trip) ... ok
+test_future_duplicates_mixed_rows_and_bad_dates (test_foundation.DistrictDayTests.test_future_duplicates_mixed_rows_and_bad_dates) ... ok
+test_ist_rollover_and_utc_only (test_foundation.DistrictDayTests.test_ist_rollover_and_utc_only) ... ok
+test_max_districts (test_foundation.DistrictDayTests.test_max_districts) ... ok
+test_missing_and_nil (test_foundation.DistrictDayTests.test_missing_and_nil) ... ok
+test_parquet_roundtrip (test_foundation.DistrictDayTests.test_parquet_roundtrip) ... ok
+test_rolling_prior_only_with_calendar_gap (test_foundation.DistrictDayTests.test_rolling_prior_only_with_calendar_gap) ... ok
+test_schema_rejects_extra_columns (test_foundation.DistrictDayTests.test_schema_rejects_extra_columns) ... ok
+test_spatial_and_lab_inputs (test_foundation.DistrictDayTests.test_spatial_and_lab_inputs) ... ok
+test_wrong_run_or_mode (test_foundation.DistrictDayTests.test_wrong_run_or_mode) ... ok
+test_bounds (test_foundation.OutputTests.test_bounds) ... ok
+test_forecast_window (test_foundation.OutputTests.test_forecast_window) ... ok
+test_artifact_integrity (test_foundation.RuntimeTests.test_artifact_integrity) ... ok
+test_degraded_dependency (test_foundation.RuntimeTests.test_degraded_dependency) ... ok
+test_future_forecast_outside_requested_horizon_is_isolated (test_foundation.RuntimeTests.test_future_forecast_outside_requested_horizon_is_isolated) ... ok
+test_loaded_artifact_is_pinned_and_reused (test_foundation.RuntimeTests.test_loaded_artifact_is_pinned_and_reused) ... ok
+test_missing_artifact (test_foundation.RuntimeTests.test_missing_artifact) ... ok
+test_order_and_mode (test_foundation.RuntimeTests.test_order_and_mode) ... ok
+test_seed (test_foundation.RuntimeTests.test_seed) ... ok
+test_auth_precedes_parsing (test_private_api.PrivateApiTests.test_auth_precedes_parsing) ... ok
+test_health_and_routes (test_private_api.PrivateApiTests.test_health_and_routes) ... ok
+test_no_artifacts_no_predictions (test_private_api.PrivateApiTests.test_no_artifacts_no_predictions) ... ok
+test_schema_errors_redacted (test_private_api.PrivateApiTests.test_schema_errors_redacted) ... ok
+test_shield_is_unavailable (test_private_api.PrivateApiTests.test_shield_is_unavailable) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 1.795s
+
+OK

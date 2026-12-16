@@ -1,0 +1,104 @@
+{
+  "scope": "Illustrative logic check only. Seven fictional days per district. No performance claim.",
+  "reporting": {
+    "tp": 2,
+    "fn": 0,
+    "tn": 12,
+    "scored": 14,
+    "unscored": 0,
+    "coverage": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positive_rate": 0.0,
+    "district_day_accuracy": 1.0,
+    "detected_events": 2,
+    "events": 2,
+    "false_alert_days": [
+      {
+        "run": "run_demo",
+        "district": "DEMO-D01",
+        "month": "2023-02",
+        "count": 0
+      },
+      {
+        "run": "run_demo",
+        "district": "DEMO-D02",
+        "month": "2023-02",
+        "count": 0
+      }
+    ],
+    "failure_detection_rate": 1.0,
+    "false_blind_spot_days": 0,
+    "delay_days": [
+      0,
+      0
+    ],
+    "mean_delay_days": 0.0,
+    "missed_failures": 0
+  },
+  "pulse": {
+    "with_echo": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "tn": 11,
+      "scored": 13,
+      "unscored": 1,
+      "coverage": 0.9285714285714286,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "district_day_accuracy": 1.0,
+      "detected_events": 1,
+      "events": 1,
+      "outbreak_detection_rate": 1.0,
+      "false_alert_days": [
+        {
+          "run": "run_demo",
+          "district": "DEMO-D01",
+          "month": "2023-02",
+          "count": 0
+        },
+        {
+          "run": "run_demo",
+          "district": "DEMO-D02",
+          "month": "2023-02",
+          "count": 0
+        }
+      ]
+    },
+    "without_echo": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 11,
+      "scored": 12,
+      "unscored": 2,
+      "coverage": 0.8571428571428571,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "district_day_accuracy": 1.0,
+      "detected_events": 1,
+      "events": 1,
+      "outbreak_detection_rate": 1.0,
+      "false_alert_days": [
+        {
+          "run": "run_demo",
+          "district": "DEMO-D01",
+          "month": "2023-02",
+          "count": 0
+        },
+        {
+          "run": "run_demo",
+          "district": "DEMO-D02",
+          "month": "2023-02",
+          "count": 0
+        }
+      ]
+    }
+  }
+}

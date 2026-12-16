@@ -1,0 +1,95 @@
+"""Private v1 service. Express owns authentication of end users and all publication."""
+import logging
+import secrets
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+from ml.common.core import Contract, Engine, Settings, Version, logger
+from ml.common.inputs import AllocateRequest, InferenceRequest, SimulateRequest
+from ml.common.outputs import EngineStatus, InferenceResult
+from ml.inference.registry import Registry
+from ml.inference.pulse import pulse_registry
+
+
+class Health(Contract):
+    ready: bool
+    engine_statuses: dict[Engine, EngineStatus]
+    model_versions: dict[Engine, Version | None]
+
+
+def error(request, status, code, message, details=()):
+    return JSONResponse(status_code=status, content={
+        "error": {"code": code, "message": message, "details": details},
+        "meta": {"request_id": request.state.request_id},
+    })
+
+
+def create_app(settings: Settings | None = None, registry: Registry | None = None):
+    settings = settings or Settings.load()
+    registry = registry if registry is not None else pulse_registry(settings)
+    logging.getLogger("epiwatch").setLevel(settings.log_level)
+    log = logger("service")
+    app = FastAPI(title="EpiWatch internal", version="1.0", docs_url=None,
+                  redoc_url=None, openapi_url=None)
+
+    @app.middleware("http")
+    async def authenticate(request: Request, call_next):
+        request.state.request_id = f"req_{uuid4().hex}"
+        if not settings.token or not settings.token.get_secret_value():
+            return error(request, 503, "SERVICE_UNAVAILABLE", "Service not configured")
+        supplied = request.headers.getlist("x-internal-token")
+        if len(supplied) != 1 or not secrets.compare_digest(
+            supplied[0].encode(), settings.token.get_secret_value().encode()
+        ):
+            return error(request, 401, "UNAUTHORIZED", "Internal token required")
+        try:
+            return await call_next(request)
+        except Exception:
+            log.error("internal failure request_id=%s", request.state.request_id)
+            return error(request, 500, "INTERNAL_ERROR", "Internal failure")
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        malformed = any(e["type"] == "json_invalid" for e in exc.errors())
+        return error(request, 400 if malformed else 422, "VALIDATION_ERROR", "Invalid request")
+
+    @app.exception_handler(HTTPException)
+    async def http_error(request, exc):
+        return error(request, exc.status_code, "HTTP_ERROR", "Request rejected")
+
+    @app.get("/internal/v1/health")
+    def health() -> Health:
+        statuses = registry.health()
+        versions = {k: registry.entries[k].version if k in registry.entries else None for k in statuses}
+        return Health(ready=all(s.status == "ok" for s in statuses.values()),
+                      engine_statuses=statuses, model_versions=versions)
+
+    @app.post("/internal/v1/infer", response_model=InferenceResult)
+    def infer(request: Request, body: InferenceRequest):
+        if body.data_mode == "mock" and not settings.allow_mock:
+            return error(request, 403, "MOCK_DISABLED", "Mock runs are disabled")
+        if (body.feature_version, body.config_version) != (settings.feature_version, settings.config_version):
+            return error(request, 409, "VERSION_MISMATCH", "Incompatible feature or config version")
+        result = registry.infer(body)
+        if all(status.status == "unavailable" for status in result.engine_statuses.values()):
+            # Preserve the complete internal result (including all six reasons) for Express.
+            return error(request, 503, "MODELS_UNAVAILABLE", "No usable engine",
+                         [result.model_dump(mode="json")])
+        return result
+
+    @app.post("/internal/v1/allocate", status_code=503)
+    def allocate(request: Request, body: AllocateRequest):
+        return error(request, 503, "SHIELD_UNAVAILABLE", "Allocation unavailable")
+
+    @app.post("/internal/v1/simulate", status_code=503)
+    def simulate(request: Request, body: SimulateRequest):
+        return error(request, 503, "SHIELD_UNAVAILABLE", "Simulation unavailable")
+
+    return app
+
+
+app = create_app()
