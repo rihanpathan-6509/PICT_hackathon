@@ -1,5 +1,4 @@
 import { engines, pick, localDay, shift } from '../core/utils.js';
-import { aggregateBeds } from '../repositories/context.js';
 const model_version = 'mock-v1';
 const first = 'DEMO-D01';
 export const mock = {
@@ -84,9 +83,8 @@ export const mock = {
           upper: null,
         })),
       });
-      const observed = aggregateBeds(
-        input.resources.filter((r) => r.district_id === district_id && r.date === date),
-      );
+      const totals = input.resources.find((r) => r.district_id === district_id && r.date === date);
+      const observed = pick(totals ?? {}, 'staffed_beds occupied_beds');
       result.horizon.resource_forecasts.push({
         district_id,
         observed,

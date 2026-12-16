@@ -84,7 +84,9 @@ export function createApp(config, client = createClient(config), logger = pino()
     success(req, res, await auth.signIn(req, res)),
   );
   for (const path of ['refresh', 'logout'])
-    app.post('/api/auth/' + path, async (req, res) => success(req, res, await auth.rotate(req, res)));
+    app.post('/api/auth/' + path, async (req, res) =>
+      success(req, res, await auth.updateSession(req, res, path)),
+    );
   app.use(auth.authorize);
   app.get('/api/auth/me', (req, res) => success(req, res, req.identity));
   const spec = specification();

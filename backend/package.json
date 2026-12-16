@@ -11,7 +11,8 @@
     "seed": "node --env-file-if-exists=.env app/seed.js",
     "migrate": "node --env-file-if-exists=.env ../database/migrations/indexes.mjs",
     "test": "vitest run",
-    "init:demo": "node scripts/demo.js"
+    "init:demo": "node scripts/demo.js",
+    "stage:facilities": "node scripts/stage-facilities.js"
   },
   "dependencies": {
     "axios": "^1.22.0",

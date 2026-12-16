@@ -6,6 +6,7 @@ import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { parquetWriteFile } from 'hyparquet-writer';
 import { createClient } from '../app/clients/ml.js';
 import { importPartition, canonicalId } from '../app/services/imports.js';
+import { shift } from '../app/core/utils.js';
 import { key } from '../app/validators/public.js';
 import { feasible } from '../app/services/bridge.js';
 it('sends the internal token and fails closed on bad responses and outages', async () => {
@@ -94,4 +95,27 @@ it('validates, maps, deduplicates and stages CSV, Parquet and GeoJSON', async ()
   } finally {
     await rm(dir, { recursive: true });
   }
+});
+
+it('accepts the full 36-district Echo window and keeps undefined ratios null', async () => {
+  const reporting = Array.from({ length: 36 * 29 }, (_, i) => ({
+    district_id: 'DEMO-' + Math.floor(i / 29),
+    date: shift('2023-09-17', -(i % 29)),
+    expected_reports: 0,
+    received_reports: 0,
+    on_time_reports: 0,
+    affected_facility_ids: [],
+  }));
+  const result = await createClient({}).invoke('infer', {
+    simulation_run_id: 'test',
+    inference_run_id: 'echo_window',
+    data_mode: 'mock',
+    feature_version: 'mock-v1',
+    as_of_timestamp: '2023-09-17T18:29:59Z',
+    reporting,
+    observations: [],
+    resources: [],
+  });
+  expect(result.echo).toHaveLength(1044);
+  expect(result.echo[1043]).toMatchObject({ completeness: null, timeliness: null });
 });

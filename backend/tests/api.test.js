@@ -281,3 +281,169 @@ describe('EpiWatch', () => {
     expect((await state.get('overview', run)).body.meta.inference_run_id).toBe(job.inference_run_id);
   });
 });
+
+describe('Session and command boundaries', () => {
+  it('revokes both cookies even when the logout URL ends in a slash', async () => {
+    const session = await login();
+    const logout = await session.post('auth/logout/', {}).expect(200);
+    expect(logout.body.data).toEqual({ status: 'ok' });
+    await session.agent.get('/api/auth/me').expect(401);
+  });
+  it('allows just one rotation of a refresh session under concurrent requests', async () => {
+    const { csrf, response } = await login();
+    const cookies = response.headers['set-cookie'].map((c) => c.split(';')[0]);
+    const refresh = () =>
+      request(app)
+        .post('/api/auth/refresh')
+        .set('Cookie', cookies)
+        .set('Origin', config.origin)
+        .set('X-CSRF-Token', csrf);
+    const results = await Promise.all([refresh(), refresh()]);
+    expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+    await request(app).get('/api/auth/me').set('Cookie', cookies).expect(401);
+  });
+  it('enforces idempotency and rejects commands without a key before any writes', async () => {
+    const before = await db.plans.countDocuments();
+    const res = await state.agent
+      .post('/api/allocate')
+      .set({ 'X-CSRF-Token': state.csrf, Origin: config.origin })
+      .send(allocate)
+      .expect(400);
+    expect(res.body).toMatchObject({
+      error: { code: 'BAD_REQUEST', details: [] },
+      meta: { request_id: expect.any(String) },
+    });
+    expect(await db.plans.countDocuments()).toBe(before);
+  });
+  it('prevents an idempotency receipt from bypassing a later role change', async () => {
+    const member = await login();
+    const saved = await member.post('allocate', allocate, 'retained').expect(200);
+    const account = { user_id: 'demo_state_admin' };
+    try {
+      await db.users.updateOne(account, { $set: { role: 'analyst' } });
+      await member.post('allocate', allocate, 'retained').expect(403);
+    } finally {
+      await db.users.updateOne(account, { $set: { role: 'state_admin' } });
+    }
+    const again = await member.post('allocate', allocate, 'retained').expect(200);
+    expect(again.body.data).toEqual(saved.body.data);
+  });
+  it('rejects ambiguous multi-value queries and returns bounded pagination', async () => {
+    await state.get('alerts', { ...pin, limit: ['2', '3'] }).expect(422);
+    const res = await state.get('alerts', { ...pin, limit: 1, page: 2 }).expect(200);
+    expect(res.body.meta).toMatchObject({ limit: 1, page: 2, total: 1, ...pin });
+    expect(res.body.data).toEqual([]);
+  });
+  it('never counts a missing lab denominator or a partial NIL report as zero', async () => {
+    const body = {
+      ...run,
+      report_id: 'DEMO-F01_lab_2023-09-19',
+      revision: 1,
+      facility_id: 'DEMO-F01',
+      channel: 'lab',
+      period_start: '2023-09-19',
+      period_end: '2023-09-19',
+      submitted_at: cutoff('2023-09-19').toISOString(),
+      is_nil: true,
+      payload: {
+        test_order_id: null,
+        confirmation_event_id: null,
+        valid_tests: null,
+        positive_tests: 0,
+      },
+    };
+    await reporter.post('reports/lab', body).expect(422);
+    await reporter
+      .post('reports/lab', {
+        ...body,
+        is_nil: false,
+        payload: {
+          ...body.payload,
+          valid_tests: 1,
+          positive_tests: 2,
+          test_order_id: 'test1',
+          confirmation_event_id: 'evt1',
+        },
+      })
+      .expect(422);
+    expect(await db.events.countDocuments({ report_id: body.report_id })).toBe(0);
+  });
+});
+
+describe('Snapshot integrity', () => {
+  it('includes all facilities in bed totals and propagates an unknown measure', async () => {
+    const extra = {
+      ...run,
+      district_id,
+      source_ref: 'test-extra',
+      source_version: 'v1',
+      data_mode: 'mock',
+      date: '2023-09-17',
+      as_of_timestamp: cutoff('2023-09-17'),
+    };
+    try {
+      await db.resources.insertMany(
+        Array.from({ length: 1001 }, (_, i) => ({
+          ...extra,
+          facility_id: 'extra-' + i,
+          staffed_beds: 2,
+          occupied_beds: i === 1000 ? null : 1,
+        })),
+      );
+      const res = await state.get('resources/' + district_id).expect(200);
+      expect(res.body.data.observed).toEqual({ staffed_beds: 2102, occupied_beds: null });
+      const input = await buildRequest(await db.runs.findOne(run), await db.inferences.findOne(pin));
+      const rows = input.resources.filter((r) => r.district_id === district_id);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject(res.body.data.observed);
+      expect(rows[0]).not.toHaveProperty('facility_id');
+    } finally {
+      await db.resources.deleteMany(extra);
+    }
+  });
+  it('returns 503 for an unpublished simulation and prevents cross-run pinning', async () => {
+    const simulation_run_id = 'unpublished-test';
+    const demo = await db.runs.findOne(run).lean();
+    await db.runs.create({
+      ...demo,
+      _id: undefined,
+      simulation_run_id,
+      data_mode: 'simulation',
+      current_inference_run_id: null,
+      current_as_of_timestamp: null,
+    });
+    try {
+      const response = await state.get('overview', { simulation_run_id }).expect(503);
+      expect(response.body.error.code).toBe('UNAVAILABLE');
+      await state.get('overview', { ...pin, simulation_run_id }).expect(404);
+      await state.post('allocate', { ...allocate, simulation_run_id }).expect(404);
+    } finally {
+      await db.runs.deleteOne({ simulation_run_id });
+    }
+  });
+  it('rolls back partially inserted outputs when publication fails', async () => {
+    const previous = await db.runs.findOne(run).lean();
+    const reply = await state
+      .post('replay/day', {
+        ...run,
+        expected_state_version: previous.state_version,
+        target_date: '2023-09-19',
+      })
+      .expect(202);
+    const { job_id, inference_run_id } = reply.body.data;
+    await workOnce({
+      invoke: async (action, input) => {
+        const output = await client.invoke(action, input);
+        output.prism.push(output.prism[0]);
+        return output;
+      },
+    });
+    expect((await state.get('jobs/' + job_id, {})).body.data.status).toBe('failed');
+    expect(await db.alerts.countDocuments({ inference_run_id })).toBe(0);
+    expect(await db.cases.countDocuments({ inference_run_id })).toBe(0);
+    expect((await db.runs.findOne(run)).current_inference_run_id).toBe(
+      previous.current_inference_run_id,
+    );
+    await state.get('overview', { ...run, inference_run_id }).expect(404);
+  });
+});

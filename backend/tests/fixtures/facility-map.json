@@ -1,0 +1,21 @@
+{
+  "source": "fictional-facilities",
+  "version": "demo-1",
+  "district_ids": { "A": "DEMO-D01", "B": "DEMO-D02" },
+  "facility_ids": {
+    "001": { "facility_id": "DEMO-F01", "district_id": "DEMO-D01" },
+    "002": { "facility_id": "DEMO-F02", "district_id": "DEMO-D02" }
+  },
+  "columns": {
+    "facility_id": "site",
+    "district_id": "region",
+    "name": "title",
+    "facility_type": "category",
+    "synthetic": "synthetic",
+    "operational_from": "opened",
+    "operational_to": "closed",
+    "capabilities": "channels",
+    "longitude": "lon",
+    "latitude": "lat"
+  }
+}

@@ -1,0 +1,4 @@
+site,region,title,category,synthetic,opened,closed,channels,lon,lat
+001,A,Illustrative hospital A,hospital,true,2023-09-17,,hospital|lab|resources,,
+002,B,Illustrative hospital B,hospital,true,2023-09-17,,hospital,,
+001,A,Illustrative hospital A,hospital,true,2023-09-17,,hospital|lab|resources,,

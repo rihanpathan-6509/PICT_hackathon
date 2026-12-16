@@ -6,7 +6,7 @@ import {
   read,
   districtFilter,
   engineStatus,
-  aggregateBeds,
+  districtResources,
 } from '../repositories/context.js';
 import { queries, key } from '../validators/public.js';
 
@@ -171,10 +171,10 @@ export async function readApi(path, { user, params, query }) {
       return send({ district_id, ...pick(points[0] || {}, 'target_definition model_version'), points });
     }
     case 'resources/:district_id': {
-      const rows = await read(db.resources, { ...observed, district_id, date });
+      const [totals] = await districtResources({ ...observed, district_id, date });
       return send({
         district_id,
-        observed: aggregateBeds(rows),
+        observed: pick(totals ?? {}, 'staffed_beds occupied_beds'),
         forecasts: await read(
           db.demands,
           { ...scoped, target_date },

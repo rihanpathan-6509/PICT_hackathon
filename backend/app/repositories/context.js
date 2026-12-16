@@ -45,8 +45,26 @@ export function districtFilter(user, run, district) {
 }
 export const read = (model, query, sort = { _id: 1 }, limit = 1000) =>
   model.find(query).sort(sort).limit(limit).lean();
-export function aggregateBeds(rows) {
-  const total = (k) =>
-    rows.length && rows.every((r) => r[k] != null) ? rows.reduce((n, r) => n + r[k], 0) : null;
-  return { staffed_beds: total('staffed_beds'), occupied_beds: total('occupied_beds') };
+// Resource rows use district-day totals. An unknown count at any facility
+// makes that district total unknown, independently for each measure.
+export async function districtResources(match) {
+  const group = { _id: { district_id: '$district_id', date: '$date' } };
+  const project = { _id: 0, district_id: '$_id.district_id', date: '$_id.date' };
+  for (const field of [
+    'staffed_beds',
+    'occupied_beds',
+    'dengue_occupied_beds',
+    'available_staff',
+    'stock_units',
+  ]) {
+    group[field] = { $sum: '$' + field };
+    group[field + '_known'] = { $min: { $isNumber: '$' + field } };
+    project[field] = { $cond: ['$' + field + '_known', '$' + field, null] };
+  }
+  return db.resources.aggregate([
+    { $match: match },
+    { $group: group },
+    { $project: project },
+    { $sort: { date: 1, district_id: 1 } },
+  ]);
 }

@@ -4,6 +4,8 @@ This branch implements the v1.0 Express API in the December team handoff. It rep
 
 The included data is fictional. The scores are illustrative and have no clinical or operational validity.
 
+[Frontend integration and examples](INTEGRATION.md) · [Postman collection](postman/EpiWatch.postman_collection.json) · [Bridge proposals](BRIDGE_PROPOSALS.md)
+
 ## Run a local demo
 
 Use Node.js 24 LTS and Docker Compose v2. From the repository root, run these commands in a POSIX shell.
@@ -88,7 +90,7 @@ Set ML_URL to the private service origin, ML_TOKEN to an independent server secr
 
 Loaders must stage an immutable district master, facilities, a versioned graph, schedules, accepted event revisions, as-of daily aggregates and feature snapshots. Export only the 24 contract features, availability flags and allowed reporting/resource fields. The worker selects the origin and up to 28 prior days from the exact cutoff. Keep simulation truth, patient data and full event history outside the API database.
 
-app/services/imports.js accepts a trusted local CSV, Parquet or GeoJSON partition, a Zod schema, adapter, canonical ID mapping, identity function and staging callback. It records checksums, duplicate counts and batch progress. Use a staging destination that can discard incomplete imports. Publish the returned manifest only after all batches succeed. Split partitions above 100,000 unique rows and GeoJSON above 32 MiB. The tests show all three adapters.
+app/services/imports.js accepts a trusted local CSV, Parquet or GeoJSON partition, a Zod schema, adapter, canonical ID mapping, identity function and staging callback. It records checksums, duplicate counts and batch progress. Use a staging destination that can discard incomplete imports. Publish the returned manifest only after all batches succeed. Split partitions above 100,000 unique rows and GeoJSON above 32 MiB. Run `npm run stage:facilities -- tests/fixtures/facilities.csv tests/fixtures/facility-map.json` to validate the sample offline. See the [facility staging guide](INTEGRATION.md#stage-a-facility-master-offline) for mapping and export options.
 
 ## Integration decisions still to confirm
 
@@ -100,4 +102,4 @@ app/services/imports.js accepts a trusted local CSV, Parquet or GeoJSON partitio
 
 ## Verification
 
-The local Vitest run passed 12 tests across two files on Node 24 and MongoDB 8. Checks include the supplied overview, OpenAPI validation, cookies, CSRF, authorization, three report channels, as-of cutoffs, command retries, concurrent reviews, allocation feasibility, replay failures, file adapters and an HTTP stand-in for the private service. The Compose smoke test covered startup, database readiness, seed, login, overview, Swagger and OpenAPI. The real Python service and final datasets have not been tested.
+The local Vitest run passed 26 tests across three files on Node 24 and MongoDB 8. Checks include the supplied overview, OpenAPI validation, cookies, CSRF, authorization, three report channels, as-of cutoffs, command retries, concurrent reviews, allocation feasibility, replay failures, file adapters and an HTTP stand-in for the private service. Newman ran the 38-request Postman collection against a local seed, covering all 28 operations and checking negative responses. The original Compose smoke test covered startup, database readiness, seed, login, overview, Swagger and OpenAPI. The real Python service and final datasets have not been tested.

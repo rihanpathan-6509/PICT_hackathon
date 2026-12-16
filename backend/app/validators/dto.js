@@ -152,7 +152,8 @@ export const inference = z.object({
   engine_statuses: statuses,
   quality_flags: ids,
   pulse: list(alert),
-  echo: list(reporting.extend({ ...district, date: day })),
+  // A complete Maharashtra replay contains 36 districts x (28 prior days + origin).
+  echo: z.array(reporting.extend({ ...district, date: day })).max(36 * 29),
   nexus: list(cluster),
   horizon: z.object({ case_forecasts: list(forecast), resource_forecasts: list(resources) }),
   prism: list(risk),

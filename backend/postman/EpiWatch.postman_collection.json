@@ -1,0 +1,1445 @@
+{
+  "info": {
+    "name": "EpiWatch | Local demo",
+    "description": "Run in order against a disposable local seed. Set demo_password locally. Keeps cookies in the jar, creates demo records and advances the mock run. See INTEGRATION.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:4000"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "demo_password",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 · Session and run selection",
+      "item": [
+        {
+          "name": "Check database readiness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Database ready', () => pm.expect(data.db).to.eql('ok'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as state_admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"state_admin@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('state_admin'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Same session', () => pm.expect(data.csrf_token).to.eql(pm.variables.get('csrf')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotate session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/refresh",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Rotated CSRF token', () => pm.expect(data.csrf_token).not.to.eql(pm.variables.get('csrf')));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read replay version",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/simulation-runs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "const demo = data.find(r => r.simulation_run_id === 'run_demo');",
+                  "pm.test('Fictional data only', () => pm.expect(demo.data_mode).to.eql('mock'));",
+                  "pm.variables.set('state_version', demo.state_version);",
+                  "pm.variables.set('target_date', demo.current_as_of_timestamp.startsWith('2023-09-18') ? '2023-09-19' : '2023-09-18');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 · Published snapshot of 17 September",
+      "item": [
+        {
+          "name": "District master",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/districts?simulation_run_id=run_demo&inference_run_id=inf_demo_001&geometry=true"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.length).to.eql(2));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assigned facilities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/facilities?simulation_run_id=run_demo&inference_run_id=inf_demo_001&district_id=DEMO-D01&page=1&limit=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data[0].facility_id).to.eql('DEMO-F01'));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Command Centre",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/overview?simulation_run_id=run_demo&inference_run_id=inf_demo_001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.summary.reported_cases).to.eql(46));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Surveillance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/surveillance/DEMO-D01?simulation_run_id=run_demo&inference_run_id=inf_demo_001&from=2023-09-17&to=2023-09-17"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data[0].reported_cases).to.eql(40));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pulse · high alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/alerts?simulation_run_id=run_demo&inference_run_id=inf_demo_001&level=high&district_id=DEMO-D01"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data[0].candidate).to.eql(true));",
+                  "pm.variables.set('alert_id', data[0].alert_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Echo · blind spot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/reporting/DEMO-D02?simulation_run_id=run_demo&inference_run_id=inf_demo_001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.blind_spot).to.eql(true));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nexus · clusters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/clusters?simulation_run_id=run_demo&inference_run_id=inf_demo_001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data).to.be.an('array'));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Horizon · cases",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/forecast/DEMO-D01?simulation_run_id=run_demo&inference_run_id=inf_demo_001&horizon_days=7"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.points.length).to.eql(7));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Horizon · staff gaps",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/resources/DEMO-D01?simulation_run_id=run_demo&inference_run_id=inf_demo_001&horizon_days=14"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.forecasts.length).to.eql(14));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prism · risk",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/risk/DEMO-D01?simulation_run_id=run_demo&inference_run_id=inf_demo_001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.risk_index).to.eql(77));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Data Trust",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/data-quality?simulation_run_id=run_demo&inference_run_id=inf_demo_001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.quality_flags).to.include('ILLUSTRATIVE_MOCK_DATA'));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unsupported horizon",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/forecast/DEMO-D01?simulation_run_id=run_demo&inference_run_id=inf_demo_001&horizon_days=8"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 · Recommendations and human review",
+      "item": [
+        {
+          "name": "Simulate extra staff",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-simulate"
+              }
+            ],
+            "url": "{{base_url}}/api/simulate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"district_id\": \"DEMO-D01\",\n  \"horizon_days\": 7,\n  \"assumptions\": {\n    \"additional_staff\": 2\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Remaining gap', () => pm.expect(data.result.staff_gap).to.eql(4));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propose staff allocation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-allocate"
+              }
+            ],
+            "url": "{{base_url}}/api/allocate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"resource_type\": \"staff\",\n  \"available_units\": 7,\n  \"minimum_reserve\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Preserves reserve', () => pm.expect(data.allocations.reduce((n,r) => n + r.allocated_units, 0)).to.eql(5));",
+                  "pm.variables.set('plan_id', data.plan_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject key reuse with changed stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-allocate"
+              }
+            ],
+            "url": "{{base_url}}/api/allocate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"resource_type\": \"staff\",\n  \"available_units\": 8,\n  \"minimum_reserve\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Review · approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-review-approve"
+              }
+            ],
+            "url": "{{base_url}}/api/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_type\": \"allocation_plan\",\n  \"target_id\": \"{{plan_id}}\",\n  \"decision\": \"approve\",\n  \"reason\": \"Illustrative Postman review\",\n  \"expected_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('State transition', () => pm.expect(data.status).to.eql('approved'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign investigation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-investigation-plan"
+              }
+            ],
+            "url": "{{base_url}}/api/investigation/plan",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"district_id\": \"DEMO-D01\",\n  \"assigned_user_id\": \"demo_district_officer\",\n  \"alert_id\": \"{{alert_id}}\",\n  \"notes\": \"Postman mock investigation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.set('case_id', data.investigation_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Review · investigate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-review-investigate"
+              }
+            ],
+            "url": "{{base_url}}/api/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_type\": \"investigation\",\n  \"target_id\": \"{{case_id}}\",\n  \"decision\": \"investigate\",\n  \"reason\": \"Illustrative Postman review\",\n  \"expected_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('State transition', () => pm.expect(data.status).to.eql('investigating'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Review · request_information",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-review-request_information"
+              }
+            ],
+            "url": "{{base_url}}/api/reviews",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"inference_run_id\": \"inf_demo_001\",\n  \"target_type\": \"investigation\",\n  \"target_id\": \"{{case_id}}\",\n  \"decision\": \"request_information\",\n  \"reason\": \"Illustrative Postman review\",\n  \"expected_version\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('State transition', () => pm.expect(data.status).to.eql('insufficient_evidence'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Investigation queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/investigations?simulation_run_id=run_demo&inference_run_id=inf_demo_001&status=insufficient_evidence"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(body.meta.total).to.be.above(0));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Investigation history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/investigations/{{case_id}}?simulation_run_id=run_demo&inference_run_id=inf_demo_001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.reviews.length).to.eql(2));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 · Replay and publication",
+      "item": [
+        {
+          "name": "Queue replay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-replay-{{state_version}}"
+              }
+            ],
+            "url": "{{base_url}}/api/replay/day",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"target_date\": \"{{target_date}}\",\n  \"expected_state_version\": {{state_version}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202', () => pm.response.to.have.status(202));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.set('job_id', data.job_id);",
+                  "pm.variables.set('new_pin', data.inference_run_id);",
+                  "pm.variables.set('attempt', 0);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wait for publication",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/jobs/{{job_id}}?simulation_run_id=run_demo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "const attempt = Number(pm.variables.get('attempt')) + 1;",
+                  "pm.variables.set('attempt', attempt);",
+                  "if (['queued', 'running'].includes(data.status) && attempt < 30) {",
+                  "  setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), 500);",
+                  "} else {",
+                  "  pm.test('Job completed', () => pm.expect(data.status).to.be.oneOf(['succeeded','partial']));",
+                  "}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check current pointer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/overview?simulation_run_id=run_demo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('New snapshot published', () => pm.expect(body.meta.inference_run_id).to.eql(pm.variables.get('new_pin')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check previous snapshot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/overview?simulation_run_id=run_demo&inference_run_id=inf_demo_001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Pinned mock snapshot', () => {",
+                  "  pm.expect(body.meta.inference_run_id).to.eql('inf_demo_001');",
+                  "  pm.expect(body.meta.data_mode).to.eql('mock');",
+                  "});",
+                  "pm.test('Demo result', () => pm.expect(data.summary.reported_cases).to.eql(46));",
+                  "",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 4",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify session revocation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 · Facility reports",
+      "item": [
+        {
+          "name": "Sign in as hospital_reporter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hospital_reporter@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('hospital_reporter'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject out-of-scope read",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/facilities?simulation_run_id=run_demo&inference_run_id=inf_demo_001&district_id=DEMO-D02"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit hospital",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-reports-hospital"
+              }
+            ],
+            "url": "{{base_url}}/api/reports/hospital",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"report_id\": \"DEMO-F01_hospital_2023-09-18\",\n  \"revision\": 2,\n  \"facility_id\": \"DEMO-F01\",\n  \"channel\": \"hospital\",\n  \"period_start\": \"2023-09-18\",\n  \"period_end\": \"2023-09-18\",\n  \"submitted_at\": \"2023-09-18T18:29:59Z\",\n  \"is_nil\": false,\n  \"payload\": {\n    \"fever_visits\": 92,\n    \"suspected_dengue_visits\": 41,\n    \"admissions\": 2,\n    \"discharges\": 1\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Report accepted', () => pm.expect(data.acceptance_status).to.eql('accepted'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit lab",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-reports-lab"
+              }
+            ],
+            "url": "{{base_url}}/api/reports/lab",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"report_id\": \"DEMO-F01_lab_2023-09-18\",\n  \"revision\": 1,\n  \"facility_id\": \"DEMO-F01\",\n  \"channel\": \"lab\",\n  \"period_start\": \"2023-09-18\",\n  \"period_end\": \"2023-09-18\",\n  \"submitted_at\": \"2023-09-18T18:29:59Z\",\n  \"is_nil\": true,\n  \"payload\": {\n    \"test_order_id\": null,\n    \"confirmation_event_id\": null,\n    \"valid_tests\": 0,\n    \"positive_tests\": 0\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Report accepted', () => pm.expect(data.acceptance_status).to.eql('accepted'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit resources",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-reports-resources"
+              }
+            ],
+            "url": "{{base_url}}/api/reports/resources",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_demo\",\n  \"report_id\": \"DEMO-F01_resources_2023-09-18\",\n  \"revision\": 1,\n  \"facility_id\": \"DEMO-F01\",\n  \"channel\": \"resources\",\n  \"period_start\": \"2023-09-18\",\n  \"period_end\": \"2023-09-18\",\n  \"submitted_at\": \"2023-09-18T18:29:59Z\",\n  \"is_nil\": false,\n  \"payload\": {\n    \"staffed_beds\": 100,\n    \"occupied_beds\": 90,\n    \"dengue_occupied_beds\": 12,\n    \"stock_units\": 120\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Report accepted', () => pm.expect(data.acceptance_status).to.eql('accepted'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 5",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!/^http:\\/\\/(localhost|127\\.0\\.0\\.1):[0-9]+$/.test(pm.variables.get('base_url'))) {",
+          "  pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('JSON envelope and request ID', function () {",
+          "  const body = pm.response.json();",
+          "  pm.expect(body.meta.request_id).to.match(/^req_/);",
+          "  if (pm.response.code >= 400) {",
+          "    pm.expect(body.error).to.have.keys('code', 'message', 'details');",
+          "    pm.expect(body).not.to.have.property('data');",
+          "  } else {",
+          "    pm.expect(body).to.have.property('data');",
+          "    pm.expect(body.meta.status).to.be.oneOf(['ok', 'partial', 'unavailable']);",
+          "  }",
+          "});"
+        ]
+      }
+    }
+  ]
+}

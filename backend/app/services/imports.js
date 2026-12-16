@@ -10,7 +10,19 @@ export const canonicalId = (value, mapping) => key.parse(mapping.get(String(valu
 async function* rows(file, format, batchSize) {
   if (format === 'csv') {
     yield* createReadStream(file).pipe(
-      parse({ columns: true, bom: true, skip_empty_lines: true, max_record_size: 1048576 }),
+      parse({
+        columns: (headers) => {
+          check(
+            headers.every((name) => name.trim()) && new Set(headers).size === headers.length,
+            422,
+            'Empty or repeated CSV header',
+          );
+          return headers;
+        },
+        bom: true,
+        skip_empty_lines: true,
+        max_record_size: 1048576,
+      }),
     );
   } else if (format === 'parquet') {
     const source = await asyncBufferFromFile(file);

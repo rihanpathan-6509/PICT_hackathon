@@ -95,7 +95,7 @@ export function authentication({ origin, secure, secret }) {
     check(valid, 401, 'Invalid credentials');
     return issue(res, user);
   }
-  async function rotate(req, res) {
+  async function updateSession(req, res, action) {
     const token_hash = hash(check(req.cookies.refresh, 401, 'Refresh token required'));
     const session = check(
       await db.sessions
@@ -105,12 +105,12 @@ export function authentication({ origin, secure, secret }) {
       'Invalid refresh session',
     );
     verifyMutation(req, session.session_id);
-    if (req.path.endsWith('/logout')) {
+    if (action === 'logout') {
       await revoke(token_hash);
       for (const name of ['access', 'refresh']) res.clearCookie(name, cookie);
       return { status: 'ok' };
     }
     return issue(res, await userFor(session.user_id), token_hash);
   }
-  return { authorize, signIn, rotate };
+  return { authorize, signIn, updateSession };
 }

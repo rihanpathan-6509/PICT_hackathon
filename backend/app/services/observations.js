@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { features, check, shift, localDay, iso, pick } from '../core/utils.js';
 import db from '../models/index.js';
-import { runKey } from '../repositories/context.js';
+import { runKey, districtResources } from '../repositories/context.js';
 const featureSchema = z.strictObject(
   Object.fromEntries(
     features.map((k) => [
@@ -94,12 +94,7 @@ export async function buildRequest(run, job) {
       .find({ district_id, neighbor_district_id: district_id, graph_version: run.graph_version })
       .lean()
   ).map((r) => pick(r, 'district_id neighbor_district_id'));
-  const resources = (await db.resources.find(window).lean()).map((r) =>
-    pick(
-      r,
-      'district_id date staffed_beds occupied_beds dengue_occupied_beds available_staff stock_units',
-    ),
-  );
+  const resources = await districtResources(window);
   return {
     ...runKey(run),
     inference_run_id,
