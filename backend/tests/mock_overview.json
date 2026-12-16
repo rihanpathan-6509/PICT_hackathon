@@ -1,0 +1,10 @@
+{
+  "data": {
+    "summary": {"reported_cases": 46, "active_candidate_alerts": 1, "blind_spot_districts": 1, "high_priority_districts": 1},
+    "districts": [
+      {"district_id": "DEMO-D01", "name": "Demo district A", "risk_index": 77, "reliability": 0.85, "reported_cases": 40, "alert_level": "high", "investigation_priority": "high"},
+      {"district_id": "DEMO-D02", "name": "Demo district B", "risk_index": null, "reliability": 0.4, "reported_cases": 6, "alert_level": "none", "investigation_priority": "medium"}
+    ]
+  },
+  "meta": {"request_id": "req_demo_001", "simulation_run_id": "run_demo", "inference_run_id": "inf_demo_001", "as_of_timestamp": "2023-09-17T18:29:59Z", "data_mode": "mock", "status": "partial", "quality_flags": ["ILLUSTRATIVE_MOCK_DATA", "INCOMPLETE_REPORTING"]}
+}

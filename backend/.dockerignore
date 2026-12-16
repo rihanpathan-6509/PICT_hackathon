@@ -1,0 +1,6 @@
+*
+!app/
+!tests/
+tests/*
+!tests/mock_overview.json
+!package*.json
