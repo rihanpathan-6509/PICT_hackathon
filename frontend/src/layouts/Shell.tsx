@@ -369,12 +369,14 @@ export function DashboardTopbar() {
           </div>
         )}
       </div>
-      <span
-        className="mode"
-        title={`Service: ${serviceLabel} · Data mode: ${dataModeLabel} (fictional demo)`}
-      >
-        {serviceLabel} · {dataModeLabel}
-      </span>
+      {reporter && (
+        <span
+          className="mode"
+          title={`Service: ${serviceLabel} · Data mode: ${dataModeLabel} (fictional demo)`}
+        >
+          {serviceLabel} · {dataModeLabel}
+        </span>
+      )}
       <button
         aria-label="Theme"
         className="icon"
