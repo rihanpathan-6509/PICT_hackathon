@@ -1,0 +1,24 @@
+{
+  "simulation_run_id": "run_demo",
+  "inference_run_id": "horizon_14",
+  "data_mode": "mock",
+  "resource_type": "staff",
+  "available_units": 2,
+  "minimum_reserve": 1,
+  "district_id": "DEMO-D01",
+  "horizon_days": 14,
+  "assumptions": {
+    "additional_staff": 2
+  },
+  "limits": {
+    "DEMO-D01": {
+      "transport_capacity": 1
+    }
+  },
+  "teams": {
+    "team1": [
+      "DEMO-D01",
+      "DEMO-D02"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+# Simulation only. Validation year 2023.
+version = "echo-sim-v3"
+weights = [0.5, 0.15, 0.2, 0.15]
+minimum_completeness = 0.3
+minimum_timeliness = 0.5
+minimum_fields = 0.9
+minimum_reliability = 0.3
+high_below = 0.24
+critical_below = 0.15
+history_days = 28
+minimum_history = 7
+drop = 0.3
+case_z = 2.0
+positivity = 0.2
+neighbor_per_100k = 10.0
+late_spike_fraction = 0.5
+recovery_days = 2

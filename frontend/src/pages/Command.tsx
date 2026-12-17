@@ -1,3 +1,7 @@
+import { Idsp } from "@/components/Idsp";
+import { WhoNews } from "@/components/WhoNews";
+import { Weather } from "@/components/Weather";
+import { hasMoreAlerts, priorityLabel } from "@/services/pulsePriority";
 import { lazy } from "react";
 import {
   TriangleAlert,
@@ -55,6 +59,7 @@ export function Alerts({
       level: a.level,
       date: a.date,
       source: "Pulse",
+      priority: priorityLabel(a),
     })),
     ...rows
       .filter((d) => d.blind && !pulseOnly)
@@ -64,6 +69,7 @@ export function Alerts({
         level: "Blind spot",
         date: s.date,
         source: "Echo",
+          priority: null,
       })),
   ]
     .filter((e) => rows.some((d) => d.id === e.id))
@@ -108,6 +114,7 @@ export function Alerts({
             </span>
             <div>
               <b>{d.name}</b> <Badge value={a.level} />
+                {a.priority && <small>{a.priority}</small>}
               <p>
                 {echo
                   ? "Incomplete reporting"
@@ -227,8 +234,8 @@ export default function Command() {
           title="Outbreak signals"
           value={signalCount}
           note={
-            s.alertsTotal != null && s.alertsTotal > s.alerts.length
-              ? `Partial (${s.alerts.length}/${s.alertsTotal})`
+            hasMoreAlerts(s)
+              ? `Partial (${s.alertRowsLoaded ?? s.alerts.length}/${s.alertsTotal})`
               : "Active candidates"
           }
           tone="#da5b4d"
@@ -354,6 +361,9 @@ export default function Command() {
           <Alerts limit={5} />
         </Panel>
       </div>
+      <Weather />
+      <WhoNews />
+      <Idsp />
       <div className="split">
         <Panel title="Disease trends" action={<More to="/horizon" />}>
           <Trend rows={covered.length ? covered : detailLoadedRows.length ? detailLoadedRows : rows} />

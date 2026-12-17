@@ -1,0 +1,44 @@
+EpiWatch Stage 8 | 17 December 2026 | Partial verification
+
+Full regression status
+The previous Stage 7 report recorded 165 passing tests. Stage 8 adds 15 cases.
+Automatic approval review stopped the full run and a reduced run because of
+an unexpected external Visual Studio telemetry connection with an unknown
+payload. No full pass is claimed. The reduced run reached 64% with one
+failure marker and no traceback. Its location was consistent with the
+Horizon loopback test reusing one inference ID for 7 and 14 days. The
+original pin rejected a second horizon. This was corrected and both orders
+were checked in memory. The interrupted test itself remains unverified.
+
+Isolated checks after the pin change
+Windows Python 3.13 with installed 3.14 user packages, existing fictional
+smoke artifacts and request14.json. No child processes or network sockets
+in the focused unittest run. No new fit required. Replaced class setup with
+the prebuilt smoke snapshot and skipped the socket-based test_private_routes.
+Ran 14 tests in 0.327s, OK
+  AllocationTests (7) included bounded enumeration, reserve, zero pool,
+  eligibility, deterministic 36 districts, assignment and proportional plans.
+  ShieldIntegration (7) included capacity-only changes, CSV cutoff, invalid
+  changes, incomplete inputs, conflict and run isolation, evidence and nesting.
+Direct infer, allocate and simulate endpoint functions passed.
+Separate in-memory ASGI checks exercised middleware and JSON responses
+without a listening server. No external network or subprocess required.
+  allocate without token 401
+  simulate before inference 503
+  infer 7, 14, 7 with same input 200 each, correct lengths
+  allocate 200 proposed
+  simulate 200 assumptions matched
+  simulate unknown assumption 422
+
+Other checks
+Eight Nexus geography cases passed in 0.172s on Python 3.14 with the actual
+geography CLI function called in process and conversion of validation errors
+to the exception expected by the tests. Compiler subprocess launch unverified.
+Polars 1.36.1 and DuckDB 1.4.3 null counts agreed for 260 rows and 24 features.
+The offline demo used run_demo, horizon_14 and fictional capacities. Weighted
+unmet was 8 in both policies and the assumed case multiplier was 0.8.
+git diff --check passed with line-ending warnings.
+
+See ml/README.md for the standard commands. The clean target Python 3.12
+environment, full unmodified suite, live HTTP server after the fix, Express
+integration and real operational validation remain unverified. No final fit.

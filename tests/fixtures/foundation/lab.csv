@@ -1,0 +1,4 @@
+simulation_run_id,data_mode,district_id,date,available_at,valid_tests,positive_tests
+run_demo,mock,DEMO-D01,2023-09-16,2023-09-16T12:00:00Z,0,0
+run_demo,mock,DEMO-D01,2023-09-17,2023-09-17T13:00:00Z,60,40
+run_demo,mock,DEMO-D02,2023-09-17,2023-09-17T13:00:00Z,12,6

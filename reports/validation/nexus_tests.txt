@@ -1,0 +1,147 @@
+EpiWatch Stage 5 | local validation, 16 December 2026
+
+The full unittest discovery run below includes 84 previous tests and 26 Stage 5 tests.
+All 110 passed. No tests skipped. The actual private v1 loopback request returned HTTP 200.
+The compiler and inference CLI also produced the three map snapshots and v1 sample response.
+
+Normal command in an environment with requirements installed
+python -m unittest discover -s tests/unit -v
+
+This Windows host had two complementary environments. The actual command was
+$env:EPIWATCH_GEO_PYTHON="C:\Python314\python.exe"; & "$HOME\AppData\Local\Programs\Python\Python313\python.exe" -c "import sys,unittest;sys.path.append(r'C:\Users\rihan\AppData\Roaming\Python\Python314\site-packages');result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.discover('tests/unit'));sys.exit(not result.wasSuccessful())"
+
+Python 3.13.5 ran the service and Parquet pipeline with NumPy 2.2.6, PyArrow 23.0.1,
+scikit-learn 1.8.0 and Pydantic 2.12.5. Appending the existing user site made
+NetworkX 3.7, FastAPI 0.141.1 and Uvicorn 0.52.4 available. The compiler ran in
+Python 3.14.6 with GeoPandas 1.1.4, Shapely 2.1.2 and pyproj 3.8.0.
+Pytest, DuckDB and Polars were unavailable. The conditional Stage 2 cross-check
+with DuckDB and Polars did not execute. The target single Python 3.12 installation
+was not verified. No fallback geometry or clustering algorithm was used.
+
+Scope and observations
+The 36-node synthetic grid yielded 60 edges. The replay kept one ID for 400 days.
+On the mock timeline a one-district candidate gained its neighbour on February 16.
+On February 17 a missed report produced a null rate and partial status. Recent
+membership was retained. The nine-day toy evaluation had one labelled episode.
+At the default threshold Nexus had zero fragmentation errors versus one for
+independent singletons. Its three-day persistence also outlasted the labelled
+episode. Spatial IoU was 0.625 versus 0.8. See nexus_comparison.json for all
+metrics. This checks the evaluation code only. Real performance, authoritative
+Maharashtra geography, production deployment and final training were outside scope.
+
+Raw unittest output
+test_backlog_spike_and_context_independence (test_echo.EchoIntegrationTests.test_backlog_spike_and_context_independence) ... ok
+test_corroborated_spike_despite_missing_reports (test_echo.EchoIntegrationTests.test_corroborated_spike_despite_missing_reports) ... ok
+test_evaluation_separate_truth (test_echo.EchoIntegrationTests.test_evaluation_separate_truth) ... ok
+test_lifecycle_and_dedup (test_echo.EchoIntegrationTests.test_lifecycle_and_dedup) ... ok
+test_normal_integration_and_no_circular_dependence (test_echo.EchoIntegrationTests.test_normal_integration_and_no_circular_dependence) ... ok
+test_partial_fields_and_prior_history (test_echo.EchoIntegrationTests.test_partial_fields_and_prior_history) ... ok
+test_pinned_ledger_mismatch_fails_closed (test_echo.EchoIntegrationTests.test_pinned_ledger_mismatch_fails_closed) ... ok
+test_stress_and_reliability (test_echo.EchoIntegrationTests.test_stress_and_reliability) ... ok
+test_delayed_and_pending (test_echo.LedgerTests.test_delayed_and_pending) ... ok
+test_district_wide_failure_and_rejection (test_echo.LedgerTests.test_district_wide_failure_and_rejection) ... ok
+test_duplicate_retries_and_conflicting_revisions (test_echo.LedgerTests.test_duplicate_retries_and_conflicting_revisions) ... ok
+test_eligibility_due_and_acceptance_boundaries (test_echo.LedgerTests.test_eligibility_due_and_acceptance_boundaries) ... ok
+test_field_mask_validation (test_echo.LedgerTests.test_field_mask_validation) ... ok
+test_future_edit_does_not_leak (test_echo.LedgerTests.test_future_edit_does_not_leak) ... ok
+test_no_ledger_does_not_invent_field_or_facility_scores (test_echo.LedgerTests.test_no_ledger_does_not_invent_field_or_facility_scores) ... ok
+test_operational_facility_dates (test_echo.LedgerTests.test_operational_facility_dates) ... ok
+test_revision_cutoff_event_date_and_repeated_reads (test_echo.LedgerTests.test_revision_cutoff_event_date_and_repeated_reads) ... ok
+test_timely_nil_and_zero (test_echo.LedgerTests.test_timely_nil_and_zero) ... ok
+test_wrong_run_and_conflicting_snapshot (test_echo.LedgerTests.test_wrong_run_and_conflicting_snapshot) ... ok
+test_all_24_against_hand_calculated_values (test_features.FeatureTests.test_all_24_against_hand_calculated_values) ... ok
+test_batch_isolation (test_features.FeatureTests.test_batch_isolation) ... ok
+test_current_count_cannot_change_baseline (test_features.FeatureTests.test_current_count_cannot_change_baseline) ... ok
+test_due_and_accepted_boundaries (test_features.FeatureTests.test_due_and_accepted_boundaries) ... ok
+test_future_weather_and_revision_do_not_leak_into_training (test_features.FeatureTests.test_future_weather_and_revision_do_not_leak_into_training) ... ok
+test_gap_is_not_a_row_shift (test_features.FeatureTests.test_gap_is_not_a_row_shift) ... ok
+test_growth_zero_history_and_finite_transition (test_features.FeatureTests.test_growth_zero_history_and_finite_transition) ... ok
+test_hidden_table_location_is_rejected (test_features.FeatureTests.test_hidden_table_location_is_rejected) ... ok
+test_incremental_matches_one_shot_and_batch (test_features.FeatureTests.test_incremental_matches_one_shot_and_batch) ... ok
+test_leap_year (test_features.FeatureTests.test_leap_year) ... ok
+test_missing_whole_day_and_imputation_isolation (test_features.FeatureTests.test_missing_whole_day_and_imputation_isolation) ... ok
+test_spatial_as_of_and_zero (test_features.FeatureTests.test_spatial_as_of_and_zero) ... ok
+test_truth_alias_rejected (test_features.FeatureTests.test_truth_alias_rejected) ... ok
+test_typed_parquet_and_validation (test_features.FeatureTests.test_typed_parquet_and_validation) ... ok
+test_typed_parquet_input_matches_csv (test_features.FeatureTests.test_typed_parquet_input_matches_csv) ... ok
+test_unsorted_batch_leaves_no_output (test_features.FeatureTests.test_unsorted_batch_leaves_no_output) ... ok
+test_visible_withdrawal_removes_spatial_value (test_features.FeatureTests.test_visible_withdrawal_removes_spatial_value) ... ok
+test_warmup_history_is_preserved (test_features.FeatureTests.test_warmup_history_is_preserved) ... ok
+test_zero_denominators (test_features.FeatureTests.test_zero_denominators) ... ok
+test_accepted_due_reports (test_foundation.DistrictDayTests.test_accepted_due_reports) ... ok
+test_bad_features_and_truth_rejected (test_foundation.DistrictDayTests.test_bad_features_and_truth_rejected) ... ok
+test_cutoff_and_revision_replay (test_foundation.DistrictDayTests.test_cutoff_and_revision_replay) ... ok
+test_exact_pool_and_round_trip (test_foundation.DistrictDayTests.test_exact_pool_and_round_trip) ... ok
+test_future_duplicates_mixed_rows_and_bad_dates (test_foundation.DistrictDayTests.test_future_duplicates_mixed_rows_and_bad_dates) ... ok
+test_ist_rollover_and_utc_only (test_foundation.DistrictDayTests.test_ist_rollover_and_utc_only) ... ok
+test_max_districts (test_foundation.DistrictDayTests.test_max_districts) ... ok
+test_missing_and_nil (test_foundation.DistrictDayTests.test_missing_and_nil) ... ok
+test_parquet_roundtrip (test_foundation.DistrictDayTests.test_parquet_roundtrip) ... ok
+test_rolling_prior_only_with_calendar_gap (test_foundation.DistrictDayTests.test_rolling_prior_only_with_calendar_gap) ... ok
+test_schema_rejects_extra_columns (test_foundation.DistrictDayTests.test_schema_rejects_extra_columns) ... ok
+test_spatial_and_lab_inputs (test_foundation.DistrictDayTests.test_spatial_and_lab_inputs) ... ok
+test_wrong_run_or_mode (test_foundation.DistrictDayTests.test_wrong_run_or_mode) ... ok
+test_bounds (test_foundation.OutputTests.test_bounds) ... ok
+test_forecast_window (test_foundation.OutputTests.test_forecast_window) ... ok
+test_artifact_integrity (test_foundation.RuntimeTests.test_artifact_integrity) ... ok
+test_degraded_dependency (test_foundation.RuntimeTests.test_degraded_dependency) ... ok
+test_future_forecast_outside_requested_horizon_is_isolated (test_foundation.RuntimeTests.test_future_forecast_outside_requested_horizon_is_isolated) ... ok
+test_loaded_artifact_is_pinned_and_reused (test_foundation.RuntimeTests.test_loaded_artifact_is_pinned_and_reused) ... ok
+test_missing_artifact (test_foundation.RuntimeTests.test_missing_artifact) ... ok
+test_order_and_mode (test_foundation.RuntimeTests.test_order_and_mode) ... ok
+test_seed (test_foundation.RuntimeTests.test_seed) ... ok
+test_empty_denominators (test_nexus.EvaluationTests.test_empty_denominators) ... ok
+test_errors_delay_and_accuracy (test_nexus.EvaluationTests.test_errors_delay_and_accuracy) ... ok
+test_actual_v1_route (test_nexus.IntegrationTests.test_actual_v1_route) ... ok
+test_backwards_replay_and_duplicate_alert (test_nexus.IntegrationTests.test_backwards_replay_and_duplicate_alert) ... ok
+test_bad_spatial_file_isolated (test_nexus.IntegrationTests.test_bad_spatial_file_isolated) ... ok
+test_frozen_daily_stream (test_nexus.IntegrationTests.test_frozen_daily_stream) ... ok
+test_frozen_evaluation_join (test_nexus.IntegrationTests.test_frozen_evaluation_join) ... ok
+test_missing_geometry_and_disconnected (test_nexus.IntegrationTests.test_missing_geometry_and_disconnected) ... ok
+test_missing_inside_cluster (test_nexus.IntegrationTests.test_missing_inside_cluster) ... ok
+test_run_mode_and_unavailable_pulse (test_nexus.IntegrationTests.test_run_mode_and_unavailable_pulse) ... ok
+test_watch_expands_to_member (test_nexus.IntegrationTests.test_watch_expands_to_member) ... ok
+test_zero_and_unknown_burden (test_nexus.IntegrationTests.test_zero_and_unknown_burden) ... ok
+test_dedup_order_and_run_isolation (test_nexus.LineageTests.test_dedup_order_and_run_isolation) ... ok
+test_formation_expansion_merge_split_resolution (test_nexus.LineageTests.test_formation_expansion_merge_split_resolution) ... ok
+test_long_running_identity (test_nexus.LineageTests.test_long_running_identity) ... ok
+test_missing_pauses_then_resumes (test_nexus.LineageTests.test_missing_pauses_then_resumes) ... ok
+test_no_future_or_time_reversal (test_nexus.LineageTests.test_no_future_or_time_reversal) ... ok
+test_thresholds (test_nexus.LineageTests.test_thresholds) ... ok
+test_36_district_capacity (test_nexus_geography.GeographyTests.test_36_district_capacity) ... ok
+test_duplicate_id (test_nexus_geography.GeographyTests.test_duplicate_id) ... ok
+test_invalid_topology (test_nexus_geography.GeographyTests.test_invalid_topology) ... ok
+test_minimum_length (test_nexus_geography.GeographyTests.test_minimum_length) ... ok
+test_missing_and_multipolygon (test_nexus_geography.GeographyTests.test_missing_and_multipolygon) ... ok
+test_overlap (test_nexus_geography.GeographyTests.test_overlap) ... ok
+test_shared_edges_no_corner_no_distance (test_nexus_geography.GeographyTests.test_shared_edges_no_corner_no_distance) ... ok
+test_verified_requires_roster (test_nexus_geography.GeographyTests.test_verified_requires_roster) ... ok
+test_auth_precedes_parsing (test_private_api.PrivateApiTests.test_auth_precedes_parsing) ... ok
+test_health_and_routes (test_private_api.PrivateApiTests.test_health_and_routes) ... ok
+test_no_artifacts_no_predictions (test_private_api.PrivateApiTests.test_no_artifacts_no_predictions) ... ok
+test_schema_errors_redacted (test_private_api.PrivateApiTests.test_schema_errors_redacted) ... ok
+test_shield_is_unavailable (test_private_api.PrivateApiTests.test_shield_is_unavailable) ... ok
+test_backlog_delayed_partial_and_missing_lab (test_pulse.PulseTests.test_backlog_delayed_partial_and_missing_lab) ... ok
+test_comparison_and_duplicate_guard (test_pulse.PulseTests.test_comparison_and_duplicate_guard) ... ok
+test_delayed_acceptance_as_of (test_pulse.PulseTests.test_delayed_acceptance_as_of) ... ok
+test_explicit_zero (test_pulse.PulseTests.test_explicit_zero) ... ok
+test_forest_serialization_repeatability_and_no_retraining (test_pulse.PulseTests.test_forest_serialization_repeatability_and_no_retraining) ... ok
+test_gradual_outbreak (test_pulse.PulseTests.test_gradual_outbreak) ... ok
+test_insufficient_history (test_pulse.PulseTests.test_insufficient_history) ... ok
+test_invalid_training_window_and_missing_model (test_pulse.PulseTests.test_invalid_training_window_and_missing_model) ... ok
+test_missing_and_zero (test_pulse.PulseTests.test_missing_and_zero) ... ok
+test_notice_dedup_across_snapshots_and_escalation (test_pulse.PulseTests.test_notice_dedup_across_snapshots_and_escalation) ... ok
+test_prior_only_and_no_future_leakage (test_pulse.PulseTests.test_prior_only_and_no_future_leakage) ... ok
+test_private_inference_over_http (test_pulse.PulseTests.test_private_inference_over_http) ... ok
+test_run_mode_and_district_isolation (test_pulse.PulseTests.test_run_mode_and_district_isolation) ... ok
+test_score_components_and_evidence (test_pulse.PulseTests.test_score_components_and_evidence) ... ok
+test_smooth_seasonal_ramp (test_pulse.PulseTests.test_smooth_seasonal_ramp) ... ok
+test_spike_normal_persistence_and_resolution (test_pulse.PulseTests.test_spike_normal_persistence_and_resolution) ... ok
+test_config_baselines_and_normalization (test_pulse.StatisticalTests.test_config_baselines_and_normalization) ... ok
+test_gaps_escalation_and_pause (test_pulse.StatisticalTests.test_gaps_escalation_and_pause) ... ok
+test_metrics_and_lead_time (test_pulse.StatisticalTests.test_metrics_and_lead_time) ... ok
+
+----------------------------------------------------------------------
+Ran 110 tests in 29.201s
+
+OK

@@ -20,6 +20,7 @@ const bounds: [[number, number], [number, number]] = [
   [80.98, 22.08],
 ];
 const aliases: Record<string, string> = {
+  "Mumbai City": "Mumbai",
   Aurangabad: "Chhatrapati Sambhajinagar",
   Ahmednagar: "Ahilyanagar",
   Ahmadnagar: "Ahilyanagar",

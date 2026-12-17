@@ -1,0 +1,7 @@
+simulation_run_id,data_mode,district_id,date,report_id,facility_id,due_at,eligible
+run_demo,mock,DEMO-D01,2023-09-16,R0,F01,2023-09-16T14:00:00Z,true
+run_demo,mock,DEMO-D01,2023-09-17,R1,F01,2023-09-17T14:00:00Z,true
+run_demo,mock,DEMO-D02,2023-09-17,R2,F02,2023-09-17T12:00:00Z,true
+run_demo,mock,DEMO-D02,2023-09-17,R3,F03,2023-09-17T14:00:00Z,true
+run_demo,mock,DEMO-D02,2023-09-17,R4,F03,2023-09-17T14:00:00Z,false
+run_demo,mock,DEMO-D02,2023-09-17,R5,F03,2023-09-18T14:00:00Z,true

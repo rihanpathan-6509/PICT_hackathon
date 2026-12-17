@@ -1,0 +1,17 @@
+version = "echo-v1"
+# Relative weights for completeness, timeliness, on-time coverage, field coverage.
+weights = [0.50, 0.15, 0.20, 0.15]
+minimum_completeness = 0.85
+minimum_timeliness = 0.80
+minimum_fields = 0.90
+minimum_reliability = 0.85
+high_below = 0.70
+critical_below = 0.45
+history_days = 28
+minimum_history = 7
+drop = 0.15
+case_z = 2.0
+positivity = 0.20
+neighbor_per_100k = 10.0
+late_spike_fraction = 0.25
+recovery_days = 2

@@ -1,0 +1,3 @@
+simulation_run_id,data_mode,district_id,date,available_at,staffed_beds,occupied_beds,dengue_occupied_beds,available_staff,stock_units
+run_demo,mock,DEMO-D01,2023-09-17,2023-09-17T13:00:00Z,80,70,12,18,120
+run_demo,mock,DEMO-D02,2023-09-17,2023-09-17T13:00:00Z,35,32,2,6,

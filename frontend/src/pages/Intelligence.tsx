@@ -1,3 +1,4 @@
+import { hasMoreAlerts, priorityLabel, comparePriority } from "@/services/pulsePriority";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -27,7 +28,7 @@ function Pulse() {
     { set, cases } = useView();
   const signals = s.alerts
     .filter((a) => rows.some((x) => x.id === a.district_id))
-    .sort((a, b) => (b.anomaly_score ?? -1) - (a.anomaly_score ?? -1));
+    .sort(comparePriority);
   const duration = (a: (typeof signals)[number]) =>
     Number(a.evidence.find((e) => e.metric === "consecutive_days")?.value ?? 0);
   const today = d.history.at(-1),
@@ -48,8 +49,8 @@ function Pulse() {
             s.issues.some((x) => x.startsWith("alerts")) ? "—" : signals.length
           }
           note={
-            s.alertsTotal != null && s.alertsTotal > s.alerts.length
-              ? `Showing ${s.alerts.length} of ${s.alertsTotal} alerts`
+            hasMoreAlerts(s)
+              ? `Showing ${s.alertRowsLoaded ?? s.alerts.length} of ${s.alertsTotal} alert rows`
               : "Human review required"
           }
         />
@@ -94,12 +95,13 @@ function Pulse() {
         <Table
           label="Pulse"
           partialNote={
-            s.alertsTotal != null && s.alertsTotal > s.alerts.length
-              ? `Partial view: displaying ${s.alerts.length} of ${s.alertsTotal} alerts.`
+            hasMoreAlerts(s)
+              ? `Partial view: displaying ${s.alertRowsLoaded ?? s.alerts.length} of ${s.alertsTotal} alert rows.`
               : undefined
           }
           head={[
             "District",
+            "Priority",
             "Severity",
             "Score",
             "Signal date",
@@ -109,6 +111,7 @@ function Pulse() {
           ]}
           body={signals.map((a) => [
             districtCell(rows.find((x) => x.id === a.district_id)!),
+            priorityLabel(a),
             badge(a.level),
             a.anomaly_score,
             a.date,

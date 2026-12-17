@@ -1,0 +1,771 @@
+{
+  "simulation_run_id": "run_demo",
+  "inference_run_id": "inf_5",
+  "as_of_timestamp": "2023-02-16T18:29:59Z",
+  "data_mode": "mock",
+  "feature_version": "district-day-v2",
+  "model_versions": {
+    "echo": "echo-v1",
+    "pulse": "smoke-v1",
+    "horizon": null,
+    "nexus": "nexus-v1",
+    "prism": null,
+    "shield": null
+  },
+  "engine_statuses": {
+    "echo": {
+      "status": "ok",
+      "reason": null
+    },
+    "pulse": {
+      "status": "ok",
+      "reason": null
+    },
+    "horizon": {
+      "status": "unavailable",
+      "reason": "NOT_REGISTERED"
+    },
+    "nexus": {
+      "status": "ok",
+      "reason": null
+    },
+    "prism": {
+      "status": "unavailable",
+      "reason": "NOT_REGISTERED"
+    },
+    "shield": {
+      "status": "unavailable",
+      "reason": "NOT_REGISTERED"
+    }
+  },
+  "quality_flags": [
+    "ILLUSTRATIVE_MOCK_DATA",
+    "INCOMPLETE_RAIN_HISTORY",
+    "INSUFFICIENT_HISTORY"
+  ],
+  "pulse": [
+    {
+      "district_id": "DEMO-D01",
+      "date": "2023-02-16",
+      "alert_id": null,
+      "anomaly_score": 0.9099833593391291,
+      "level": "critical",
+      "candidate": true,
+      "evidence": [
+        {
+          "engine": "pulse",
+          "metric": "reported_cases",
+          "value": 44.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fever",
+          "value": 93.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "positivity",
+          "value": 0.44,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "reporting_completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "backlog",
+          "value": 0.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "quality",
+          "value": "ELIGIBLE",
+          "unit": "status",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_reliability",
+          "value": 1.0,
+          "unit": "index",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_blind_spot",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_backlog_spike",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_severity",
+          "value": "none",
+          "unit": "reporting severity",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "history_days",
+          "value": 28.0,
+          "unit": "days",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_prior",
+          "value": 14.884275874214318,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "scale",
+          "value": 6.344992401211256,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_z",
+          "value": 4.588772103214419,
+          "unit": "standardized excess",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_score",
+          "value": 1.0,
+          "unit": "index",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_raw",
+          "value": 0.6339877968486947,
+          "unit": "isolation",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_score",
+          "value": 0.6999445311304304,
+          "unit": "index",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fixed_baseline",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "rolling_baseline",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "consecutive_days",
+          "value": 2.0,
+          "unit": "days",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "lifecycle",
+          "value": "continuing",
+          "unit": "state",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "episode_start",
+          "value": "2023-02-15",
+          "unit": "local date",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notify",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notification_key",
+          "value": null,
+          "unit": "key",
+          "source_ref": "run_demo/inf_5/DEMO-D01/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        }
+      ],
+      "model_version": "smoke-v1"
+    },
+    {
+      "district_id": "DEMO-D02",
+      "date": "2023-02-16",
+      "alert_id": null,
+      "anomaly_score": 0.9099833593391291,
+      "level": "critical",
+      "candidate": true,
+      "evidence": [
+        {
+          "engine": "pulse",
+          "metric": "reported_cases",
+          "value": 70.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fever",
+          "value": 145.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "positivity",
+          "value": 0.7,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "reporting_completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "backlog",
+          "value": 0.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "quality",
+          "value": "ELIGIBLE",
+          "unit": "status",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_reliability",
+          "value": 1.0,
+          "unit": "index",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_blind_spot",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_backlog_spike",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_severity",
+          "value": "none",
+          "unit": "reporting severity",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "history_days",
+          "value": 28.0,
+          "unit": "days",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_prior",
+          "value": 15.924275874214313,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "scale",
+          "value": 3.99052325819739,
+          "unit": "cases/day",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_z",
+          "value": 13.551035948657248,
+          "unit": "standardized excess",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_score",
+          "value": 1.0,
+          "unit": "index",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_raw",
+          "value": 0.6339877968486947,
+          "unit": "isolation",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_score",
+          "value": 0.6999445311304304,
+          "unit": "index",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fixed_baseline",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "rolling_baseline",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "consecutive_days",
+          "value": 1.0,
+          "unit": "days",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "lifecycle",
+          "value": "opened",
+          "unit": "state",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "episode_start",
+          "value": "2023-02-16",
+          "unit": "local date",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notify",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notification_key",
+          "value": "mock/run_demo/DEMO-D02/2023-02-16/opened/critical",
+          "unit": "key",
+          "source_ref": "run_demo/inf_5/DEMO-D02/2023-02-16",
+          "observed_at": "2023-02-16T18:29:59Z",
+          "model_version": "smoke-v1"
+        }
+      ],
+      "model_version": "smoke-v1"
+    }
+  ],
+  "echo": [
+    {
+      "district_id": "DEMO-D01",
+      "date": "2023-02-16",
+      "expected_reports": 1,
+      "received_reports": 1,
+      "completeness": 1.0,
+      "timeliness": 1.0,
+      "blind_spot": false,
+      "affected_facility_ids": [],
+      "history": [
+        {
+          "date": "2023-01-19",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-20",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-21",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-22",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-23",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-24",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-25",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-26",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-27",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-28",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-29",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-30",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-31",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-01",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-02",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-03",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-04",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-05",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-06",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-07",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-08",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-09",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-10",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-11",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-12",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-13",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-14",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-15",
+          "completeness": 1.0
+        }
+      ]
+    },
+    {
+      "district_id": "DEMO-D02",
+      "date": "2023-02-16",
+      "expected_reports": 1,
+      "received_reports": 1,
+      "completeness": 1.0,
+      "timeliness": 1.0,
+      "blind_spot": false,
+      "affected_facility_ids": [],
+      "history": [
+        {
+          "date": "2023-01-19",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-20",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-21",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-22",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-23",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-24",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-25",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-26",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-27",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-28",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-29",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-30",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-01-31",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-01",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-02",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-03",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-04",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-05",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-06",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-07",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-08",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-09",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-10",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-11",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-12",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-13",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-14",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-02-15",
+          "completeness": 1.0
+        }
+      ]
+    }
+  ],
+  "nexus": [
+    {
+      "cluster_id": "nx-120bb1e997ebb644b364d1a3",
+      "district_ids": [
+        "DEMO-D01",
+        "DEMO-D02"
+      ],
+      "watch_district_ids": [],
+      "start_date": "2023-02-15",
+      "end_date": "2023-02-16",
+      "severity": "critical"
+    }
+  ],
+  "horizon": {
+    "case_forecasts": [],
+    "resource_forecasts": []
+  },
+  "prism": [],
+  "shield": []
+}

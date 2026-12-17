@@ -1,0 +1,6 @@
+version = "shield-v1"
+# Priority weights in low, medium, high, urgent order. Provisional.
+weights = [1, 2, 4, 8]
+equity_fraction = 0.25
+max_case_multiplier = 3.0
+cache_size = 32

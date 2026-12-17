@@ -1,0 +1,4 @@
+simulation_run_id,data_mode,district_id,date,available_at,rainfall_mm,temperature_c,humidity_pct
+run_demo,mock,DEMO-D01,2023-09-17,2023-09-17T18:00:00Z,7.2,26,75
+run_demo,mock,DEMO-D02,2023-09-17,2023-09-18T08:00:00Z,16,28,83
+run_demo,mock,DEMO-D01,2023-09-18,2023-09-18T18:00:00Z,12,25,77

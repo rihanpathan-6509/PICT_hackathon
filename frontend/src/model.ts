@@ -256,6 +256,7 @@ export type Snapshot = {
   flags: string[];
   summary?: OverviewSummary;
   alertsTotal?: number;
+  alertRowsLoaded?: number;
   casesTotal?: number;
   dashboardBulk?: boolean;
   coverage?: { districts: number; observed: number };

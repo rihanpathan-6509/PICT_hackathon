@@ -1,0 +1,56 @@
+[
+  {
+    "simulation_run_id": "run_demo",
+    "data_mode": "mock",
+    "date": "2023-04-18",
+    "district_id": "DEMO-D01",
+    "available_at": "2023-04-18T13:00:00Z",
+    "physical_beds": 100,
+    "operational_beds": 85,
+    "staffed_icu": 4,
+    "occupied_icu": 3,
+    "dengue_icu": 1,
+    "tests_per_day": 24,
+    "flows": [
+      {
+        "date": "2023-04-19",
+        "other_admissions": 4,
+        "other_discharges": 2,
+        "other_transfer_in": 1,
+        "other_transfer_out": 1
+      },
+      {
+        "date": "2023-04-20",
+        "ward": "icu",
+        "dengue_transfer_in": 1
+      }
+    ]
+  },
+  {
+    "simulation_run_id": "run_demo",
+    "data_mode": "mock",
+    "date": "2023-04-18",
+    "district_id": "DEMO-D02",
+    "available_at": "2023-04-18T13:00:00Z",
+    "physical_beds": 100,
+    "operational_beds": 85,
+    "staffed_icu": 4,
+    "occupied_icu": 3,
+    "dengue_icu": 1,
+    "tests_per_day": 24,
+    "flows": [
+      {
+        "date": "2023-04-19",
+        "other_admissions": 4,
+        "other_discharges": 2,
+        "other_transfer_in": 1,
+        "other_transfer_out": 1
+      },
+      {
+        "date": "2023-04-20",
+        "ward": "icu",
+        "dengue_transfer_in": 1
+      }
+    ]
+  }
+]

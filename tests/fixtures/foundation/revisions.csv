@@ -1,0 +1,6 @@
+simulation_run_id,data_mode,report_id,revision,submitted_at,received_at,accepted_at,acceptance_status,is_nil
+run_demo,mock,R0,1,2023-09-16T11:50:00Z,2023-09-16T11:55:00Z,2023-09-16T12:00:00Z,accepted,true
+run_demo,mock,R1,1,2023-09-17T12:45:00Z,2023-09-17T12:55:00Z,2023-09-17T13:00:00Z,accepted,false
+run_demo,mock,R1,2,2023-09-17T18:00:00Z,2023-09-17T18:15:00Z,2023-09-18T10:00:00Z,accepted,false
+run_demo,mock,R2,1,2023-09-17T12:45:00Z,2023-09-17T12:55:00Z,2023-09-17T13:00:00Z,accepted,false
+run_demo,mock,R3,1,2023-09-17T12:45:00Z,2023-09-17T12:55:00Z,,pending,false

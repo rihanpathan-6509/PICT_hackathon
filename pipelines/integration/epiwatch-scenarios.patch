@@ -1,0 +1,193 @@
+diff --git a/frontend/src/pages/Response.tsx b/frontend/src/pages/Response.tsx
+--- a/frontend/src/pages/Response.tsx
++++ b/frontend/src/pages/Response.tsx
+@@ -39,7 +39,7 @@
+   const { s, d, mock, canWrite, admin, name } = useSpace(),
+     { plan, set, days } = useView();
+   const { execute, error, pending } = useAction();
+-  const [extra, adjust] = useState(3),
++  const [extra, adjust] = useState(!mock && s.mode === "simulation" ? 0 : 3),
+     [stock, supply] = useState(12),
+     [reserve, protect] = useState(3);
+   const [comparison, show] = useState<Scenario>();
+@@ -48,9 +48,31 @@
+     ([k, v]) =>
+       ["shield", "horizon"].includes(k.toLowerCase()) && v === "unavailable",
+   );
+-  const gap = peak(d, "staff", days)?.gap;
++  const gap = (peak(d, "medical_staff", days) ?? peak(d, "staff", days))?.gap;
++  const expanded = !mock && s.mode === "simulation";
++  const [changes, update] = useState<Record<string, number>>({
++    mobile_icu_beds: 0, additional_staffed_beds: 0, additional_tests_per_day: 0,
++    additional_supplies: 0, case_multiplier: 1,
++  });
++  const options = [
++    ["mobile_icu_beds", "Mobile ICU beds with external team", "icu_beds"],
++    ["additional_staffed_beds", "Additional staffed general beds", "general_beds"],
++    ["additional_tests_per_day", "Additional tests per day", "diagnostics"],
++    ["additional_supplies", "Additional supply units", "stock_units"],
++    ["case_multiplier", "Case multiplier (1 = unchanged)", ""],
++  ];
++  const supported = (type: string) => !type || d.demands.filter(p =>
++    p.resource_type === type && p.gap != null &&
++    d.points.slice(0, days).some(t => t.target_date === p.target_date)
++  ).length === days;
++  const invalid = expanded && options.some(([key,,type]) =>
++    !Number.isFinite(changes[key]) || changes[key] < 0 ||
++    (key === "case_multiplier" ? changes[key] > 3 : !Number.isSafeInteger(changes[key])) ||
++    (!!changes[key] && !supported(type))
++  );
+   const evaluate = () =>
+-    execute("Run this staffing scenario for " + d.name + "?", async () => {
++    execute("Run this resource scenario for " + d.name + "?", async () => {
++      show(undefined);
+       if (mock) {
+         if (gap == null) throw Error("No staffing forecast");
+         show({
+@@ -64,7 +86,11 @@
+             ...pin,
+             district_id: d.id,
+             horizon_days: days,
+-            assumptions: { additional_staff: extra },
++            assumptions: expanded ? {
++              ...(extra ? { additional_staff: extra } : {}),
++              ...Object.fromEntries(Object.entries(changes).filter(([,v])=>v !== 0)),
++              case_multiplier: changes.case_multiplier,
++            } : { additional_staff: extra },
+           }),
+         );
+     });
+@@ -119,8 +145,10 @@
+       )}
+       <div className="tiles">
+         {[
+-          ["Physical beds", d.physical],
+-          ["Operational beds", d.operational],
++          ...(expanded ? [
++            ["Staffed ICU beds", peak(d, "icu_beds", days)?.available_capacity],
++            ["Peak ICU demand", peak(d, "icu_beds", days)?.projected_demand],
++          ] : [["Physical beds", d.physical], ["Operational beds", d.operational]]),
+           ["Staffed beds", d.beds],
+           ["Peak staff gap", gap],
+         ].map(([label, n]) => (
+@@ -133,7 +161,7 @@
+         ))}
+       </div>
+       <div className="pair">
+-        <Panel title="What if staffing increases?">
++        <Panel title={expanded ? "Compare resource scenarios" : "What if staffing increases?"}>
+           <p>
+             {d.name} · {days}-day horizon
+           </p>
+@@ -142,18 +170,31 @@
+             <input
+               type="number"
+               min={0}
+-              value={extra}
++              disabled={pending} value={extra}
+               onChange={(e) => {
+                 show(undefined);
+                 adjust(+e.target.value);
+               }}
+             />
+           </label>
++          {expanded && <>
++            {options.map(([key,label,type]) => (
++              <label key={key}>
++                {label}
++                <input type="number" min={0} max={key==="case_multiplier"?3:undefined}
++                  step={key==="case_multiplier"?0.1:1}
++                  disabled={pending || !supported(type)} value={changes[key]}
++                  onChange={e=>{ show(undefined); update({...changes,[key]:Number(e.target.value)}); }}/>
++                {!supported(type) && <small>Daily capacity unavailable</small>}
++              </label>
++            ))}
++            <p>ICU beds are included in total beds. Extra general beds require operational headroom. Changes are illustrative and do not dispatch resources.</p>
++          </>}
+           {canWrite && (
+             <button
+               className="primary"
+               disabled={
+-                pending || unavailable || extra < 0 || !Number.isInteger(extra)
++                pending || unavailable || invalid || (expanded && extra > 0 && !supported("staff")) || extra < 0 || !Number.isSafeInteger(extra)
+               }
+               onClick={evaluate}
+             >
+@@ -166,9 +207,9 @@
+                 label="Scenario"
+                 head={["Measure", "Before", "After"]}
+                 body={Object.keys(comparison.result).map((k) => [
+-                  k,
+-                  String(comparison.baseline[k] ?? "—"),
+-                  String(comparison.result[k] ?? "—"),
++                  k.replaceAll("_", " "),
++                  fmt(comparison.baseline[k] as number | null),
++                  fmt(comparison.result[k] as number | null),
+                 ])}
+               />
+               <p>{comparison.limitations.join(" ")}</p>
+@@ -256,13 +297,13 @@
+           label="Pressure"
+           head={["District", "Staff demand", "Capacity", "Shortage", "Bed gap"]}
+           body={s.rows.map((r) => {
+-            const p = peak(r, "staff");
++            const p = peak(r, "medical_staff", days) ?? peak(r, "staff", days);
+             return [
+               cell(r.name, <DistrictLink d={r} />),
+               fmt(p?.projected_demand),
+               fmt(p?.available_capacity),
+               fmt(p?.gap),
+-              fmt(peak(r)?.gap),
++              fmt(peak(r, "total_beds", days)?.gap),
+             ];
+           })}
+         />
+@@ -519,9 +560,10 @@
+ }
+ export default function Response({ page }: { page: string }) {
+   const { s, d } = useSpace();
++  const days = useView(v => v.days);
+   return page === "shield" ? (
+-    <Shield key={s.pin + d.id} />
++    <Shield key={s.pin + d.id + days} />
+   ) : (
+-    <Bridge key={s.pin + d.id} />
++    <Bridge key={s.pin + d.id + days} />
+   );
+ }
+diff --git a/frontend/src/tests/resource-scenarios.test.tsx b/frontend/src/tests/resource-scenarios.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/tests/resource-scenarios.test.tsx
+@@ -0,0 +1,31 @@
++// @vitest-environment jsdom
++import {render, screen, fireEvent, waitFor, cleanup} from "@testing-library/react";
++import {afterEach, test, expect, vi} from "vitest";
++import {MemoryRouter} from "react-router-dom";
++import {Space, type Context} from "../store/view";
++import Response from "../pages/Response";
++import {post} from "../services/api";
++vi.mock("../services/api",()=>({post:vi.fn(async()=>({baseline:{icu_capacity:0},result:{icu_capacity:0},limitations:[]})),get:vi.fn()}));
++afterEach(()=>{cleanup();vi.restoreAllMocks()});
++function open(missing=false){
++ const points=Array.from({length:7},(_,i)=>({target_date:String(i)}));
++ const demands=points.flatMap(p=>["staff","stock_units","diagnostics","general_beds","icu_beds"].filter(k=>!(missing&&k==="diagnostics")).map(resource_type=>({...p,resource_type,available_capacity:0,gap:1,projected_demand:1})));
++ const d={id:"MH-D19",name:"Demo",points,demands,beds:5};
++ const value={s:{rows:[],mode:"simulation",pin:"p",run:"sim_001",engines:{}},d,canWrite:true,mock:false} as unknown as Context;
++ render(<MemoryRouter><Space.Provider value={value}><Response page="shield"/></Space.Provider></MemoryRouter>);
++}
++test("sends pinned resource changes with unchanged multiplier and preserves zero ICU capacity",async()=>{
++ vi.spyOn(window,"confirm").mockReturnValue(true);open();
++ fireEvent.change(screen.getByLabelText(/Additional tests/),{target:{value:"5"}});
++ fireEvent.change(screen.getByLabelText(/Additional supply/),{target:{value:"10"}});
++ fireEvent.click(screen.getByText("Compare scenario"));
++ await waitFor(()=>expect(post).toHaveBeenCalledWith("simulate",{simulation_run_id:"sim_001",inference_run_id:"p",district_id:"MH-D19",horizon_days:7,assumptions:{additional_tests_per_day:5,additional_supplies:10,case_multiplier:1}}));
++ await screen.findByText("icu capacity");
++ expect(screen.getAllByText("0").length).toBeGreaterThanOrEqual(2);
++});
++test("blocks missing evidence and negative multipliers",()=>{
++ open(true);
++ expect((screen.getByLabelText(/Additional tests/) as HTMLInputElement).disabled).toBe(true);
++ fireEvent.change(screen.getByLabelText(/Case multiplier/),{target:{value:"-1"}});
++ expect((screen.getByText("Compare scenario") as HTMLButtonElement).disabled).toBe(true)
++});
