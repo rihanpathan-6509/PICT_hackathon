@@ -62,21 +62,22 @@ export function DashboardSidebar() {
         <button
           aria-label="Toggle sidebar"
           onClick={toggleSidebar}
-          className="mark"
+          className={mini ? "brand-logo compact" : "brand-logo"}
         >
-          <Activity size={23} />
+          <img
+            className={mini ? "brand-mark" : "brand-lockup"}
+            src={mini ? "/epiwatch-mark.png" : "/epiwatch-logo.webp"}
+            alt="EpiWatch · Healthcare Intelligence"
+          />
         </button>
         {!mini && (
-          <>
-            <strong>EpiWatch</strong>
-            <button
-              className="icon ml-auto"
-              onClick={toggleSidebar}
-              aria-label="Collapse navigation"
-            >
-              <ChevronsLeft />
-            </button>
-          </>
+          <button
+            className="icon ml-auto"
+            onClick={toggleSidebar}
+            aria-label="Collapse navigation"
+          >
+            <ChevronsLeft />
+          </button>
         )}
       </SidebarHeader>
       <SidebarContent className="navigation">

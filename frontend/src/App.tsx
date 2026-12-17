@@ -2,7 +2,6 @@ import { useState, useLayoutEffect, useEffect, useRef, Suspense } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Activity } from "lucide-react";
 import { type User, type Run, type Snapshot, type Geo, shift } from "./model";
 import * as api from "./services/api";
 import { demo, demoRuns } from "./services/mock";
@@ -37,8 +36,13 @@ function Login({ accept }: { accept: (u: User) => void }) {
           }
         })}
       >
-        <Activity size={38} />
-        <h1>EpiWatch</h1>
+        <h1 className="login-brand">
+          <img
+            className="brand-lockup"
+            src="/epiwatch-logo.webp"
+            alt="EpiWatch · Healthcare Intelligence"
+          />
+        </h1>
         <p>Maharashtra · Surveillance workspace</p>
         {mock ? (
           <p>Local demonstration with fictional activity.</p>

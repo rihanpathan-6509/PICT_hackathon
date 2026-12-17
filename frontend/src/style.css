@@ -70,13 +70,18 @@ small {
   width: min(92vw, 390px);
   padding: 36px !important;
 }
-.login > svg {
-  color: var(--ink);
+.login-brand {
+  width: 100%;
+  line-height: 0;
+}
+.login-brand .brand-lockup {
+  width: 100%;
+  height: auto;
+  max-width: 290px;
 }
 .primary,
 .control,
 .icon,
-.mark,
 .avatar,
 .mode,
 .more,
@@ -102,7 +107,6 @@ small {
 .primary,
 .control,
 .icon,
-.mark,
 .avatar,
 .play,
 .flag {
@@ -167,22 +171,44 @@ option {
 .results button:hover {
   background: var(--accent);
 }
-.mark {
-  background: #107962;
-  color: white;
-  width: 33px;
-  height: 33px;
-  border-radius: 10px;
-}
 .brand {
   flex-direction: row !important;
   height: 72px;
-  gap: 10px;
-  padding: 16px !important;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 8px 12px !important;
 }
-.brand strong {
-  font-size: 21px;
-  letter-spacing: -0.055em;
+.brand-logo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+.brand-logo .brand-lockup {
+  display: block;
+  width: 100%;
+  max-height: 55px;
+  object-fit: contain;
+}
+.brand-logo.compact {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+}
+.brand-mark {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+[data-collapsible="icon"] .brand {
+  justify-content: center;
+  padding: 8px 4px !important;
+}
+.dark .brand-lockup {
+  background: #f5f6f6;
+  border-radius: 6px;
 }
 .navigation {
   padding: 0 13px 12px;
