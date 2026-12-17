@@ -17,7 +17,9 @@ def pulse_registry(settings, *, include_echo=True, frozen_replay=False):
         from ml.engines.echo.detector import Echo
         from pipelines.feature_engineering.district_day import FeaturePipeline
         ledger = FeaturePipeline(settings.echo_manifest, settings) if settings.echo_manifest else None
-        echo = Echo(pipeline=ledger)
+        from ml.engines.echo.metrics import Policy as EchoPolicy
+        echo = Echo(policy=EchoPolicy.load(settings.echo_policy) if settings.echo_policy else None,
+                    pipeline=ledger)
         registry.register("echo", echo.policy.version, echo, mode=None, feature_version=FEATURE_VERSION)
     if settings.nexus_graph:
         try:

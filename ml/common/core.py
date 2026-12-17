@@ -78,6 +78,7 @@ class Settings(Contract):
     artifact_root: Path
     pulse_version: Version | None = None
     echo_manifest: Path | None = None
+    echo_policy: Path | None = None
     nexus_graph: Path | None = None
     horizon_version: Version | None = None
     horizon_capacity: Path | None = None
@@ -94,6 +95,7 @@ class Settings(Contract):
         values["artifact_root"] = ROOT / os.getenv("EPIWATCH_ARTIFACT_ROOT", values["artifact_root"])
         return cls(**values, pulse_version=os.getenv("EPIWATCH_PULSE_VERSION") or None,
                    echo_manifest=os.getenv("EPIWATCH_ECHO_MANIFEST") or None,
+                   echo_policy=os.getenv("EPIWATCH_ECHO_POLICY") or None,
                    nexus_graph=os.getenv("EPIWATCH_NEXUS_GRAPH") or None,
                    horizon_version=os.getenv("EPIWATCH_HORIZON_VERSION") or None,
                    horizon_capacity=os.getenv("EPIWATCH_HORIZON_CAPACITY") or None,

@@ -9,7 +9,7 @@ import numpy as np
 from ml.common.artifacts import ArtifactStore
 from ml.common.core import DataError, Settings, IST
 from ml.common.inputs import Features, FEATURE_ORDER, Snapshot
-from ml.engines.horizon.model import COLUMNS, DAY, LEADS, Model, Policy, vector, radius
+from ml.engines.horizon.model import columns, DAY, LEADS, Model, Policy, vector, radius
 from pipelines.feature_engineering.batch import validate_parquet
 from pipelines.feature_engineering.district_day import FEATURE_VERSION
 
@@ -71,7 +71,7 @@ def train(features, start, train_end, validation_end, version, manifest_ref, *,
     if not districts:
         raise DataError("insufficient complete training windows")
     model = Model(run, mode, version, settings.feature_version, settings.config_version,
-                  xgb.__version__, COLUMNS, train_end, validation_end, policy, settings.seed,
+                  xgb.__version__, columns(policy), train_end, validation_end, policy, settings.seed,
                   frozenset(districts), {}, {}, {})
     for lead in LEADS:
         training = [(x,y) for d,x,y in fit[lead] if d in districts]

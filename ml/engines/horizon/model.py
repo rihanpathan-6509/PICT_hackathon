@@ -29,6 +29,7 @@ class Assumptions(Contract):
 
 
 class Policy(Contract):
+    include_population: bool = False
     n_estimators: PositiveInt
     max_depth: PositiveInt
     learning_rate: float = Field(gt=0, le=1)
@@ -46,6 +47,11 @@ class Policy(Contract):
         return cls(**tomllib.loads(path.read_text(encoding="utf-8")))
 
 
+def columns(policy):
+    # Previously serialized policies predate the optional population input.
+    return COLUMNS + (("population",) if getattr(policy, "include_population", False) else ())
+
+
 def vector(f, policy):
     if (f is None or f.cases_missing or f.case_count_input is None or f.cases_mean_7 is None
             or f.reporting_completeness is None or f.reporting_completeness <= 0
@@ -56,7 +62,7 @@ def vector(f, policy):
         values["fever_input"] = None
     if f.lab_missing:
         values["positivity_input"] = None
-    return [values[k] for k in COLUMNS]
+    return [values[k] for k in columns(policy)]
 
 
 def radius(residuals, policy):

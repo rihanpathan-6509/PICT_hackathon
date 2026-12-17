@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EpiWatch | Maharashtra replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff4f5;color:#142f3b;font:15px/1.45 "Segoe UI",sans-serif}header{background:#102f3b;color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:23px;letter-spacing:-1px}header span{color:#7ce3cc}main{width:min(1180px,92%);margin:28px auto}h1,h2,p{margin:0 0 8px}h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px}h2{font-size:24px}p,small,footer{color:#506973}section{display:grid;grid-template-columns:29% 1fr;gap:18px;margin:22px 0}article,aside{background:white;border:1px solid #d9e3e5;border-radius:16px;padding:22px;min-width:0}aside{padding:16px}button{font:inherit;color:inherit;cursor:pointer;border:1px solid transparent;background:white;padding:12px;width:100%;border-radius:10px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px}button:hover{background:#f1f8f7}button[aria-pressed=true]{background:#e1f6f2;border-color:#1b9489}button b{display:block;font-size:16px}em{font:600 12px "Segoe UI",sans-serif;background:#fff1d3;color:#80500a;border-radius:20px;padding:5px 10px;white-space:nowrap}.high{color:#a62e35;background:#ffe5e6}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}.stats div{background:#f1f6f7;border-radius:10px;padding:12px}.stats b{display:block;font-size:23px}h3{margin:12px 0 4px;font-size:16px}.chart{height:146px;display:flex;gap:1%;align-items:end;border-bottom:1px solid #acbfc6;background:repeating-linear-gradient(to top,#e8eff0 0 1px,transparent 1px 33.33%)}.chart i{width:4%;background:#254d63;border-radius:4px 4px 0 0}.chart i:nth-child(n+8){background:#139785}.dates{display:flex;justify-content:space-between;font-size:12px;color:#516976}.info{background:#f1f6f7;padding:12px;border-left:3px solid #139785;margin-top:16px}summary{cursor:pointer;margin-top:12px;color:#126960}table{width:100%;text-align:left}td{border-top:1px solid #edf2f3}footer{font-size:13px}@media(max-width:820px){section{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}aside button{padding:6px}main{margin:16px auto}}
+</style>
+<header><strong><span>✚</span> EpiWatch</strong><span>SIMULATED REPLAY &nbsp; / &nbsp; 21 OCT 2024</span></header>
+<main><h1>Maharashtra dengue surveillance</h1><p>36 districts monitored &nbsp; · &nbsp; 2 high-priority alerts &nbsp; · &nbsp; 4 on the watchlist</p>
+<section><aside><h3>Review queue</h3><p>Select a district to inspect its evidence.</p><div id="queue"></div></aside><article id="detail" aria-live="polite"></article></section>
+<footer>Offline demonstration using synthetic reports. Forecasts are estimates of reported cases. District groups reflect shared signals and do not establish transmission.</footer></main>
+<script>
+const data=/*DATA*/;
+const q=document.getElementById('queue'),panel=document.getElementById('detail');
+const fmt=n=>n==null?'—':Number(n.toFixed(2)).toString();
+const label=a=>a.tier==='high'?'High priority':'Watchlist';
+const clean=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+function show(i){
+const a=data[i],p=a.points,values=a.history.concat(p.map(v=>[v.target_date,v.predicted_cases])),max=Math.max(1,...values.map(x=>x[1]??0));
+Array.from(q.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+panel.innerHTML=`<h2>${clean(a.name)} &nbsp;<em class="${a.tier}">${label(a)}</em></h2>
+<p>High priority requires a candidate score of at least 0.80, one or more cases today and positive lab results on at least 5 of the past 7 days.</p>
+<div class="stats">${[['Cases today',fmt(a.history.at(-1)[1])],['Positive days',a.days+' / 7'],['Risk index',fmt(a.risk)],['Reports received',a.coverage==null?'—':Math.round(a.coverage*100)+'%']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('')}</div>
+<h3>Daily cases</h3><p>7 days reported in blue &nbsp; · &nbsp; 14 days forecast in green</p>
+<div class="chart" role="img" aria-label="Daily cases, maximum ${fmt(max)}. Values in table below.">${values.map(([d,n])=>`<i title="${d} · ${fmt(n)}" style="height:${100*(n??0)/max}%"></i>`).join('')}</div>
+<div class="dates"><span>15 Oct</span><span>21 Oct</span><span>28 Oct</span><span>4 Nov</span></div>
+<div class="info"><b>Related districts</b> &nbsp; ${a.group.map(clean).join(', ')||'No other district in this group'}<br>Tomorrow’s forecast is ${fmt(p[0].predicted_cases)} cases. Estimated range ${fmt(p[0].lower)} to ${fmt(p[0].upper)}.</div>
+<details><summary>View daily values and forecast ranges</summary><table><tr><th>Date</th><th>Cases</th><th>Range</th></tr>${values.map(([d,n],j)=>`<tr><td>${d}</td><td>${fmt(n)}</td><td>${j<7?'Reported':fmt(p[j-7].lower)+' – '+fmt(p[j-7].upper)}</td></tr>`).join('')}</table></details>`;
+}
+data.forEach((a,i)=>{const b=document.createElement('button');b.innerHTML=`<span><b>${clean(a.name)}</b><small>Score ${a.score.toFixed(3)}</small></span><em class="${a.tier}">${label(a)}</em>`;b.onclick=()=>show(i);q.append(b)});show(0)
+</script></html>

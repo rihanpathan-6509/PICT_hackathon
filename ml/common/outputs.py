@@ -17,6 +17,7 @@ Priority = Literal["low", "medium", "high", "urgent"]
 
 class Alert(DistrictDay):
     alert_id: Identifier | None = None
+    priority_tier: Literal["high", "watch", "none", "unscored"] | None = None
     anomaly_score: Ratio | None
     level: Severity
     candidate: StrictBool

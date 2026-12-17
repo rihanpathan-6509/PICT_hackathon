@@ -15,6 +15,7 @@ BLOCKING_FLAGS = {"BACKLOG", "BACKLOG_SPIKE", "BACKLOG_RELEASE", "DELAYED_REPORT
 
 
 class Policy(Contract):
+    count_window: int = Field(default=0, ge=0, le=7)
     alpha: Ratio = Field(gt=0)
     history_days: PositiveInt = Field(le=365)
     min_history: PositiveInt = Field(ge=2)

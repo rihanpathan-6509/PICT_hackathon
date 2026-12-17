@@ -12,6 +12,7 @@ from .planning import Limit, Need, Policy, allocate
 
 RESOURCES = {"staff": "medical_staff", "stock_units": "supply_stock", "supplies": "supply_stock"}
 ADDITIONS = {"additional_staff": "medical_staff", "additional_supplies": "supply_stock",
+             "mobile_icu_beds": "icu_beds",
              "additional_tests_per_day": "diagnostics", "additional_staffed_beds": "general_beds"}
 
 
@@ -95,6 +96,17 @@ class Snapshot:
                 if assumptions.get(key):
                     changes[field] = getattr(row, field)+int(assumptions[key])
             row = row.model_copy(update=changes)
+        mobile = int(assumptions.get("mobile_icu_beds", 0))
+        if mobile:
+            if not plan or plan.staffed_icu is None or not row or row.staffed_beds is None:
+                raise Unavailable("mobile ICU comparison requires a ward breakdown")
+            # External staffed capacity. It must not create headroom for the general ward.
+            plan = Capacity.model_validate(plan.model_dump() | {
+                "physical_beds": plan.physical_beds + mobile,
+                "operational_beds": plan.operational_beds + mobile,
+                "staffed_icu": plan.staffed_icu + mobile,
+            })
+            row = row.model_copy(update={"staffed_beds": row.staffed_beds + mobile})
         if assumptions.get("additional_tests_per_day"):
             plan = plan.model_copy(update={"tests_per_day":plan.tests_per_day+int(assumptions["additional_tests_per_day"])})
         changed = series.model_copy(update={"points":tuple(
@@ -106,6 +118,8 @@ class Snapshot:
             raise ValueError("infeasible scenario") from exc
         return dict(baseline=summary(series,demand), result=summary(changed,new.forecasts),
                     assumptions=assumptions, limitations=[
+                        *(["Mobile ICU beds assume external equipment and a dedicated team. "
+                           "No local beds are converted or staff reassigned."] if mobile else []),
                         "Conditional estimates only. No intervention effectiveness is established.",
                         "Added capacity is assumed ready from day one. No dispatch or approval.",
                         "Resource parameters: "+params.reference, "Policy: "+self.policy.version])

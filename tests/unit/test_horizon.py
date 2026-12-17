@@ -37,6 +37,14 @@ class InputTests(unittest.TestCase):
             self.assertEqual(f.case_count_input, y)
             self.assertEqual(vector(f, self.policy)[COLUMNS.index("case_count_input")], y)
 
+    def test_population_is_opt_in_and_preserves_feature_order(self):
+        f = self.rows[ORIGIN, A]
+        original = vector(f, self.policy)
+        self.assertEqual(len(original), len(COLUMNS))
+        extended = self.policy.model_copy(update={"include_population": True})
+        self.assertEqual(vector(f, extended), original + [f.population])
+        self.assertIsNone(vector(f.model_copy(update={"cases_missing": 1}), extended))
+
     def test_delayed_report_is_usable_only_after_release(self):
         delayed = self.rows[START+98*DAY, A]
         self.assertTrue(delayed.cases_missing)

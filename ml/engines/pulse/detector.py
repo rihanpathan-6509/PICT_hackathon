@@ -91,6 +91,18 @@ class DailySignal:
     anomaly_score: float | None
     level: str
     candidate: bool
+    priority_tier: str | None = None
+
+
+def priority_tier(candidate, score, cases, positive_days):
+    """Triage an existing candidate independently of episode severity."""
+    if score is None:
+        return "unscored"
+    if not candidate:
+        return "none"
+    if score >= .8 and cases is not None and cases >= 1 and positive_days >= 5:
+        return "high"
+    return "watch"
 
 
 def _district(model, district, rows, reports, echo, request):
@@ -121,6 +133,7 @@ def _district(model, district, rows, reports, echo, request):
 
     history = deque()
     episode = Episode()
+    positive_dates = deque()
     signals_by_day = []
     first = min(rows)
     for offset in range((request.origin - first).days + 1):
@@ -128,6 +141,10 @@ def _district(model, district, rows, reports, echo, request):
         while history and (day - history[0][0]).days > policy.history_days:
             history.popleft()
         row = rows.get(day)
+        while positive_dates and (day - positive_dates[0]).days >= 7:
+            positive_dates.popleft()
+        if row and not row.features.lab_missing and (row.features.positivity_input or 0) > 0:
+            positive_dates.append(day)
         reason = reasons.get(day, "MISSING_DAY")
         count = None if reason else row.features.case_count_input
         prior = [value for _, value in history]
@@ -138,20 +155,35 @@ def _district(model, district, rows, reports, echo, request):
             z = (count - mean) / scale if ready and count is not None else None
             stat = normalize(z, policy.ewma_bounds) if z is not None else None
             isolation = normalize(raw[day], policy.forest_bounds) if day in raw else None
+            # Optional sustained count signal. Keep the reference period disjoint.
+            window = getattr(policy, "count_window", 0)
+            window_used = False
+            if window and ready and count is not None:
+                recent = [v for d, v in history if (day-d).days < window] + [count]
+                reference = [v for d, v in history if (day-d).days >= window]
+                if len(recent) >= max(2, window-1) and len(reference) >= policy.min_history:
+                    mean = sum(reference) / len(reference)
+                    scale = max(policy.scale_floor, sqrt(mean), pstdev(reference))
+                    z = (sum(recent) - mean*len(recent)) / (scale*sqrt(len(recent)))
+                    stat = normalize(z, policy.ewma_bounds)
+                    window_used = True
             score = None
             if not reason:
                 if forest is None:
                     reason = "NO_DISTRICT_MODEL"
                 elif not ready:
                     reason = "INSUFFICIENT_HISTORY"
+                elif isolation is None and window_used:
+                    score = stat
                 elif isolation is None:
                     reason = "MISSING_FOREST_INPUT"
                 else:
                     score = ((policy.ewma_weight * stat + policy.forest_weight * isolation)
                              / (policy.ewma_weight + policy.forest_weight))
             level, candidate, transition = episode.step(day, score, z, policy)
+            tier = priority_tier(candidate, score, count, len(positive_dates))
             if day < request.origin:
-                signals_by_day.append(DailySignal(district, day, score, level, candidate))
+                signals_by_day.append(DailySignal(district, day, score, level, candidate, tier))
         # Only the next day is allowed to see today's observed count.
         if day == request.origin:
             break
@@ -169,6 +201,8 @@ def _district(model, district, rows, reports, echo, request):
         ("reported_cases", f.case_count_input if f and not f.cases_missing else None, "cases/day"),
         ("fever", f.fever_input if f and not f.fever_missing else None, "cases/day"),
         ("positivity", f.positivity_input if f and not f.lab_missing else None, "fraction"),
+        ("positive_lab_days_7d", len(positive_dates), "days"),
+        ("priority_tier", tier, "category"),
         ("reporting_completeness", f.reporting_completeness if f else None, "fraction"),
         ("backlog", report.backlog if report else None, "reports"),
         ("quality", reason or ("CORROBORATED_LOW_COVERAGE" if day in qualified else "ELIGIBLE"), "status"),
@@ -177,8 +211,10 @@ def _district(model, district, rows, reports, echo, request):
         ("echo_backlog_spike", finding.backlog_spike if finding else None, "flag"),
         ("echo_severity", finding.severity if finding else None, "reporting severity"),
         ("history_days", len(prior), "days"),
-        ("ewma_prior", mean, "cases/day"), ("scale", scale, "cases/day"),
-        ("ewma_z", z, "standardized excess"), ("ewma_score", stat, "index"),
+        ("window_prior" if window_used else "ewma_prior", mean, "cases/day"), ("scale", scale, "cases/day"),
+        ("count_window_days", window if window_used else 0, "days"),
+        ("window_z" if window_used else "ewma_z", z, "standardized excess"),
+        ("window_score" if window_used else "ewma_score", stat, "index"),
         ("forest_raw", raw.get(day), "isolation"), ("forest_score", isolation, "index"),
         ("fixed_baseline", fixed(count, policy), "flag"),
         ("rolling_baseline", rolling(count, prior, policy) if ready else None, "flag"),
@@ -192,7 +228,7 @@ def _district(model, district, rows, reports, echo, request):
         model_version=model.version,
     ) for key, value, unit in signals)
     return Alert(district_id=district, date=day, anomaly_score=score, level=level,
-                 candidate=candidate, evidence=evidence, model_version=model.version), signals_by_day
+                 candidate=candidate, priority_tier=tier, evidence=evidence, model_version=model.version), signals_by_day
 
 
 def unique_notifications(results):

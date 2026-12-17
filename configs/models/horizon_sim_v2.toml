@@ -1,0 +1,23 @@
+# Provisional model settings. Calibration uses held-out days only.
+n_estimators = 40
+max_depth = 3
+learning_rate = 0.08
+min_child_weight = 2.0
+min_fit = 25
+min_calibration = 12
+coverage = 0.9
+min_reporting = 0.6
+low_reliability = 0.8
+
+# Prototype assumptions for sim_001_v2 only. Supplies measured in IV bags.
+[resources]
+mode = "simulation"
+reference = "synthetic-operations-v2"
+admission_rate = 0.20
+icu_share = 0.15
+general_los = 4
+icu_los = 6
+tests_per_case = 2.0
+staff_per_bed = 0.25
+supply_per_patient_day = 1.5
+

@@ -67,7 +67,8 @@ def local_channels(features, pulse, spatial_score, policy):
     if features:
         if (not features.cases_missing and features.reporting_completeness
                 and pulse and pulse.anomaly_score is not None):
-            scores = [e.value for e in pulse.evidence if e.metric == "ewma_score" and e.engine == "pulse"]
+            scores = [e.value for e in pulse.evidence
+                      if e.metric in ("ewma_score", "window_score") and e.engine == "pulse"]
             if len(scores) == 1:
                 clinical = scores[0]
         if not features.lab_missing and features.positivity_input is not None:

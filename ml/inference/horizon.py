@@ -8,7 +8,7 @@ from ml.common.artifacts import ArtifactStore
 from ml.common.core import DataError, Settings, Unavailable
 from ml.common.inputs import InferenceRequest
 from ml.engines.horizon.detector import Horizon
-from ml.engines.horizon.model import COLUMNS, LEADS, Model
+from ml.engines.horizon.model import columns, LEADS, Model
 from ml.engines.horizon.resources import load_plans
 from pipelines.feature_engineering.district_day import FEATURE_VERSION
 
@@ -19,7 +19,7 @@ def load_model(settings):
     if not version:
         raise Unavailable("Horizon version required")
     model, _ = ArtifactStore(settings.artifact_root).load("horizon", version, settings.feature_version)
-    if (not isinstance(model, Model) or model.version != version or model.columns != COLUMNS
+    if (not isinstance(model, Model) or model.version != version or model.columns != columns(model.policy)
             or model.config_version != settings.config_version or model.feature_version != FEATURE_VERSION
             or model.feature_version != settings.feature_version or model.library != xgb.__version__
             or model.mode not in ("mock", "simulation") or not model.districts
@@ -28,7 +28,7 @@ def load_model(settings):
         raise Unavailable("incompatible Horizon artifact")
     for h, reg in model.regressors.items():
         radius = model.radii[h]
-        if (not isinstance(reg, xgb.XGBRegressor) or reg.n_features_in_ != len(COLUMNS)
+        if (not isinstance(reg, xgb.XGBRegressor) or reg.n_features_in_ != len(model.columns)
                 or (radius is not None and (radius < 0 or not math.isfinite(radius)))):
             raise Unavailable("invalid Horizon regressor or calibration")
     return model
