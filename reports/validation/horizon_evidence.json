@@ -1,0 +1,1082 @@
+{
+  "simulation_run_id": "run_demo",
+  "inference_run_id": "horizon_14",
+  "model_version": "horizon-smoke-v1",
+  "withheld": {},
+  "issues": [],
+  "districts": [
+    {
+      "district_id": "DEMO-D01",
+      "origin": "2023-04-18",
+      "warnings": [],
+      "inputs": {
+        "case_count_input": 55,
+        "fever_input": 115,
+        "positivity_input": 0.55,
+        "fever_missing": 0,
+        "lab_missing": 0,
+        "reporting_completeness": 1.0,
+        "cases_lag_1": 55,
+        "cases_lag_7": 11,
+        "cases_mean_7": 14.571428571428571,
+        "cases_mean_28": null,
+        "cases_std_28": null,
+        "case_growth_smoothed": null,
+        "seasonal_deviation_z": null,
+        "cases_per_100k": 55.0,
+        "rainfall_mm": 8.0,
+        "temperature_c": 28.0,
+        "humidity_pct": 75.0,
+        "rainfall_prior_14_mean": 5.214285714285714,
+        "rainfall_lag_14": 5.0,
+        "season_sin": 0.9634705485641488,
+        "season_cos": -0.2678143051621742,
+        "neighbor_mean_cases_per_100k": 7.5
+      },
+      "contributions": {
+        "1": {
+          "base": 12.35240650177002,
+          "strongest": {
+            "cases_mean_7": 1.863782286643982,
+            "case_count_input": 1.2639065980911255,
+            "cases_lag_1": -0.5700914859771729
+          },
+          "remaining": 0.24025407060980797
+        },
+        "2": {
+          "base": 12.461721420288086,
+          "strongest": {
+            "cases_mean_7": 2.883507013320923,
+            "season_sin": 0.8992806077003479,
+            "case_count_input": -0.3448944687843323
+          },
+          "remaining": 0.18473633157555014
+        },
+        "3": {
+          "base": 12.663172721862793,
+          "strongest": {
+            "cases_mean_7": 3.1597900390625,
+            "season_sin": 0.8003985285758972,
+            "cases_lag_1": 0.28964659571647644
+          },
+          "remaining": 0.05028339638374746
+        },
+        "4": {
+          "base": 12.865357398986816,
+          "strongest": {
+            "cases_mean_7": 2.579441785812378,
+            "cases_lag_1": -0.7061932682991028,
+            "season_sin": 0.5332260131835938
+          },
+          "remaining": -0.18757293111411855
+        },
+        "5": {
+          "base": 13.061002731323242,
+          "strongest": {
+            "cases_mean_7": 2.7419509887695312,
+            "case_count_input": -0.4859626889228821,
+            "season_sin": 0.39843183755874634
+          },
+          "remaining": -0.9642689566826448
+        },
+        "6": {
+          "base": 13.3217134475708,
+          "strongest": {
+            "cases_mean_7": 2.5702621936798096,
+            "cases_lag_1": 0.834535539150238,
+            "cases_std_28": -0.6023104190826416
+          },
+          "remaining": 0.6091319969273172
+        },
+        "7": {
+          "base": 13.59115982055664,
+          "strongest": {
+            "cases_mean_7": 2.0156524181365967,
+            "season_sin": 1.0499331951141357,
+            "cases_std_28": -0.41482287645339966
+          },
+          "remaining": 0.55560552328825
+        },
+        "8": {
+          "base": 13.777820587158203,
+          "strongest": {
+            "season_sin": 1.4946811199188232,
+            "cases_mean_7": 1.0645610094070435,
+            "cases_std_28": -0.3897261917591095
+          },
+          "remaining": -0.4352680370211601
+        },
+        "9": {
+          "base": 13.921462059020996,
+          "strongest": {
+            "season_sin": 2.027503490447998,
+            "case_count_input": -0.6157808303833008,
+            "cases_mean_7": 0.5259785056114197
+          },
+          "remaining": 0.03850331681314856
+        },
+        "10": {
+          "base": 14.093704223632812,
+          "strongest": {
+            "season_sin": 2.374277353286743,
+            "cases_mean_7": 0.3093913793563843,
+            "cases_lag_1": 0.1991308629512787
+          },
+          "remaining": -0.23917828314006329
+        },
+        "11": {
+          "base": 14.201581001281738,
+          "strongest": {
+            "season_sin": 2.9383673667907715,
+            "cases_mean_7": -1.4579023122787476,
+            "cases_lag_1": -0.7101510167121887
+          },
+          "remaining": 0.5193726399447769
+        },
+        "12": {
+          "base": 14.240379333496094,
+          "strongest": {
+            "season_sin": 2.634286403656006,
+            "cases_mean_7": -2.038045644760132,
+            "case_count_input": 0.7938395142555237
+          },
+          "remaining": -0.387421693187207
+        },
+        "13": {
+          "base": 14.280062675476074,
+          "strongest": {
+            "cases_mean_7": -2.4814870357513428,
+            "season_sin": 1.1801483631134033,
+            "case_count_input": 1.051125407218933
+          },
+          "remaining": -0.1390362149104476
+        },
+        "14": {
+          "base": 14.320061683654785,
+          "strongest": {
+            "cases_mean_7": -2.916328191757202,
+            "case_growth_smoothed": -2.2560112476348877,
+            "case_count_input": 1.938633680343628
+          },
+          "remaining": 0.6464424832956865
+        }
+      },
+      "reliability": 1.0,
+      "backlog_spike": false,
+      "spatial_status": "ok",
+      "clusters": [
+        {
+          "id": "nx-b2d39d0eb41490aee67e833e",
+          "severity": "critical",
+          "role": "member"
+        }
+      ],
+      "resources": {
+        "reference": "fictional-example-v1",
+        "parameters": {
+          "mode": "mock",
+          "reference": "fictional-example-v1",
+          "admission_rate": 0.2,
+          "icu_share": 0.15,
+          "general_los": 4,
+          "icu_los": 6,
+          "tests_per_case": 2.0,
+          "staff_per_bed": 0.25,
+          "supply_per_patient_day": 1.5
+        },
+        "peak_dates": {
+          "admissions": "2023-04-21",
+          "diagnostics": "2023-04-21",
+          "icu_beds": "2023-04-25",
+          "general_beds": "2023-04-28",
+          "total_beds": "2023-04-25",
+          "unmet_beds": "2023-04-25",
+          "occupancy": "2023-04-20",
+          "medical_staff": "2023-04-25",
+          "supply_stock": "2023-05-02"
+        },
+        "first_shortage_dates": {
+          "diagnostics": "2023-04-19",
+          "icu_beds": "2023-04-20",
+          "general_beds": "2023-04-19",
+          "total_beds": "2023-04-19",
+          "medical_staff": "2023-04-19",
+          "supply_stock": "2023-04-21"
+        },
+        "census": [
+          {
+            "date": "2023-04-19",
+            "dengue_bed_need": 6.11338570912679,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 0.9166666666666666,
+            "unmet_beds": 3.82554451942444
+          },
+          {
+            "date": "2023-04-20",
+            "dengue_bed_need": 9.413588778177896,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 0.9166666666666666,
+            "unmet_beds": 6.413588778177896
+          },
+          {
+            "date": "2023-04-21",
+            "dengue_bed_need": 11.88958034515381,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 0.9166666666666666,
+            "unmet_beds": 8.88958034515381
+          },
+          {
+            "date": "2023-04-22",
+            "dengue_bed_need": 13.989765485127766,
+            "other_bed_need": 17.000000000000004,
+            "dengue_discharges": 0.9166666666666666,
+            "unmet_beds": 10.98976548512777
+          },
+          {
+            "date": "2023-04-23",
+            "dengue_bed_need": 14.19778508822123,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 2.742211186091105,
+            "unmet_beds": 11.19778508822123
+          },
+          {
+            "date": "2023-04-24",
+            "dengue_bed_need": 14.643445863723755,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 2.901005942026774,
+            "unmet_beds": 11.643445863723755
+          },
+          {
+            "date": "2023-04-25",
+            "dengue_bed_need": 14.664684734344481,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 3.33826735496521,
+            "unmet_beds": 11.664684734344483
+          },
+          {
+            "date": "2023-04-26",
+            "dengue_bed_need": 13.720244178771972,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 4.046854496002197,
+            "unmet_beds": 10.72024417877197
+          },
+          {
+            "date": "2023-04-27",
+            "dengue_bed_need": 13.883182849884035,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 3.0165949058532715,
+            "unmet_beds": 10.883182849884037
+          },
+          {
+            "date": "2023-04-28",
+            "dengue_bed_need": 13.933453121185304,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 3.297194480895996,
+            "unmet_beds": 10.933453121185302
+          },
+          {
+            "date": "2023-04-29",
+            "dengue_bed_need": 13.733591651916504,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 3.2981149101257325,
+            "unmet_beds": 10.733591651916502
+          },
+          {
+            "date": "2023-04-30",
+            "dengue_bed_need": 13.643147430419923,
+            "other_bed_need": 16.999999999999996,
+            "dengue_discharges": 3.1390518569946293,
+            "unmet_beds": 10.64314743041992
+          },
+          {
+            "date": "2023-05-01",
+            "dengue_bed_need": 13.214780721664429,
+            "other_bed_need": 17.000000000000004,
+            "dengue_discharges": 3.206529474258423,
+            "unmet_beds": 10.214780721664432
+          },
+          {
+            "date": "2023-05-02",
+            "dengue_bed_need": 12.250633878707887,
+            "other_bed_need": 17.0,
+            "dengue_discharges": 3.310707130432129,
+            "unmet_beds": 9.250633878707887
+          }
+        ],
+        "capacity": {
+          "simulation_run_id": "run_demo",
+          "data_mode": "mock",
+          "district_id": "DEMO-D01",
+          "date": "2023-04-18",
+          "available_at": "2023-04-18T13:00:00Z",
+          "physical_beds": 100,
+          "operational_beds": 85,
+          "staffed_icu": 4,
+          "occupied_icu": 3,
+          "dengue_icu": 1,
+          "tests_per_day": 24,
+          "flows": [
+            {
+              "date": "2023-04-19",
+              "ward": "general",
+              "other_admissions": 4,
+              "other_discharges": 2,
+              "other_transfer_in": 1,
+              "other_transfer_out": 1,
+              "dengue_transfer_in": 0,
+              "dengue_transfer_out": 0
+            },
+            {
+              "date": "2023-04-20",
+              "ward": "icu",
+              "other_admissions": 0,
+              "other_discharges": 0,
+              "other_transfer_in": 0,
+              "other_transfer_out": 0,
+              "dengue_transfer_in": 1,
+              "dengue_transfer_out": 0
+            }
+          ]
+        },
+        "ward_breakdown": true,
+        "staffed_beds": 20
+      }
+    },
+    {
+      "district_id": "DEMO-D02",
+      "origin": "2023-04-18",
+      "warnings": [],
+      "inputs": {
+        "case_count_input": 15,
+        "fever_input": 35,
+        "positivity_input": 0.15,
+        "fever_missing": 0,
+        "lab_missing": 0,
+        "reporting_completeness": 1.0,
+        "cases_lag_1": 17,
+        "cases_lag_7": 15,
+        "cases_mean_7": 16.0,
+        "cases_mean_28": 16.0,
+        "cases_std_28": 0.7559289460184545,
+        "case_growth_smoothed": 0.0,
+        "seasonal_deviation_z": -1.3228756555322951,
+        "cases_per_100k": 7.5,
+        "rainfall_mm": 8.0,
+        "temperature_c": 28.0,
+        "humidity_pct": 75.0,
+        "rainfall_prior_14_mean": 5.214285714285714,
+        "rainfall_lag_14": 5.0,
+        "season_sin": 0.9634705485641488,
+        "season_cos": -0.2678143051621742,
+        "neighbor_mean_cases_per_100k": 55.0
+      },
+      "contributions": {
+        "1": {
+          "base": 12.35240650177002,
+          "strongest": {
+            "cases_mean_7": 1.8852381706237793,
+            "case_count_input": 1.7102642059326172,
+            "cases_lag_1": -0.46131372451782227
+          },
+          "remaining": 0.22662170534022152
+        },
+        "2": {
+          "base": 12.461721420288086,
+          "strongest": {
+            "cases_mean_7": 3.1567752361297607,
+            "season_sin": 0.860573947429657,
+            "case_count_input": 0.530187726020813
+          },
+          "remaining": 0.21581260534003377
+        },
+        "3": {
+          "base": 12.663172721862793,
+          "strongest": {
+            "cases_mean_7": 2.8936409950256348,
+            "season_sin": 0.8676295280456543,
+            "cases_lag_1": 0.3487803339958191
+          },
+          "remaining": -0.3855946941766888
+        },
+        "4": {
+          "base": 12.865357398986816,
+          "strongest": {
+            "cases_mean_7": 2.502999782562256,
+            "cases_lag_1": -0.7136176228523254,
+            "season_sin": 0.5332260131835938
+          },
+          "remaining": -0.4141967294854112
+        },
+        "5": {
+          "base": 13.061002731323242,
+          "strongest": {
+            "cases_mean_7": 3.014916181564331,
+            "season_sin": 0.39843183755874634,
+            "cases_lag_1": -0.2543129622936249
+          },
+          "remaining": -0.1336998384213075
+        },
+        "6": {
+          "base": 13.3217134475708,
+          "strongest": {
+            "cases_mean_7": 2.5822393894195557,
+            "cases_lag_1": 0.8238130211830139,
+            "cases_std_28": -0.6023104190826416
+          },
+          "remaining": 0.5961952697834931
+        },
+        "7": {
+          "base": 13.59115982055664,
+          "strongest": {
+            "cases_mean_7": 1.7093534469604492,
+            "season_sin": 1.0499331951141357,
+            "case_count_input": -0.4858390986919403
+          },
+          "remaining": -0.8024303093552589
+        },
+        "8": {
+          "base": 13.777820587158203,
+          "strongest": {
+            "season_sin": 1.4620877504348755,
+            "cases_mean_7": 1.069983720779419,
+            "cases_std_28": -0.4525989890098572
+          },
+          "remaining": -0.08600409794598818
+        },
+        "9": {
+          "base": 13.921462059020996,
+          "strongest": {
+            "season_sin": 1.9746441841125488,
+            "cases_mean_7": 0.7249082326889038,
+            "case_count_input": 0.1913316696882248
+          },
+          "remaining": -0.12440916220657527
+        },
+        "10": {
+          "base": 14.093704223632812,
+          "strongest": {
+            "season_sin": 2.441052198410034,
+            "case_count_input": -0.3419066071510315,
+            "cases_mean_7": 0.22981500625610352
+          },
+          "remaining": -0.18446906842291355
+        },
+        "11": {
+          "base": 14.201581001281738,
+          "strongest": {
+            "season_sin": 2.8193554878234863,
+            "cases_mean_7": -1.3935413360595703,
+            "cases_lag_1": -0.7101510167121887
+          },
+          "remaining": 0.23923882725648582
+        },
+        "12": {
+          "base": 14.240379333496094,
+          "strongest": {
+            "season_sin": 1.9880876541137695,
+            "cases_mean_7": -1.9255263805389404,
+            "case_count_input": 1.2500576972961426
+          },
+          "remaining": -0.4022413003258407
+        },
+        "13": {
+          "base": 14.280062675476074,
+          "strongest": {
+            "cases_mean_7": -2.1956992149353027,
+            "season_sin": 1.8061754703521729,
+            "case_count_input": 1.051125407218933
+          },
+          "remaining": 0.9692128864116967
+        },
+        "14": {
+          "base": 14.320061683654785,
+          "strongest": {
+            "cases_mean_7": -2.4605979919433594,
+            "season_sin": 2.2111172676086426,
+            "case_count_input": 0.6397520899772644
+          },
+          "remaining": 0.7854505284922197
+        }
+      },
+      "reliability": 1.0,
+      "backlog_spike": false,
+      "spatial_status": "ok",
+      "clusters": [
+        {
+          "id": "nx-b2d39d0eb41490aee67e833e",
+          "severity": "critical",
+          "role": "watch"
+        }
+      ],
+      "resources": {
+        "reference": "fictional-example-v1",
+        "parameters": {
+          "mode": "mock",
+          "reference": "fictional-example-v1",
+          "admission_rate": 0.2,
+          "icu_share": 0.15,
+          "general_los": 4,
+          "icu_los": 6,
+          "tests_per_case": 2.0,
+          "staff_per_bed": 0.25,
+          "supply_per_patient_day": 1.5
+        },
+        "peak_dates": {
+          "admissions": "2023-04-20",
+          "diagnostics": "2023-04-20",
+          "icu_beds": "2023-04-24",
+          "general_beds": "2023-04-23",
+          "total_beds": "2023-04-24",
+          "unmet_beds": "2023-04-24",
+          "occupancy": "2023-04-23",
+          "medical_staff": "2023-04-24",
+          "supply_stock": "2023-05-02"
+        },
+        "first_shortage_dates": {
+          "diagnostics": "2023-04-19",
+          "icu_beds": "2023-04-20",
+          "general_beds": null,
+          "total_beds": null,
+          "medical_staff": null,
+          "supply_stock": "2023-04-26"
+        },
+        "census": [
+          {
+            "date": "2023-04-19",
+            "dengue_bed_need": 7.725976689656576,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 1.4166666666666667,
+            "unmet_beds": 0.0
+          },
+          {
+            "date": "2023-04-20",
+            "dengue_bed_need": 10.754323450724284,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 1.4166666666666667,
+            "unmet_beds": 0.6548151842753072
+          },
+          {
+            "date": "2023-04-21",
+            "dengue_bed_need": 12.615182495117189,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 1.4166666666666667,
+            "unmet_beds": 0.9797773742675773
+          },
+          {
+            "date": "2023-04-22",
+            "dengue_bed_need": 14.153269322713218,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 1.4166666666666667,
+            "unmet_beds": 1.2563237317403164
+          },
+          {
+            "date": "2023-04-23",
+            "dengue_bed_need": 14.532623793284099,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 2.8379135195414227,
+            "unmet_beds": 1.5722472635904978
+          },
+          {
+            "date": "2023-04-24",
+            "dengue_bed_need": 14.78202630996704,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 3.0949280802408854,
+            "unmet_beds": 1.9072301864623995
+          },
+          {
+            "date": "2023-04-25",
+            "dengue_bed_need": 14.537169055938719,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 3.257293357849121,
+            "unmet_beds": 1.887699098587035
+          },
+          {
+            "date": "2023-04-26",
+            "dengue_bed_need": 13.663134536743165,
+            "other_bed_need": 36.00000000000001,
+            "dengue_discharges": 4.0282924842834475,
+            "unmet_beds": 0.8440857791900669
+          },
+          {
+            "date": "2023-04-27",
+            "dengue_bed_need": 13.77441524505615,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 3.2263066482543947,
+            "unmet_beds": 0.8530950260162342
+          },
+          {
+            "date": "2023-04-28",
+            "dengue_bed_need": 13.7361602973938,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 3.2858940315246583,
+            "unmet_beds": 0.8970278644561773
+          },
+          {
+            "date": "2023-04-29",
+            "dengue_bed_need": 13.72429575920105,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 3.0431608867645266,
+            "unmet_beds": 0.869132118225096
+          },
+          {
+            "date": "2023-04-30",
+            "dengue_bed_need": 13.571678457260132,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 3.1827688598632813,
+            "unmet_beds": 0.8220052623748799
+          },
+          {
+            "date": "2023-05-01",
+            "dengue_bed_need": 13.465038661956788,
+            "other_bed_need": 35.99999999999999,
+            "dengue_discharges": 3.2888146686553954,
+            "unmet_beds": 0.8474660778045617
+          },
+          {
+            "date": "2023-05-02",
+            "dengue_bed_need": 13.330563316345216,
+            "other_bed_need": 36.0,
+            "dengue_discharges": 3.233631916046143,
+            "unmet_beds": 0.839200868606568
+          }
+        ],
+        "capacity": {
+          "simulation_run_id": "run_demo",
+          "data_mode": "mock",
+          "district_id": "DEMO-D02",
+          "date": "2023-04-18",
+          "available_at": "2023-04-18T13:00:00Z",
+          "physical_beds": 100,
+          "operational_beds": 85,
+          "staffed_icu": 4,
+          "occupied_icu": 3,
+          "dengue_icu": 1,
+          "tests_per_day": 24,
+          "flows": [
+            {
+              "date": "2023-04-19",
+              "ward": "general",
+              "other_admissions": 4,
+              "other_discharges": 2,
+              "other_transfer_in": 1,
+              "other_transfer_out": 1,
+              "dengue_transfer_in": 0,
+              "dengue_transfer_out": 0
+            },
+            {
+              "date": "2023-04-20",
+              "ward": "icu",
+              "other_admissions": 0,
+              "other_discharges": 0,
+              "other_transfer_in": 0,
+              "other_transfer_out": 0,
+              "dengue_transfer_in": 1,
+              "dengue_transfer_out": 0
+            }
+          ]
+        },
+        "ward_breakdown": true,
+        "staffed_beds": 80
+      }
+    }
+  ],
+  "gain_by_lead": {
+    "1": {
+      "case_count_input": 0.08067743480205536,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.0037018272560089827,
+      "cases_lag_7": 0.002879723208025098,
+      "cases_mean_7": 0.871646523475647,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.0,
+      "case_growth_smoothed": 0.0,
+      "seasonal_deviation_z": 0.02482003904879093,
+      "cases_per_100k": 0.0,
+      "rainfall_mm": 0.001480304985307157,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.0004025061789434403,
+      "rainfall_lag_14": 0.0,
+      "season_sin": 0.014082676731050014,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0003090282261837274
+    },
+    "2": {
+      "case_count_input": 0.005275971721857786,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.0017877042992040515,
+      "cases_lag_7": 0.001047273282893002,
+      "cases_mean_7": 0.9406506419181824,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.0,
+      "case_growth_smoothed": 0.0076245092786848545,
+      "seasonal_deviation_z": 0.0,
+      "cases_per_100k": 0.0010971686569973826,
+      "rainfall_mm": 0.004082006867974997,
+      "temperature_c": 0.006899098865687847,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.005170468240976334,
+      "rainfall_lag_14": 0.009366795420646667,
+      "season_sin": 0.01699831150472164,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    },
+    "3": {
+      "case_count_input": 0.008189713582396507,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.00618799077346921,
+      "cases_lag_7": 0.0031269260216504335,
+      "cases_mean_7": 0.8930756449699402,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.009778727777302265,
+      "case_growth_smoothed": 0.030168654397130013,
+      "seasonal_deviation_z": 0.006913625635206699,
+      "cases_per_100k": 0.007453269325196743,
+      "rainfall_mm": 0.00735616497695446,
+      "temperature_c": 0.006509981118142605,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.002505890792235732,
+      "rainfall_lag_14": 0.00170419760979712,
+      "season_sin": 0.017029229551553726,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    },
+    "4": {
+      "case_count_input": 0.008813443593680859,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.005291587673127651,
+      "cases_lag_7": 0.0009075774578377604,
+      "cases_mean_7": 0.868526041507721,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.013115949928760529,
+      "case_growth_smoothed": 0.07578671723604202,
+      "seasonal_deviation_z": 0.0015248064883053303,
+      "cases_per_100k": 0.0019088751869276166,
+      "rainfall_mm": 0.0013792278477922082,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.005698193330317736,
+      "rainfall_lag_14": 0.00024033398949541152,
+      "season_sin": 0.015808451920747757,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0009986934019252658
+    },
+    "5": {
+      "case_count_input": 0.0072575779631733894,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.028809133917093277,
+      "cases_lag_7": 0.003059698035940528,
+      "cases_mean_7": 0.6416153311729431,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.11383038014173508,
+      "case_growth_smoothed": 0.1704806685447693,
+      "seasonal_deviation_z": 0.0,
+      "cases_per_100k": 0.010265549644827843,
+      "rainfall_mm": 0.0069302660413086414,
+      "temperature_c": 0.004539115820080042,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.003707642899826169,
+      "rainfall_lag_14": 0.0,
+      "season_sin": 0.00950470007956028,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    },
+    "6": {
+      "case_count_input": 0.022580331191420555,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.006439253222197294,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.5717155337333679,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.23398227989673615,
+      "case_growth_smoothed": 0.12059668451547623,
+      "seasonal_deviation_z": 0.0021800838876515627,
+      "cases_per_100k": 0.0021763343829661608,
+      "rainfall_mm": 0.015255576930940151,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.0005073304055258632,
+      "rainfall_lag_14": 0.001439264859072864,
+      "season_sin": 0.02312728762626648,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    },
+    "7": {
+      "case_count_input": 0.07138682901859283,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.002336952369660139,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.5120844841003418,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.2911233901977539,
+      "case_growth_smoothed": 0.0,
+      "seasonal_deviation_z": 0.025718972086906433,
+      "cases_per_100k": 0.015710001811385155,
+      "rainfall_mm": 0.024112841114401817,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.0037684678100049496,
+      "rainfall_lag_14": 0.0,
+      "season_sin": 0.053758032619953156,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    },
+    "8": {
+      "case_count_input": 0.09803350269794464,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.005430467892438173,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.7526385188102722,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.08362064510583878,
+      "case_growth_smoothed": 0.0,
+      "seasonal_deviation_z": 0.0024322778917849064,
+      "cases_per_100k": 0.0,
+      "rainfall_mm": 0.0,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.0,
+      "rainfall_lag_14": 0.0,
+      "season_sin": 0.054217834025621414,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.003626745892688632
+    },
+    "9": {
+      "case_count_input": 0.11175376921892166,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.005616063717752695,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.6475902199745178,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.11207873374223709,
+      "case_growth_smoothed": 0.0,
+      "seasonal_deviation_z": 0.005259996745735407,
+      "cases_per_100k": 0.0011060822289437056,
+      "rainfall_mm": 0.0019406566862016916,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.00508305337280035,
+      "rainfall_lag_14": 0.0,
+      "season_sin": 0.10584183037281036,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0037296107038855553
+    },
+    "10": {
+      "case_count_input": 0.21488045156002045,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.005735293030738831,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.36458277702331543,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.09318637102842331,
+      "case_growth_smoothed": 0.0,
+      "seasonal_deviation_z": 0.04013752192258835,
+      "cases_per_100k": 0.007512178272008896,
+      "rainfall_mm": 0.014645673334598541,
+      "temperature_c": 0.0022464075591415167,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.029379952698946,
+      "rainfall_lag_14": 0.005063483025878668,
+      "season_sin": 0.22262981534004211,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    },
+    "11": {
+      "case_count_input": 0.29378819465637207,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.009250542148947716,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.1713908165693283,
+      "cases_mean_28": 0.011647878214716911,
+      "cases_std_28": 0.038918111473321915,
+      "case_growth_smoothed": 0.0,
+      "seasonal_deviation_z": 0.05155731737613678,
+      "cases_per_100k": 0.0,
+      "rainfall_mm": 0.02208920381963253,
+      "temperature_c": 0.0005389410071074963,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.00863249134272337,
+      "rainfall_lag_14": 0.022657912224531174,
+      "season_sin": 0.36828890442848206,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0012396553065627813
+    },
+    "12": {
+      "case_count_input": 0.2678179144859314,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.0022503912914544344,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.2810512185096741,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.0,
+      "case_growth_smoothed": 0.0,
+      "seasonal_deviation_z": 0.028701212257146835,
+      "cases_per_100k": 0.019324103370308876,
+      "rainfall_mm": 0.0012965843779966235,
+      "temperature_c": 0.009035835973918438,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.02044547349214554,
+      "rainfall_lag_14": 0.07139970362186432,
+      "season_sin": 0.2946151793003082,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.004062360618263483
+    },
+    "13": {
+      "case_count_input": 0.3365861475467682,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.01307136844843626,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.24130801856517792,
+      "cases_mean_28": 0.0,
+      "cases_std_28": 0.0022993923630565405,
+      "case_growth_smoothed": 0.022825509309768677,
+      "seasonal_deviation_z": 0.01319157425314188,
+      "cases_per_100k": 0.0,
+      "rainfall_mm": 0.005147227551788092,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.015469228848814964,
+      "rainfall_lag_14": 0.11959769576787949,
+      "season_sin": 0.2305038869380951,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    },
+    "14": {
+      "case_count_input": 0.16717666387557983,
+      "fever_input": 0.0,
+      "positivity_input": 0.0,
+      "fever_missing": 0.0,
+      "lab_missing": 0.0,
+      "reporting_completeness": 0.0,
+      "cases_lag_1": 0.007915284484624863,
+      "cases_lag_7": 0.0,
+      "cases_mean_7": 0.3280848562717438,
+      "cases_mean_28": 0.0017706552753224969,
+      "cases_std_28": 0.023052820935845375,
+      "case_growth_smoothed": 0.06892410665750504,
+      "seasonal_deviation_z": 0.007044563069939613,
+      "cases_per_100k": 0.0,
+      "rainfall_mm": 0.01714874804019928,
+      "temperature_c": 0.0,
+      "humidity_pct": 0.0,
+      "rainfall_prior_14_mean": 0.11753512173891068,
+      "rainfall_lag_14": 0.003635939909145236,
+      "season_sin": 0.257711261510849,
+      "season_cos": 0.0,
+      "neighbor_mean_cases_per_100k": 0.0
+    }
+  },
+  "calibration": {
+    "1": {
+      "n": 32,
+      "radius": 2.2737159729003906
+    },
+    "2": {
+      "n": 32,
+      "radius": 8.091974258422852
+    },
+    "3": {
+      "n": 32,
+      "radius": 8.149301528930664
+    },
+    "4": {
+      "n": 32,
+      "radius": 8.888782501220703
+    },
+    "5": {
+      "n": 32,
+      "radius": 13.108152389526367
+    },
+    "6": {
+      "n": 32,
+      "radius": 17.391321182250977
+    },
+    "7": {
+      "n": 32,
+      "radius": 19.148557662963867
+    },
+    "8": {
+      "n": 32,
+      "radius": 19.282970428466797
+    },
+    "9": {
+      "n": 32,
+      "radius": 17.508317947387695
+    },
+    "10": {
+      "n": 32,
+      "radius": 14.080730438232422
+    },
+    "11": {
+      "n": 32,
+      "radius": 11.176368713378906
+    },
+    "12": {
+      "n": 32,
+      "radius": 7.504936218261719
+    },
+    "13": {
+      "n": 32,
+      "radius": 6.979068756103516
+    },
+    "14": {
+      "n": 32,
+      "radius": 6.654365539550781
+    }
+  },
+  "nominal_coverage": 0.9,
+  "trained_through": "2023-03-06",
+  "calibrated_through": "2023-04-05"
+}

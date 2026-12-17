@@ -5,7 +5,7 @@ from typing import Annotated
 from pydantic import Field, StrictBool, StrictFloat, model_validator
 
 from .core import (
-    IST, Amount, Contract, Count, DistrictId, Engine, EventDay, FacilityId, HorizonDays,
+    IST, Amount, Contract, Count, DistrictId, Day, Engine, EventDay, FacilityId, HorizonDays,
     Identifier, Mode, Ratio, RunId, Timestamp, Version,
 )
 
@@ -178,13 +178,34 @@ class Evidence(Contract):
     model_version: Version
 
 
+class DemandEvidence(Contract):
+    district_id: DistrictId
+    gap: Amount
+    unit: str
+    target_date: Day
+
+
+class ScenarioPoint(Contract):
+    target_date: Day
+    resource_type: Identifier
+    projected_demand: Amount | None
+    available_capacity: Amount | None
+    gap: Amount | None
+    unit: str
+
+
+class ScenarioEvidence(Contract):
+    forecasts: tuple[ScenarioPoint, ...] = Field(min_length=1, max_length=1000)
+
+
 class PinnedCommand(Contract):
     simulation_run_id: RunId
     inference_run_id: RunId
-    evidence: tuple[Evidence, ...] = Field(default=(), max_length=MAX_ROWS)
+    data_mode: Mode | None = None
 
 
 class AllocateRequest(PinnedCommand):
+    evidence: tuple[DemandEvidence | Evidence, ...] = Field(default=(), max_length=MAX_ROWS)
     resource_type: Identifier
     available_units: Count
     minimum_reserve: Count
@@ -197,6 +218,7 @@ class AllocateRequest(PinnedCommand):
 
 
 class SimulateRequest(PinnedCommand):
+    evidence: tuple[Evidence, ...] | ScenarioEvidence = ()
     district_id: DistrictId
     horizon_days: HorizonDays
     assumptions: dict[Identifier, StrictFloat] = Field(max_length=64)

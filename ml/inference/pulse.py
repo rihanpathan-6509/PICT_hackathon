@@ -33,6 +33,25 @@ def pulse_registry(settings, *, include_echo=True, frozen_replay=False):
             registry.failures["nexus"] = "SPATIAL_DEPENDENCY_UNAVAILABLE"
         except (OSError, ValueError):
             registry.failures["nexus"] = "INVALID_SPATIAL_CONFIG"
+    if settings.horizon_version:
+        from ml.inference.horizon import register_horizon
+        register_horizon(registry, settings)
+    try:
+        from ml.engines.prism.detector import Prism
+        from ml.engines.prism.scoring import Policy
+        prism = Prism(Policy.load(settings.prism_policy))
+        registry.register("prism", prism.policy.version, prism, mode=None,
+                          allow_partial=True, feature_version=FEATURE_VERSION)
+    except (OSError, ValueError):
+        registry.failures["prism"] = "INVALID_PRISM_CONFIG"
+    try:
+        from ml.engines.shield.engine import Shield
+        from ml.engines.shield.planning import Policy as ShieldPolicy
+        shield = Shield(ShieldPolicy.load())
+        registry.register("shield", shield.policy.version, shield, mode=None,
+                          allow_partial=True, feature_version=FEATURE_VERSION)
+    except (OSError, ValueError, ImportError):
+        registry.failures["shield"] = "INVALID_SHIELD_CONFIG"
     version = settings.pulse_version
     if not version:
         registry.failures["pulse"] = "ARTIFACT_NOT_CONFIGURED"

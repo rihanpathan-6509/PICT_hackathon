@@ -8,7 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from ml.common.core import Contract, Engine, Settings, Version, logger
+from ml.inference.shield import Pins, project_wire
+from ml.common.core import Unavailable, Contract, Engine, Settings, Version, logger
 from ml.common.inputs import AllocateRequest, InferenceRequest, SimulateRequest
 from ml.common.outputs import EngineStatus, InferenceResult
 from ml.inference.registry import Registry
@@ -32,6 +33,7 @@ def create_app(settings: Settings | None = None, registry: Registry | None = Non
     settings = settings or Settings.load()
     registry = registry if registry is not None else pulse_registry(settings)
     logging.getLogger("epiwatch").setLevel(settings.log_level)
+    pins = Pins()
     log = logger("service")
     app = FastAPI(title="EpiWatch internal", version="1.0", docs_url=None,
                   redoc_url=None, openapi_url=None)
@@ -74,20 +76,32 @@ def create_app(settings: Settings | None = None, registry: Registry | None = Non
             return error(request, 403, "MOCK_DISABLED", "Mock runs are disabled")
         if (body.feature_version, body.config_version) != (settings.feature_version, settings.config_version):
             return error(request, 409, "VERSION_MISMATCH", "Incompatible feature or config version")
-        result = registry.infer(body)
+        result, outcomes = registry.infer_with_context(body)
+        try:
+            pins.publish(body, outcomes["shield"])
+        except ValueError:
+            return error(request, 409, "PIN_CONFLICT", "Snapshot changed")
         if all(status.status == "unavailable" for status in result.engine_statuses.values()):
             # Preserve the complete internal result (including all six reasons) for Express.
             return error(request, 503, "MODELS_UNAVAILABLE", "No usable engine",
                          [result.model_dump(mode="json")])
-        return result
+        return project_wire(result)
 
-    @app.post("/internal/v1/allocate", status_code=503)
+    def planning(request, body):
+        try:
+            return pins.run(body)
+        except Unavailable:
+            return error(request, 503, "SHIELD_UNAVAILABLE", "Pinned planning inputs unavailable")
+        except ValueError:
+            return error(request, 422, "INVALID_PLAN", "Invalid assumption or inconsistent evidence")
+
+    @app.post("/internal/v1/allocate")
     def allocate(request: Request, body: AllocateRequest):
-        return error(request, 503, "SHIELD_UNAVAILABLE", "Allocation unavailable")
+        return planning(request, body)
 
-    @app.post("/internal/v1/simulate", status_code=503)
+    @app.post("/internal/v1/simulate")
     def simulate(request: Request, body: SimulateRequest):
-        return error(request, 503, "SHIELD_UNAVAILABLE", "Simulation unavailable")
+        return planning(request, body)
 
     return app
 

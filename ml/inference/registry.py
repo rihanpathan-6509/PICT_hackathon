@@ -13,8 +13,8 @@ from ml.common.outputs import EngineStatus, Forecasts, InferenceResult
 DEPENDENCIES = {
     "echo": (),
     "pulse": ("echo",),
-    "horizon": ("echo",),
     "nexus": ("pulse", "echo"),
+    "horizon": ("echo", "nexus"),
     "prism": ("echo", "pulse", "nexus", "horizon"),
     "shield": ("prism", "horizon"),
 }
@@ -57,7 +57,7 @@ class Registry:
                  mode: Mode | None = "simulation", allow_partial=False, feature_version=None):
         TypeAdapter(Engine).validate_python(name)
         TypeAdapter(Version).validate_python(version)
-        if name != "echo" or mode is not None:
+        if name not in ("echo", "prism", "shield") or mode is not None:
             TypeAdapter(Mode).validate_python(mode)
         if name in self.entries or not callable(predict):
             raise ValueError("duplicate engine or invalid predictor")

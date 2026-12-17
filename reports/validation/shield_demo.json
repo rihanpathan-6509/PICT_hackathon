@@ -1,0 +1,165 @@
+{
+  "plan": {
+    "simulation_run_id": "run_demo",
+    "inference_run_id": "horizon_14",
+    "data_mode": "mock",
+    "evidence": [],
+    "resource_type": "staff",
+    "available_units": 2,
+    "minimum_reserve": 1,
+    "district_id": "DEMO-D01",
+    "horizon_days": 14,
+    "assumptions": {
+      "additional_staff": 2.0
+    },
+    "limits": {
+      "DEMO-D01": {
+        "eligible": true,
+        "receiving_capacity": null,
+        "transport_capacity": 1
+      }
+    },
+    "teams": {
+      "team1": [
+        "DEMO-D01",
+        "DEMO-D02"
+      ]
+    }
+  },
+  "versions": {
+    "echo": "echo-v1",
+    "pulse": "smoke-v1",
+    "nexus": "nexus-v1",
+    "horizon": "horizon-smoke-v1",
+    "prism": "prism-v1",
+    "shield": "shield-v1"
+  },
+  "as_of": "2023-04-18T18:29:59.999999+00:00",
+  "proportional": {
+    "status": "proposed",
+    "allocations": [
+      {
+        "district_id": "DEMO-D01",
+        "requested_units": 2,
+        "allocated_units": 1,
+        "unmet_units": 1
+      },
+      {
+        "district_id": "DEMO-D02",
+        "requested_units": 0,
+        "allocated_units": 0,
+        "unmet_units": 0
+      }
+    ],
+    "unmet_demand": 1,
+    "constraints": {
+      "available_units": 2,
+      "minimum_reserve": 1
+    }
+  },
+  "proposal": {
+    "status": "proposed",
+    "allocations": [
+      {
+        "district_id": "DEMO-D01",
+        "requested_units": 2,
+        "allocated_units": 1,
+        "unmet_units": 1
+      },
+      {
+        "district_id": "DEMO-D02",
+        "requested_units": 0,
+        "allocated_units": 0,
+        "unmet_units": 0
+      }
+    ],
+    "unmet_demand": 1,
+    "constraints": {
+      "available_units": 2,
+      "minimum_reserve": 1
+    }
+  },
+  "comparison": {
+    "proportional": {
+      "unmet": 1,
+      "deployed": 1,
+      "utilization": 1.0,
+      "weighted_unmet": 8
+    },
+    "priority": {
+      "unmet": 1,
+      "deployed": 1,
+      "utilization": 1.0,
+      "weighted_unmet": 8
+    },
+    "weighted_reduction": 0
+  },
+  "investigations": [
+    {
+      "district_id": "DEMO-D01",
+      "proposed_team": "team1",
+      "status": "proposed"
+    },
+    {
+      "district_id": "DEMO-D02",
+      "proposed_team": null,
+      "status": "queued"
+    }
+  ],
+  "scenario": {
+    "baseline": {
+      "cases": 216.0691614151001,
+      "staff_gap": 3.916171183586121,
+      "staff_demand": 7.916171183586121,
+      "staff_capacity": 4.0,
+      "stock_gap": 244.9369047546387,
+      "stock_demand": 268.9369047546387,
+      "stock_capacity": 24.0,
+      "tests_gap": 9.926582336425781,
+      "tests_demand": 33.92658233642578,
+      "tests_capacity": 24.0,
+      "general_gap": 10.040580720901488,
+      "general_demand": 26.040580720901488,
+      "general_capacity": 16.0,
+      "icu_gap": 1.8924175262451168,
+      "icu_demand": 5.892417526245117,
+      "icu_capacity": 4.0,
+      "beds_gap": 11.664684734344483,
+      "beds_demand": 31.664684734344483,
+      "beds_capacity": 20.0,
+      "peak_unmet_beds": 11.664684734344483
+    },
+    "result": {
+      "cases": 172.8553291320801,
+      "staff_gap": 1.2329369468688967,
+      "staff_demand": 7.232936946868897,
+      "staff_capacity": 6.0,
+      "stock_gap": 195.04952380371094,
+      "stock_demand": 219.04952380371094,
+      "stock_capacity": 24.0,
+      "tests_gap": 3.141265869140625,
+      "tests_demand": 27.141265869140625,
+      "tests_capacity": 24.0,
+      "general_gap": 7.832464576721193,
+      "general_demand": 23.832464576721193,
+      "general_capacity": 16.0,
+      "icu_gap": 1.3139340209960935,
+      "icu_demand": 5.3139340209960935,
+      "icu_capacity": 4.0,
+      "beds_gap": 8.931747787475587,
+      "beds_demand": 28.931747787475587,
+      "beds_capacity": 20.0,
+      "peak_unmet_beds": 8.931747787475587
+    },
+    "assumptions": {
+      "case_multiplier": 0.8,
+      "additional_staff": 2.0
+    },
+    "limitations": [
+      "Conditional estimates only. No intervention effectiveness is established.",
+      "Added capacity is assumed ready from day one. No dispatch or approval.",
+      "Resource parameters: fictional-example-v1",
+      "Policy: shield-v1"
+    ]
+  }
+}

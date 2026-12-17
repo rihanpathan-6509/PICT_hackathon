@@ -1,0 +1,1900 @@
+{
+  "simulation_run_id": "run_demo",
+  "inference_run_id": "horizon_7",
+  "as_of_timestamp": "2023-04-18T18:29:59.999999Z",
+  "data_mode": "mock",
+  "feature_version": "district-day-v2",
+  "model_versions": {
+    "echo": "echo-v1",
+    "pulse": "smoke-v1",
+    "nexus": "nexus-v1",
+    "horizon": "horizon-smoke-v1",
+    "prism": null,
+    "shield": null
+  },
+  "engine_statuses": {
+    "echo": {
+      "status": "ok",
+      "reason": null
+    },
+    "pulse": {
+      "status": "ok",
+      "reason": null
+    },
+    "nexus": {
+      "status": "ok",
+      "reason": null
+    },
+    "horizon": {
+      "status": "ok",
+      "reason": null
+    },
+    "prism": {
+      "status": "unavailable",
+      "reason": "NOT_REGISTERED"
+    },
+    "shield": {
+      "status": "unavailable",
+      "reason": "NOT_REGISTERED"
+    }
+  },
+  "quality_flags": [
+    "ILLUSTRATIVE_MOCK_DATA",
+    "INCOMPLETE_RAIN_HISTORY",
+    "INCOMPLETE_REPORTING",
+    "INSUFFICIENT_HISTORY",
+    "MISSING_INPUTS"
+  ],
+  "pulse": [
+    {
+      "district_id": "DEMO-D01",
+      "date": "2023-04-18",
+      "alert_id": null,
+      "anomaly_score": 0.9099833593391291,
+      "level": "critical",
+      "candidate": true,
+      "evidence": [
+        {
+          "engine": "pulse",
+          "metric": "reported_cases",
+          "value": 55.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fever",
+          "value": 115.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "positivity",
+          "value": 0.55,
+          "unit": "fraction",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "reporting_completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "backlog",
+          "value": 0.0,
+          "unit": "reports",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "quality",
+          "value": "ELIGIBLE",
+          "unit": "status",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_reliability",
+          "value": 1.0,
+          "unit": "index",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_blind_spot",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_backlog_spike",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_severity",
+          "value": "none",
+          "unit": "reporting severity",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "history_days",
+          "value": 26.0,
+          "unit": "days",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_prior",
+          "value": 17.76151164806391,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "scale",
+          "value": 9.100117041967911,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_z",
+          "value": 4.092088945691541,
+          "unit": "standardized excess",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_score",
+          "value": 1.0,
+          "unit": "index",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_raw",
+          "value": 0.6339877968486947,
+          "unit": "isolation",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_score",
+          "value": 0.6999445311304304,
+          "unit": "index",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fixed_baseline",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "rolling_baseline",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "consecutive_days",
+          "value": 2.0,
+          "unit": "days",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "lifecycle",
+          "value": "continuing",
+          "unit": "state",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "episode_start",
+          "value": "2023-04-17",
+          "unit": "local date",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notify",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notification_key",
+          "value": null,
+          "unit": "key",
+          "source_ref": "run_demo/horizon_7/DEMO-D01/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        }
+      ],
+      "model_version": "smoke-v1"
+    },
+    {
+      "district_id": "DEMO-D02",
+      "date": "2023-04-18",
+      "alert_id": null,
+      "anomaly_score": 0.21673212047344095,
+      "level": "none",
+      "candidate": false,
+      "evidence": [
+        {
+          "engine": "pulse",
+          "metric": "reported_cases",
+          "value": 15.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fever",
+          "value": 35.0,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "positivity",
+          "value": 0.15,
+          "unit": "fraction",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "reporting_completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "backlog",
+          "value": 0.0,
+          "unit": "reports",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "quality",
+          "value": "ELIGIBLE",
+          "unit": "status",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_reliability",
+          "value": 1.0,
+          "unit": "index",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_blind_spot",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_backlog_spike",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "echo_severity",
+          "value": "none",
+          "unit": "reporting severity",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "history_days",
+          "value": 28.0,
+          "unit": "days",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_prior",
+          "value": 16.1262408872716,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "scale",
+          "value": 4.015749106614058,
+          "unit": "cases/day",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_z",
+          "value": -0.28045598900007157,
+          "unit": "standardized excess",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "ewma_score",
+          "value": 0.0,
+          "unit": "index",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_raw",
+          "value": 0.63893688834719,
+          "unit": "isolation",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "forest_score",
+          "value": 0.7224404015781365,
+          "unit": "index",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "fixed_baseline",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "rolling_baseline",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "consecutive_days",
+          "value": 0.0,
+          "unit": "days",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "lifecycle",
+          "value": "quiet",
+          "unit": "state",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "episode_start",
+          "value": null,
+          "unit": "local date",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notify",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        },
+        {
+          "engine": "pulse",
+          "metric": "notification_key",
+          "value": null,
+          "unit": "key",
+          "source_ref": "run_demo/horizon_7/DEMO-D02/2023-04-18",
+          "observed_at": "2023-04-18T18:29:59.999999Z",
+          "model_version": "smoke-v1"
+        }
+      ],
+      "model_version": "smoke-v1"
+    }
+  ],
+  "echo": [
+    {
+      "district_id": "DEMO-D01",
+      "date": "2023-04-18",
+      "expected_reports": 1,
+      "received_reports": 1,
+      "completeness": 1.0,
+      "timeliness": 1.0,
+      "blind_spot": false,
+      "affected_facility_ids": [],
+      "history": [
+        {
+          "date": "2023-03-21",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-22",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-23",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-24",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-25",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-26",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-27",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-28",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-29",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-30",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-31",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-01",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-02",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-03",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-04",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-05",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-06",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-07",
+          "completeness": 0.0
+        },
+        {
+          "date": "2023-04-08",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-09",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-10",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-11",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-12",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-13",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-14",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-15",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-16",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-17",
+          "completeness": 1.0
+        }
+      ]
+    },
+    {
+      "district_id": "DEMO-D02",
+      "date": "2023-04-18",
+      "expected_reports": 1,
+      "received_reports": 1,
+      "completeness": 1.0,
+      "timeliness": 1.0,
+      "blind_spot": false,
+      "affected_facility_ids": [],
+      "history": [
+        {
+          "date": "2023-03-21",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-22",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-23",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-24",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-25",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-26",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-27",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-28",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-29",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-30",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-03-31",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-01",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-02",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-03",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-04",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-05",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-06",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-07",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-08",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-09",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-10",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-11",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-12",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-13",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-14",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-15",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-16",
+          "completeness": 1.0
+        },
+        {
+          "date": "2023-04-17",
+          "completeness": 1.0
+        }
+      ]
+    }
+  ],
+  "nexus": [
+    {
+      "cluster_id": "nx-b2d39d0eb41490aee67e833e",
+      "district_ids": [
+        "DEMO-D01"
+      ],
+      "watch_district_ids": [
+        "DEMO-D02"
+      ],
+      "start_date": "2023-04-17",
+      "end_date": "2023-04-18",
+      "severity": "critical"
+    }
+  ],
+  "horizon": {
+    "case_forecasts": [
+      {
+        "district_id": "DEMO-D01",
+        "target_definition": "Reported district dengue cases by event day at local day close",
+        "model_version": "horizon-smoke-v1",
+        "points": [
+          {
+            "target_date": "2023-04-19",
+            "predicted_cases": 15.150261878967285,
+            "lower": 12.876545906066895,
+            "upper": 17.423977851867676
+          },
+          {
+            "target_date": "2023-04-20",
+            "predicted_cases": 16.084348678588867,
+            "lower": 7.992374420166016,
+            "upper": 24.17632293701172
+          },
+          {
+            "target_date": "2023-04-21",
+            "predicted_cases": 16.96329116821289,
+            "lower": 8.813989639282227,
+            "upper": 25.112592697143555
+          },
+          {
+            "target_date": "2023-04-22",
+            "predicted_cases": 15.084259033203125,
+            "lower": 6.195476531982422,
+            "upper": 23.973041534423828
+          },
+          {
+            "target_date": "2023-04-23",
+            "predicted_cases": 14.751153945922852,
+            "lower": 1.6430015563964844,
+            "upper": 27.85930633544922
+          },
+          {
+            "target_date": "2023-04-24",
+            "predicted_cases": 16.733333587646484,
+            "lower": 0.0,
+            "upper": 34.12465476989746
+          },
+          {
+            "target_date": "2023-04-25",
+            "predicted_cases": 16.797531127929688,
+            "lower": 0.0,
+            "upper": 35.946088790893555
+          }
+        ]
+      },
+      {
+        "district_id": "DEMO-D02",
+        "target_definition": "Reported district dengue cases by event day at local day close",
+        "model_version": "horizon-smoke-v1",
+        "points": [
+          {
+            "target_date": "2023-04-19",
+            "predicted_cases": 15.713216781616211,
+            "lower": 13.43950080871582,
+            "upper": 17.9869327545166
+          },
+          {
+            "target_date": "2023-04-20",
+            "predicted_cases": 17.225067138671875,
+            "lower": 9.133092880249023,
+            "upper": 25.317041397094727
+          },
+          {
+            "target_date": "2023-04-21",
+            "predicted_cases": 16.38762855529785,
+            "lower": 8.238327026367188,
+            "upper": 24.536930084228516
+          },
+          {
+            "target_date": "2023-04-22",
+            "predicted_cases": 14.773767471313477,
+            "lower": 5.884984970092773,
+            "upper": 23.66254997253418
+          },
+          {
+            "target_date": "2023-04-23",
+            "predicted_cases": 16.086339950561523,
+            "lower": 2.9781875610351562,
+            "upper": 29.19449234008789
+          },
+          {
+            "target_date": "2023-04-24",
+            "predicted_cases": 16.72165298461914,
+            "lower": 0.0,
+            "upper": 34.11297416687012
+          },
+          {
+            "target_date": "2023-04-25",
+            "predicted_cases": 15.062180519104004,
+            "lower": 0.0,
+            "upper": 34.21073818206787
+          }
+        ]
+      }
+    ],
+    "resource_forecasts": [
+      {
+        "district_id": "DEMO-D01",
+        "observed": {
+          "staffed_beds": 20,
+          "occupied_beds": 19
+        },
+        "forecasts": [
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "admissions",
+            "projected_demand": 3.030052375793457,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "diagnostics",
+            "projected_demand": 30.30052375793457,
+            "available_capacity": 24.0,
+            "gap": 6.30052375793457,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "icu_beds",
+            "projected_demand": 3.287841189702352,
+            "available_capacity": 4.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "general_beds",
+            "projected_demand": 19.82554451942444,
+            "available_capacity": 16.0,
+            "gap": 3.82554451942444,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "total_beds",
+            "projected_demand": 23.113385709126792,
+            "available_capacity": 20.0,
+            "gap": 3.113385709126792,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "unmet_beds",
+            "projected_demand": 3.82554451942444,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "occupancy",
+            "projected_demand": 19.287841189702352,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "medical_staff",
+            "projected_demand": 5.778346427281698,
+            "available_capacity": 4.0,
+            "gap": 1.778346427281698,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "supply_stock",
+            "projected_demand": 9.170078563690186,
+            "available_capacity": 24.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "admissions",
+            "projected_demand": 3.216869735717774,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "diagnostics",
+            "projected_demand": 32.168697357177734,
+            "available_capacity": 24.0,
+            "gap": 8.168697357177734,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "icu_beds",
+            "projected_demand": 4.603704983393351,
+            "available_capacity": 4.0,
+            "gap": 0.6037049833933512,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "general_beds",
+            "projected_demand": 21.809883794784547,
+            "available_capacity": 16.0,
+            "gap": 5.809883794784547,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "total_beds",
+            "projected_demand": 26.413588778177896,
+            "available_capacity": 20.0,
+            "gap": 6.413588778177896,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "unmet_beds",
+            "projected_demand": 6.413588778177896,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "occupancy",
+            "projected_demand": 20.0,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "medical_staff",
+            "projected_demand": 6.603397194544474,
+            "available_capacity": 4.0,
+            "gap": 2.603397194544474,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "supply_stock",
+            "projected_demand": 23.29046173095703,
+            "available_capacity": 24.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "admissions",
+            "projected_demand": 3.392658233642578,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "diagnostics",
+            "projected_demand": 33.92658233642578,
+            "available_capacity": 24.0,
+            "gap": 9.926582336425781,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "icu_beds",
+            "projected_demand": 4.945937051773072,
+            "available_capacity": 4.0,
+            "gap": 0.9459370517730719,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "general_beds",
+            "projected_demand": 23.943643293380738,
+            "available_capacity": 16.0,
+            "gap": 7.943643293380738,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "total_beds",
+            "projected_demand": 28.88958034515381,
+            "available_capacity": 20.0,
+            "gap": 8.88958034515381,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "unmet_beds",
+            "projected_demand": 8.88958034515381,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "occupancy",
+            "projected_demand": 20.0,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "medical_staff",
+            "projected_demand": 7.2223950862884525,
+            "available_capacity": 4.0,
+            "gap": 3.2223950862884525,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "supply_stock",
+            "projected_demand": 41.124832248687746,
+            "available_capacity": 24.0,
+            "gap": 17.124832248687746,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "admissions",
+            "projected_demand": 3.0168518066406254,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "diagnostics",
+            "projected_demand": 30.16851806640625,
+            "available_capacity": 24.0,
+            "gap": 6.16851806640625,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.231798156102498,
+            "available_capacity": 4.0,
+            "gap": 1.2317981561024984,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "general_beds",
+            "projected_demand": 25.75796732902527,
+            "available_capacity": 16.0,
+            "gap": 9.75796732902527,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "total_beds",
+            "projected_demand": 30.98976548512777,
+            "available_capacity": 20.0,
+            "gap": 10.98976548512777,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "unmet_beds",
+            "projected_demand": 10.98976548512777,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "occupancy",
+            "projected_demand": 20.0,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "medical_staff",
+            "projected_demand": 7.747441371281942,
+            "available_capacity": 4.0,
+            "gap": 3.7474413712819423,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "supply_stock",
+            "projected_demand": 62.109480476379396,
+            "available_capacity": 24.0,
+            "gap": 38.109480476379396,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "admissions",
+            "projected_demand": 2.9502307891845705,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "diagnostics",
+            "projected_demand": 29.502307891845703,
+            "available_capacity": 24.0,
+            "gap": 5.502307891845703,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.507666107813517,
+            "available_capacity": 4.0,
+            "gap": 1.5076661078135167,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "general_beds",
+            "projected_demand": 25.690118980407714,
+            "available_capacity": 16.0,
+            "gap": 9.690118980407714,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "total_beds",
+            "projected_demand": 31.19778508822123,
+            "available_capacity": 20.0,
+            "gap": 11.19778508822123,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "unmet_beds",
+            "projected_demand": 11.19778508822123,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "occupancy",
+            "projected_demand": 20.0,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "medical_staff",
+            "projected_demand": 7.799446272055308,
+            "available_capacity": 4.0,
+            "gap": 3.7994462720553077,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "supply_stock",
+            "projected_demand": 83.40615810871124,
+            "available_capacity": 24.0,
+            "gap": 59.40615810871124,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "admissions",
+            "projected_demand": 3.3466667175292972,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "diagnostics",
+            "projected_demand": 33.46666717529297,
+            "available_capacity": 24.0,
+            "gap": 9.466667175292969,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.842999448776245,
+            "available_capacity": 4.0,
+            "gap": 1.8429994487762453,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "general_beds",
+            "projected_demand": 25.80044641494751,
+            "available_capacity": 16.0,
+            "gap": 9.800446414947508,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "total_beds",
+            "projected_demand": 31.643445863723755,
+            "available_capacity": 20.0,
+            "gap": 11.643445863723755,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "unmet_beds",
+            "projected_demand": 11.643445863723755,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "occupancy",
+            "projected_demand": 20.0,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "medical_staff",
+            "projected_demand": 7.910861465930939,
+            "available_capacity": 4.0,
+            "gap": 3.910861465930939,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "supply_stock",
+            "projected_demand": 105.37132690429686,
+            "available_capacity": 24.0,
+            "gap": 81.37132690429686,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "admissions",
+            "projected_demand": 3.3595062255859376,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "diagnostics",
+            "projected_demand": 33.595062255859375,
+            "available_capacity": 24.0,
+            "gap": 9.595062255859375,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.892417526245117,
+            "available_capacity": 4.0,
+            "gap": 1.8924175262451168,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "general_beds",
+            "projected_demand": 25.772267208099365,
+            "available_capacity": 16.0,
+            "gap": 9.772267208099365,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "total_beds",
+            "projected_demand": 31.664684734344483,
+            "available_capacity": 20.0,
+            "gap": 11.664684734344483,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "unmet_beds",
+            "projected_demand": 11.664684734344483,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "occupancy",
+            "projected_demand": 20.0,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "medical_staff",
+            "projected_demand": 7.916171183586121,
+            "available_capacity": 4.0,
+            "gap": 3.916171183586121,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "supply_stock",
+            "projected_demand": 127.36835400581359,
+            "available_capacity": 24.0,
+            "gap": 103.36835400581359,
+            "unit": "units through date"
+          }
+        ]
+      },
+      {
+        "district_id": "DEMO-D02",
+        "observed": {
+          "staffed_beds": 80,
+          "occupied_beds": 40
+        },
+        "forecasts": [
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "admissions",
+            "projected_demand": 3.1426433563232425,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "diagnostics",
+            "projected_demand": 31.426433563232422,
+            "available_capacity": 24.0,
+            "gap": 7.426433563232422,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "icu_beds",
+            "projected_demand": 3.30472983678182,
+            "available_capacity": 4.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "general_beds",
+            "projected_demand": 40.42124685287476,
+            "available_capacity": 76.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "total_beds",
+            "projected_demand": 43.72597668965658,
+            "available_capacity": 80.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "unmet_beds",
+            "projected_demand": 0.0,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "occupancy",
+            "projected_demand": 43.72597668965658,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "medical_staff",
+            "projected_demand": 10.931494172414144,
+            "available_capacity": 22.0,
+            "gap": 0.0,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-19",
+            "resource_type": "supply_stock",
+            "projected_demand": 11.588965034484863,
+            "available_capacity": 150.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "admissions",
+            "projected_demand": 3.4450134277343754,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "diagnostics",
+            "projected_demand": 34.45013427734375,
+            "available_capacity": 24.0,
+            "gap": 10.45013427734375,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "icu_beds",
+            "projected_demand": 4.654815184275309,
+            "available_capacity": 4.0,
+            "gap": 0.6548151842753089,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "general_beds",
+            "projected_demand": 42.09950826644898,
+            "available_capacity": 76.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "total_beds",
+            "projected_demand": 46.754323450724286,
+            "available_capacity": 80.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "unmet_beds",
+            "projected_demand": 0.6548151842753072,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "occupancy",
+            "projected_demand": 46.09950826644898,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "medical_staff",
+            "projected_demand": 11.688580862681071,
+            "available_capacity": 22.0,
+            "gap": 0.0,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-20",
+            "resource_type": "supply_stock",
+            "projected_demand": 27.720450210571286,
+            "available_capacity": 150.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "admissions",
+            "projected_demand": 3.2775257110595706,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "diagnostics",
+            "projected_demand": 32.7752571105957,
+            "available_capacity": 24.0,
+            "gap": 8.775257110595703,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "icu_beds",
+            "projected_demand": 4.979777374267578,
+            "available_capacity": 4.0,
+            "gap": 0.9797773742675782,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "general_beds",
+            "projected_demand": 43.63540512084961,
+            "available_capacity": 76.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "total_beds",
+            "projected_demand": 48.61518249511719,
+            "available_capacity": 80.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "unmet_beds",
+            "projected_demand": 0.9797773742675773,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "occupancy",
+            "projected_demand": 47.63540512084961,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "medical_staff",
+            "projected_demand": 12.153795623779297,
+            "available_capacity": 22.0,
+            "gap": 0.0,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-21",
+            "resource_type": "supply_stock",
+            "projected_demand": 46.64322395324707,
+            "available_capacity": 150.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "admissions",
+            "projected_demand": 2.9547534942626954,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "diagnostics",
+            "projected_demand": 29.547534942626953,
+            "available_capacity": 24.0,
+            "gap": 5.547534942626953,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.256323731740316,
+            "available_capacity": 4.0,
+            "gap": 1.2563237317403164,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "general_beds",
+            "projected_demand": 44.896945590972905,
+            "available_capacity": 76.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "total_beds",
+            "projected_demand": 50.15326932271322,
+            "available_capacity": 80.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "unmet_beds",
+            "projected_demand": 1.2563237317403164,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "occupancy",
+            "projected_demand": 48.896945590972905,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "medical_staff",
+            "projected_demand": 12.538317330678305,
+            "available_capacity": 22.0,
+            "gap": 0.0,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-22",
+            "resource_type": "supply_stock",
+            "projected_demand": 67.8731279373169,
+            "available_capacity": 150.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "admissions",
+            "projected_demand": 3.2172679901123047,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "diagnostics",
+            "projected_demand": 32.17267990112305,
+            "available_capacity": 24.0,
+            "gap": 8.172679901123047,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.572247263590494,
+            "available_capacity": 4.0,
+            "gap": 1.5722472635904943,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "general_beds",
+            "projected_demand": 44.960376529693605,
+            "available_capacity": 76.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "total_beds",
+            "projected_demand": 50.5326237932841,
+            "available_capacity": 80.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "unmet_beds",
+            "projected_demand": 1.5722472635904978,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "occupancy",
+            "projected_demand": 48.960376529693605,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "medical_staff",
+            "projected_demand": 12.633155948321026,
+            "available_capacity": 22.0,
+            "gap": 0.0,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-23",
+            "resource_type": "supply_stock",
+            "projected_demand": 89.67206362724303,
+            "available_capacity": 150.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "admissions",
+            "projected_demand": 3.3443305969238284,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "diagnostics",
+            "projected_demand": 33.44330596923828,
+            "available_capacity": 24.0,
+            "gap": 9.443305969238281,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.907230186462402,
+            "available_capacity": 4.0,
+            "gap": 1.9072301864624022,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "general_beds",
+            "projected_demand": 44.87479612350464,
+            "available_capacity": 76.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "total_beds",
+            "projected_demand": 50.78202630996704,
+            "available_capacity": 80.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "unmet_beds",
+            "projected_demand": 1.9072301864623995,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "occupancy",
+            "projected_demand": 48.87479612350464,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "medical_staff",
+            "projected_demand": 12.69550657749176,
+            "available_capacity": 22.0,
+            "gap": 0.0,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-24",
+            "resource_type": "supply_stock",
+            "projected_demand": 111.8451030921936,
+            "available_capacity": 150.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "admissions",
+            "projected_demand": 3.012436103820801,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "patients/day"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "diagnostics",
+            "projected_demand": 30.124361038208008,
+            "available_capacity": 24.0,
+            "gap": 6.124361038208008,
+            "unit": "tests/day"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "icu_beds",
+            "projected_demand": 5.887699098587036,
+            "available_capacity": 4.0,
+            "gap": 1.8876990985870359,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "general_beds",
+            "projected_demand": 44.649469957351684,
+            "available_capacity": 76.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "total_beds",
+            "projected_demand": 50.53716905593872,
+            "available_capacity": 80.0,
+            "gap": 0.0,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "unmet_beds",
+            "projected_demand": 1.887699098587035,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "occupancy",
+            "projected_demand": 48.649469957351684,
+            "available_capacity": null,
+            "gap": null,
+            "unit": "occupied beds"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "medical_staff",
+            "projected_demand": 12.63429226398468,
+            "available_capacity": 22.0,
+            "gap": 0.0,
+            "unit": "staff equivalents"
+          },
+          {
+            "target_date": "2023-04-25",
+            "resource_type": "supply_stock",
+            "projected_demand": 133.65085667610168,
+            "available_capacity": 150.0,
+            "gap": 0.0,
+            "unit": "units through date"
+          }
+        ]
+      }
+    ]
+  },
+  "prism": [],
+  "shield": []
+}

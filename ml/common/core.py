@@ -79,6 +79,9 @@ class Settings(Contract):
     pulse_version: Version | None = None
     echo_manifest: Path | None = None
     nexus_graph: Path | None = None
+    horizon_version: Version | None = None
+    horizon_capacity: Path | None = None
+    prism_policy: Path | None = None
     token: SecretStr | None = Field(default=None, repr=False)
     allow_mock: bool = False
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
@@ -92,6 +95,9 @@ class Settings(Contract):
         return cls(**values, pulse_version=os.getenv("EPIWATCH_PULSE_VERSION") or None,
                    echo_manifest=os.getenv("EPIWATCH_ECHO_MANIFEST") or None,
                    nexus_graph=os.getenv("EPIWATCH_NEXUS_GRAPH") or None,
+                   horizon_version=os.getenv("EPIWATCH_HORIZON_VERSION") or None,
+                   horizon_capacity=os.getenv("EPIWATCH_HORIZON_CAPACITY") or None,
+                   prism_policy=os.getenv("EPIWATCH_PRISM_POLICY") or None,
                    token=os.getenv("EPIWATCH_INTERNAL_TOKEN") or None,
                    allow_mock=os.getenv("EPIWATCH_ALLOW_MOCK", "false"),
                    log_level=os.getenv("EPIWATCH_LOG_LEVEL", "INFO"))

@@ -1,10 +1,10 @@
-# EpiWatch AI/ML | Stage 5 Nexus
+# EpiWatch AI/ML | Stage 8 SHIELD
 
-This package includes the shared foundation, the 24-feature pipeline, Echo, Pulse and Nexus. The private service loads a trusted artifact only when a version is configured. Training stays offline. No other engine is implemented. Extract the ZIP into an empty folder. Run all commands from the directory containing requirements.txt.
+This package includes the shared foundation, the 24-feature pipeline, Echo, Pulse, Nexus, Horizon, PRISM and SHIELD. The private service loads a trusted artifact only when a version is configured. Training stays offline. Extract the ZIP into an empty folder. Run all commands from the directory containing requirements.txt.
 
 ## Setup and tests on Windows PowerShell
 
-Use Python 3.12 for the target environment. Package ranges are provisional until integration.
+Use Python 3.12 for the target environment. Package ranges are provisional until integration. The ZIP contains the Nexus geography fixture. In a Git checkout, run `git lfs pull --include="tests/fixtures/nexus_demo.geojson"` before testing if that file contains pointer text.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -15,7 +15,97 @@ $python = ".\.venv\Scripts\python.exe"
 & $python -m ml_service.sample
 ```
 
-Both runners use the same tests. The final command only prints a mock request. For actual local test results see `reports/validation/nexus_tests.txt`.
+Both runners use the same tests. The final command only prints a mock request. For actual local test results see `reports/validation/shield_tests.txt`.
+
+## Stage 8 | SHIELD
+
+Read [Response planning](../docs/architecture/shield.md) for formulas, input scope, resource limits, human review and the private API. Run the Stage 6 fixture, temporary training and batch inference commands first. Use the same PowerShell 7 session and the existing temporary directory.
+
+```powershell
+& $python -m ml.inference.shield --request "$work/request14.json" --plan tests/fixtures/shield_plan.json --interventions tests/fixtures/shield_interventions.csv | Set-Content -Encoding utf8 "$work/shield.json"
+(Get-Content "$work/shield.json" -Raw | ConvertFrom-Json).comparison
+& $python -m pytest -q tests/unit/test_shield.py
+```
+
+See [shield_demo.json](../reports/validation/shield_demo.json) for a fictional 14-day scenario and a separate constrained allocation. Both require human review. Edit `configs/models/shield.toml` to tune the policy and increment its version before restarting the private service.
+
+## Stage 7 | PRISM
+
+Read [PRISM scoring and review rules](../docs/architecture/prism.md) for the risk formula, independent reporting reliability, ranked priority floors, evidence fields, failure modes and evaluation. The default policy is `configs/models/prism.toml`. The weights, thresholds and environmental proxy are illustrative. No fitted PRISM model is required.
+
+In a new PowerShell 7 session, run the setup and Stage 6 fixture, smoke training and batch inference blocks below first. Keep that session open for the following commands. They use the mock artifacts and pinned request in the temporary work directory. Use fresh filenames for the queue on repeat runs.
+
+```powershell
+$env:EPIWATCH_PRISM_POLICY = "configs/models/prism.toml"
+& $python -m ml.inference.prism --request "$work/request14.json" --queue "$work/prism-queue.json" | Set-Content -Encoding utf8 "$work/prism-response.json"
+Get-Content "$work/prism-queue.json" -Raw | ConvertFrom-Json | Format-Table review_rank,district_id,index,reliability,priority
+& $python -m tests.fixtures.evaluation_only.prism_replay | Set-Content -Encoding utf8 "$work/prism-replay.json"
+(Get-Content "$work/prism-replay.json" -Raw | ConvertFrom-Json).evaluation
+```
+
+For HTTP, use the Stage 6 FastAPI block below and inspect `$response.engine_statuses.prism` and `$response.prism`. Keep the private service behind Express. The samples in `reports/validation/prism_response.json`, `prism_queue.json` and `prism_replay.json` use two fictional districts. See `prism_tests.txt` for the test transcript. Archived earlier-stage outputs retain their original engine statuses.
+
+## Stage 6 | Horizon
+
+Use the bundled fictional fixture for smoke tests only. Run the following from the project root with PowerShell 7 after the setup above. In a Git checkout, if the Nexus fixture starts with a Git LFS pointer, first run `git lfs pull --include="tests/fixtures/nexus_demo.geojson"`. The ZIP already includes the verified fixture. The v1 interface accepts 7 or 14 daily leads. The [Horizon guide](../docs/architecture/horizon.md) covers inputs, formulas, training boundaries, availability and interpretation.
+
+### Generate temporary data and fit only smoke models
+
+```powershell
+$work = Join-Path $env:TEMP ("horizon-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $work | Out-Null
+$env:EPIWATCH_ALLOW_MOCK = "true"
+$env:EPIWATCH_ARTIFACT_ROOT = Join-Path $work "artifacts"
+$env:EPIWATCH_HORIZON_VERSION = "horizon-smoke-v1"
+$env:EPIWATCH_HORIZON_CAPACITY = Join-Path $work "capacity.json"
+$env:EPIWATCH_PULSE_VERSION = "smoke-v1"
+$env:EPIWATCH_ECHO_MANIFEST = Join-Path $work "fixture/manifest.json"
+$env:EPIWATCH_NEXUS_GRAPH = Join-Path $work "graph.json"
+& $python -m tests.fixtures.horizon_smoke "$work/fixture"
+& $python -m pipelines.feature_engineering.geography --geojson tests/fixtures/nexus_demo.geojson --source "Fictional test squares" --version fictional-v1 --output $env:EPIWATCH_NEXUS_GRAPH --adjacency "$work/edges.csv"
+& $python -m pipelines.feature_engineering batch --manifest $env:EPIWATCH_ECHO_MANIFEST --start 2023-01-01 --end 2023-05-10 --output "$work/features.parquet"
+& $python -m ml.training.pulse --features "$work/features.parquet" --normal-start 2023-01-01 --normal-end 2023-02-11 --version smoke-v1 --training-manifest-ref mock-normal
+& $python -m ml.training.horizon --features "$work/features.parquet" --start 2023-01-01 --train-end 2023-03-06 --validation-end 2023-04-05 --version horizon-smoke-v1 --manifest-ref illustrative-130 --policy configs/models/horizon.toml
+```
+
+### Run batch, district and historical evaluation
+
+```powershell
+foreach ($h in @(7,14)) {
+    & $python -m pipelines.feature_engineering snapshot --manifest $env:EPIWATCH_ECHO_MANIFEST --cutoff 2023-04-18T18:29:59.999999Z --inference-run-id "horizon_$h" --snapshot-version smoke-v1 --horizon-days $h | Set-Content -Encoding utf8 "$work/request$h.json"
+    & $python -m ml.inference.horizon --request "$work/request$h.json" --evidence "$work/evidence$h.json" | Set-Content -Encoding utf8 "$work/forecast$h.json"
+}
+& $python -m ml.inference.horizon --request "$work/request14.json" --district DEMO-D01
+& $python -m ml.evaluation.horizon --features "$work/features.parquet" --start 2023-04-06 --end 2023-05-10 --horizon 14
+(Get-Content "$work/forecast7.json" -Raw | ConvertFrom-Json).horizon.case_forecasts[0].points
+```
+
+The district flag filters Horizon after all upstream context is computed. Keep the entire response private. The CLI refuses to overwrite evidence files. Use a fresh work directory on repeat runs.
+
+### Request both forecasts through FastAPI
+
+Use the same shell and the generated request. The service binds only to loopback. The ephemeral token is for the local test.
+
+```powershell
+$env:EPIWATCH_INTERNAL_TOKEN = & $python -c "import secrets; print(secrets.token_hex(32))"
+$headers = @{"X-Internal-Token" = $env:EPIWATCH_INTERNAL_TOKEN}
+$url = "http://127.0.0.1:8000/internal/v1"
+$server = Start-Process -FilePath $python -ArgumentList "-m uvicorn ml_service.app:app --host 127.0.0.1 --port 8000" -WindowStyle Hidden -PassThru
+try {
+    for ($i = 0; $i -lt 60; $i++) {
+        if ($server.HasExited) { throw "Service failed to start" }
+        try { $health = Invoke-RestMethod "$url/health" -Headers $headers -ErrorAction Stop; break }
+        catch { Start-Sleep -Seconds 1 }
+    }
+    $response = Invoke-RestMethod "$url/infer" -Method Post -Headers $headers -ContentType "application/json" -InFile "$work/request14.json"
+    $response.engine_statuses.horizon
+    $response.horizon.resource_forecasts[0].forecasts | Select-Object -First 9
+} finally {
+    if (!$server.HasExited) { Stop-Process -Id $server.Id }
+}
+```
+
+Inspect each engine status after inference. Startup readiness only checks registration. For sample outputs see `reports/validation/horizon_7d.json`, `horizon_14d.json`, `horizon_evidence.json`, `horizon_capacity.json` and `horizon_backtest.json`. See `horizon_tests.txt` for the test transcript and limitations. Final Dataset 5 calibration, real-world validation and model publication are pending.
 
 ## Stage 5 | Nexus
 
@@ -168,7 +258,7 @@ try {
 }
 ```
 
-Expect HTTP 200 with `ready=false` and Echo available. Without an artifact, Pulse stays unavailable. A valid reporting request can still return HTTP 200 with Echo results. The service returns 503 when no engine can provide a result. Both Shield commands remain unavailable. Mock inputs require explicit opt-in.
+Expect HTTP 200 with `ready=false` and Echo available. Without an artifact, Pulse stays unavailable. A valid reporting request can still return HTTP 200 with Echo results. The service returns 503 when no engine can provide a result. Shield commands require a pinned Horizon and PRISM result. Mock inputs require explicit opt-in.
 
 ## Integration points
 
@@ -177,8 +267,8 @@ Expect HTTP 200 with `ready=false` and Echo available. Without an artifact, Puls
 - Use `pipelines.feature_engineering.district_day.build_request` as shown in `ml_service/sample.py`. Copy the fixture manifest to a dedicated source directory and set relative CSV or Parquet paths. Each table accepts a source-to-canonical `columns` mapping. CSV blanks or null represent unknowns. Use JSON numeric and boolean literals, string IDs, YYYY-MM-DD event dates and UTC timestamps with Z or +00:00. Extra columns, duplicate keys and invalid references fail validation. The manifest pins one run, mode, source and graph version. Reference masters must be valid as of that run. No real district IDs or borders are inferred from examples.
 - Source adapters expect reconciled district aggregates. Set `available_at` to when the aggregate actually became observable, including acceptance and all upstream delays. Never supply final totals with earlier event timestamps. The report ledger counts each eligible due report once and uses the latest accepted revision for timeliness. NIL remains explicit. Payload validation, episode deduplication and facility-to-district reconciliation belong upstream. The evaluation-only labels are outside the manifest directory. Keep them off the service host.
 - The request accepts up to 36 districts and a bounded 366-local-day window within 2016–2025. The exact 24-field order is `FEATURE_ORDER`. Lags use calendar offsets. Means and population standard deviation require all prior 7, 14 or 28 values as applicable. The recent z-score is null for zero variance. Annual sine/cosine start on January 1 and use the actual year length. Rates use cases per 100,000 and observed adjacent districts only. Positivity is null without a valid denominator. Unknowns remain null. The new district-day-v2 feature version pins the growth formula and complete-history rules. Align Express with this version before inference. The API contract version remains v1. Confirm these numerical choices before training. Change feature version if definitions change.
-- `ArtifactStore.save` is for offline trusted jobs only. Save an immutable engine/version with feature version and training manifest reference. `Registry.register_artifact` loads and checks the saved joblib model once at startup and takes a factory that returns an inference callable. Only load from trusted, access-controlled storage. Checksums cannot authenticate a malicious publisher. Rule-based engines use `Registry.register`. Inject the assembled registry into `create_app`. The registry runs Echo before Pulse and Nexus after both. Subsequent engines remain unregistered. Partial inputs require explicit opt-in. Bridge stays in Express.
+- `ArtifactStore.save` is for offline trusted jobs only. Save an immutable engine/version with feature version and training manifest reference. `Registry.register_artifact` loads and checks the saved joblib model once at startup and takes a factory that returns an inference callable. Only load from trusted, access-controlled storage. Checksums cannot authenticate a malicious publisher. Rule-based engines use `Registry.register`. Inject the assembled registry into `create_app`. The registry runs Echo, Pulse, Nexus, Horizon, PRISM and then SHIELD. Partial inputs require explicit opt-in. Bridge stays in Express.
 
 ## Pending integration
 
-Confirm final source mappings, accepted-report timestamps, authoritative adjacency, model artifacts and thresholds with the team. The adapter reads Parquet in batches and indexes selected release queues and the report ledger in memory for one run at a time. Preselect bounded source partitions for large ledgers, retaining warm-up data and revisions. The contract leaves some private details open. Confirm the health and all-unavailable response details, the optional standard evidence array for pinned commands and numeric scenario assumptions with Express before implementing Shield. Final data, trained models, full MERN smoke tests, deployment and predictive performance evaluation are outside this stage.
+Confirm final source mappings, accepted-report timestamps, authoritative adjacency, model artifacts and thresholds with the team. The adapter reads Parquet in batches and indexes selected release queues and the report ledger in memory for one run at a time. Preselect bounded source partitions for large ledgers, retaining warm-up data and revisions. The contract leaves some private details open. Verify simulation identifiers, evidence, resource labels and numeric assumptions with the running Express service before deployment. Final data, trained models, full MERN smoke tests, deployment and predictive performance evaluation are outside this stage.
