@@ -55,6 +55,7 @@ export const queries = {
   districts: z.strictObject({ ...filter, geometry: z.enum(['true', 'false']).optional() }),
   facilities: z.strictObject({ ...common, ...district, ...paged }),
   overview: z.strictObject(filter),
+  dashboard: z.strictObject({ ...pinned, district_id: key.optional(), page: paged.page }),
   'surveillance/:district_id': z.strictObject({ ...common, ...range }),
   alerts: z.strictObject({ ...filter, ...paged, ...range, level: level.optional() }),
   'reporting/:district_id': z.strictObject({ ...common, ...range }),

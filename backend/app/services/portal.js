@@ -65,9 +65,22 @@ export const header = (channel) => [
   'is_nil',
   ...Object.keys(payloads[channel].shape),
 ];
-export function template(user, channel) {
+export async function template(user, channel) {
   allowed(user, ...reporters, 'state_admin', 'district_officer');
-  if (user.role === 'laboratory_reporter') check(channel === 'lab', 403, 'Channel outside scope');
+  if (isReporter(user)) {
+    const sites = await db.facilities
+      .find({
+        district_id: { $in: user.district_ids },
+        facility_id: { $in: user.facility_ids },
+      })
+      .select('capabilities')
+      .lean();
+    check(
+      sites.some((site) => channels(user.role, site).includes(channel)),
+      403,
+      'Channel outside scope',
+    );
+  }
   return header(channel).join(',') + '\r\n';
 }
 export async function portalRead(path, run, q, user) {

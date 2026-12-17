@@ -222,6 +222,19 @@ const delivery = allocation.extend({
   in_transit: count,
 });
 const movement = change.extend({ ...district, dispatched_units: count, received_units: count });
+const surveillance = list(
+  z.object({
+    date: day,
+    reported_cases: nullable,
+    fever_cases: nullable,
+    suspected_dengue_visits: nullable.optional(),
+    dengue_admissions: nullable.optional(),
+    valid_tests: nullable.optional(),
+    positive_tests: nullable.optional(),
+    positivity: ratio,
+    reporting_completeness: ratio,
+  }),
+);
 export const responses = {
   'reports/schedules': list(
     z.object({
@@ -356,19 +369,23 @@ export const responses = {
       }),
     ),
   }),
-  'surveillance/:district_id': list(
-    z.object({
-      date: day,
-      reported_cases: nullable,
-      fever_cases: nullable,
-      suspected_dengue_visits: nullable.optional(),
-      dengue_admissions: nullable.optional(),
-      valid_tests: nullable.optional(),
-      positive_tests: nullable.optional(),
-      positivity: ratio,
-      reporting_completeness: ratio,
-    }),
-  ),
+  'surveillance/:district_id': surveillance,
+  dashboard: z.object({
+    model_statuses: statuses,
+    districts: z
+      .array(
+        z.object({
+          ...district,
+          partial: boolean,
+          surveillance,
+          reporting,
+          forecast,
+          resources,
+          risk,
+        }),
+      )
+      .max(36),
+  }),
   alerts: list(alert),
   'reporting/:district_id': reporting,
   clusters: list(cluster),

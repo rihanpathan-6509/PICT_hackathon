@@ -107,7 +107,7 @@ Source is manual, csv or ledger. Warnings can also include INCOMPLETE_FIELDS and
 
 ## CSV upload
 
-Download `GET reports/template?channel=hospital`, `?channel=resources` or `?channel=lab` with credentials. Successful downloads return text/csv attachments. The same headers are in [clinical](templates/hospital.csv), [resources](templates/resources.csv) and [diagnostic](templates/lab.csv) files.
+Download `GET reports/template?channel=hospital`, `?channel=resources` or `?channel=lab` with credentials. Reporters can download a channel only when at least one assigned facility supports it for their role. Submission also requires an eligible schedule. Successful downloads return text/csv attachments. The same headers are in [clinical](templates/hospital.csv), [resources](templates/resources.csv) and [diagnostic](templates/lab.csv) files.
 
 Use a UTF-8 comma-separated file for one channel and run. Preserve the header order. Limit the name to 128 characters with alphanumeric, underscore or hyphen stem and .csv extension. The server limits CSV text to 32,768 bytes, 50 nonblank records, a parser record limit of 4,096 characters and a 64 KiB JSON envelope. The import routes allow 30 calls per minute per IP. Send literal true or false and decimal integers. Blank required counts become null. Blank optional fields are omitted. Never include identifiable patient information.
 
@@ -182,9 +182,10 @@ Use a fresh local seed. The [Postman collection](postman/EpiWatch.postman_collec
 1. As hospital_reporter, select DEMO-F01 in DEMO-D01. Submit the hospital schedule for 18 September with fever_visits 145, suspected_dengue_visits 46, admissions 15, dengue_admissions 8, discharges 9, outpatient_visits 330, emergency_visits 22 and referrals 2.
 2. Preview and confirm the resources CSV with 90 staffed beds, 95 occupied, 12 dengue occupied, 120 stock units, 120 physical, 100 operational, 18 staff and 60 kits. Show the occupancy warning.
 3. As laboratory_reporter submit the example lab body at DEMO-L01. Check history and 30% positivity.
-4. As state_admin POST `replay/day` with `{"simulation_run_id":"run_portal","target_date":"2023-09-18","expected_state_version":1}`. Poll GET `jobs/{job_id}?simulation_run_id=run_portal` from the 202 response until partial or failed. On failure keep the previous dashboard.
+4. As state_admin read the current state_version from simulation-runs. On a fresh seed POST `replay/day` with `{"simulation_run_id":"run_portal","target_date":"2023-09-18","expected_state_version":1}`. Poll GET `jobs/{job_id}?simulation_run_id=run_portal` from the 202 response until partial or failed. On failure keep the previous dashboard. On success verify the job pin equals current_inference_run_id from simulation-runs before switching views.
 5. As district_officer, use simulation_run_id and the published inference_run_id together for GET `reporting/DEMO-D01`, `surveillance/DEMO-D01?from=2023-09-18`, `resources/DEMO-D01` and `data-quality`. Expect 3/3 receipts, 145 fever visits and 9 positives among 30 valid tests. The confirmed case count, risk and blind-spot classification remain unknown.
-6. After reviewing evidence, POST `investigation/plan` with both run IDs, district_id DEMO-D01, assigned_user_id demo_district_officer, alert_id null and notes describing the observations. This is an officer decision. No automatic outbreak alert is generated.
+6. After reviewing evidence, POST `investigation/plan` with both run IDs, district_id DEMO-D01, assigned_user_id demo_district_officer, alert_id null and notes describing the observations. This is an officer decision. No automatic outbreak alert is generated. Use reviews with decision investigate and the returned version, then reload the queue and detail to check notes and review history.
+7. Sign out. Sign in as analyst and check the partial dashboard. Submission, investigation and replay requests must return 403. Sign out again.
 
 ## Time, snapshots and outstanding dependencies
 

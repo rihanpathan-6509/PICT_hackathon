@@ -2,6 +2,8 @@
 
 Use Node 24, Git, Docker with Linux containers and Compose 2.20 or later. The default starts a single-member MongoDB replica set and Express. The optional overlays add private FastAPI and a static React build. Only loopback ports 4000 and optionally 5173 are published. This is local development infrastructure. Use a secured replica set, HTTPS and managed secrets before any shared deployment.
 
+For a fresh isolated take, including a backend-mode React build without Python, see [Recording rehearsal](REHEARSAL.md).
+
 ## Linux
 
 From the directory containing the Backend checkout named `PICT_hackathon`, run the following. If using the ZIP, substitute its extracted directory name. Run init:demo once on a fresh checkout.

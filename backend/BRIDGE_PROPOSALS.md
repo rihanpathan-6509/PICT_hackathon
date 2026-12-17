@@ -16,7 +16,7 @@ All paths below start with `/api/`. A district officer needs a matching assigned
 | POST bridge/dispatch | Admin | Send a positive integer quantity from an approved allocation. |
 | POST bridge/receive | District officer | Confirm receipt of units previously sent to the officer's district. |
 | GET bridge/progress | Admin, district officer or analyst | Read one plan and district balances in scope. |
-| GET bridge/audit | Admin, district officer or analyst | Page through target events and visible proposal versions. |
+| GET bridge/audit | Admin or district officer | Page through target events and visible proposal versions. |
 
 ## Write examples
 

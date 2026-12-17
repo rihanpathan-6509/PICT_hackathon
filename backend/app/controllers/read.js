@@ -1,8 +1,16 @@
+import {
+  dashboard,
+  surveillance,
+  reporting,
+  forecast,
+  resources,
+  risk,
+} from '../services/dashboard.js';
 import { portalRead, template } from '../services/portal.js';
 import { isReporter, interactive } from '../services/reports.js';
 import { readBridge } from '../services/workflow.js';
 import db from '../models/index.js';
-import { check, allowed, scope, iso, shift, localDay, pick } from '../core/utils.js';
+import { check, allowed, scope, iso, shift, pick } from '../core/utils.js';
 import {
   context,
   getRun,
@@ -17,8 +25,12 @@ async function overview(ctx, district_id) {
   const { filter, observed, date, snap } = ctx;
   const latest = { ...filter, district_id, date };
   const [districts, cases, alerts, echo, risks] = await Promise.all([
-    read(db.districts, { district_id }, { district_id: 1 }),
-    read(db.surveillance, { ...observed, district_id, date }),
+    db.districts.find({ district_id }, 'district_id name').sort({ district_id: 1 }).limit(1000).lean(),
+    db.surveillance
+      .find({ ...observed, district_id, date }, 'district_id reported_cases')
+      .sort({ district_id: 1 })
+      .limit(1000)
+      .lean(),
     read(db.alerts, latest),
     read(db.reporting, latest),
     read(db.risks, latest),
@@ -53,7 +65,7 @@ async function overview(ctx, district_id) {
 }
 export async function readApi(path, { user, params, query }) {
   const q = queries[path].parse(query);
-  if (path === 'reports/template') return { data: template(user, q.channel) };
+  if (path === 'reports/template') return { data: await template(user, q.channel) };
   if (path === 'simulation-runs') {
     const runs = await read(
       db.runs,
@@ -74,6 +86,8 @@ export async function readApi(path, { user, params, query }) {
     check(job, 404, 'Job not found');
     return { data: { ...job, error_summary: job.error_summary ?? null } };
   }
+  if (['investigations', 'investigations/:id', 'bridge/audit'].includes(path))
+    allowed(user, 'state_admin', 'district_officer');
   const run = await getRun(user, q.simulation_run_id);
   if (path.startsWith('reports/') || path === 'reporting/accounts')
     return portalRead(path, run, q, user);
@@ -154,59 +168,36 @@ export async function readApi(path, { user, params, query }) {
         })),
       );
     }
+    case 'dashboard':
+      return dashboard(ctx, district_id, q.page);
     case 'surveillance/:district_id':
       return send(
-        (await read(db.surveillance, { ...observed, district_id, date: period }, { date: 1 })).map(
-          (r) => ({
-            ...r,
-            positivity:
-              r.valid_tests && r.positive_tests != null ? r.positive_tests / r.valid_tests : null,
-            reporting_completeness: r.completeness,
-          }),
+        surveillance(
+          await db.surveillance
+            .find({ ...observed, district_id, date: period }, { features: 0 })
+            .sort({ date: 1 })
+            .limit(366)
+            .lean(),
         ),
       );
-    case 'reporting/:district_id': {
-      const history = await read(db.reporting, { ...scoped, date: period }, { date: 1 });
-      const last = history.find((r) => r.date === to);
-      return send({
-        ...(last ?? {
-          expected_reports: null,
-          received_reports: null,
-          completeness: null,
-          timeliness: null,
-          blind_spot: null,
-          affected_facility_ids: [],
-        }),
-        history,
-      });
-    }
-    case 'forecast/:district_id': {
-      const points = await read(db.cases, { ...scoped, target_date }, { target_date: 1 });
-      return send({ district_id, ...pick(points[0] || {}, 'target_definition model_version'), points });
-    }
+    case 'reporting/:district_id':
+      return send(reporting(await read(db.reporting, { ...scoped, date: period }, { date: 1 }), to));
+    case 'forecast/:district_id':
+      return send(
+        forecast(district_id, await read(db.cases, { ...scoped, target_date }, { target_date: 1 })),
+      );
     case 'resources/:district_id': {
       const [totals] = await districtResources({ ...observed, district_id, date });
-      return send({
-        district_id,
-        observed: pick(totals ?? {}, 'staffed_beds occupied_beds'),
-        forecasts: await read(
-          db.demands,
-          { ...scoped, target_date },
-          { target_date: 1, resource_type: 1 },
+      return send(
+        resources(
+          district_id,
+          totals,
+          await read(db.demands, { ...scoped, target_date }, { target_date: 1, resource_type: 1 }),
         ),
-      });
+      );
     }
     case 'risk/:district_id':
-      return send(
-        (await db.risks.findOne({ ...scoped, date }).lean()) ?? {
-          district_id,
-          risk_index: null,
-          reliability: null,
-          investigation_priority: null,
-          model_version: null,
-          evidence: [],
-        },
-      );
+      return send(risk(district_id, await db.risks.findOne({ ...scoped, date }).lean()));
     case 'data-quality':
       return send({
         sources: await read(db.manifests, {

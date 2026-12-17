@@ -6,7 +6,7 @@ The included data is fictional. The scores are illustrative and have no clinical
 
 [Frontend integration and examples](INTEGRATION.md) · [Postman collection](postman/EpiWatch.postman_collection.json) · [Bridge workflow contract](BRIDGE_PROPOSALS.md)
 
-[Windows and Linux setup](DEPLOYMENT.md) · [Dataset mappings](DATASETS.md) · [Python compatibility](ML_COMPATIBILITY.md) · [Test results](VERIFICATION.md)
+[Recording rehearsal](REHEARSAL.md) · [Windows and Linux setup](DEPLOYMENT.md) · [Dataset mappings](DATASETS.md) · [Python compatibility](ML_COMPATIBILITY.md) · [Test results](VERIFICATION.md)
 
 ## Hospital and lab portals
 
@@ -103,7 +103,7 @@ app/services/imports.js accepts a trusted local CSV, Parquet or GeoJSON partitio
 
 ## Integration status
 
-The API has 41 operations including seven reporting additions and the six [Bridge extensions](BRIDGE_PROPOSALS.md). Run the migration before accepting writes on an existing replica set. Express also creates indexes on startup. Finish old queued jobs before upgrading because Stage 3 expects pinned configuration and graph versions.
+The API has 42 operations including the optional pinned dashboard, seven reporting additions and the six [Bridge extensions](BRIDGE_PROPOSALS.md). Run the migration before accepting writes on an existing replica set. Express also creates indexes on startup. Finish old queued jobs before upgrading because Stage 3 expects pinned configuration and graph versions.
 
 - Final source mappings, event deduplication across partitions, cutoff promotion and model artifact approval remain pending. The reporting demo publishes as-of aggregates. Operational promotion needs owner-approved schedules, episode linkage and feature snapshots.
 - The live Python fixture covered Pulse, Echo and Nexus. Horizon, Prism and Shield still require owner-provided implementations and integration tests. The current allocation demo uses the earliest known staff gap for each district.

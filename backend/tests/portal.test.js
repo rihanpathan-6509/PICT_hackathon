@@ -162,6 +162,53 @@ it('exposes downloadable templates and distinguishes due, upcoming and overdue s
   });
   expect(body.meta.total).toBe(5);
 });
+it('checks assigned capabilities even for direct CSV template links', async () => {
+  const site = { facility_id: 'DEMO-F01' };
+  const { capabilities } = await db.facilities.findOne(site).lean();
+  try {
+    await db.facilities.updateOne(site, { $set: { capabilities: ['hospital'] } });
+    await hospital.get('reports/template', { channel: 'hospital' }).expect(200);
+    for (const channel of ['resources', 'lab'])
+      await hospital.get('reports/template', { channel }).expect(403);
+    await analyst.get('reports/template', { channel: 'hospital' }).expect(403);
+  } finally {
+    await db.facilities.updateOne(site, { $set: { capabilities } });
+  }
+});
+it('validates clinical and bed hierarchies before writing and identifies each field', async () => {
+  for (const [channel, field, value] of [
+    ['hospital', 'admissions', -1],
+    ['hospital', 'dengue_admissions', 16],
+    ['resources', 'staffed_beds', 101],
+    ['resources', 'operational_beds', 121],
+    ['resources', 'stock_units', -1],
+  ]) {
+    const rejected = await hospital
+      .post('reports/' + channel, report(channel, today, 1, { [field]: value }))
+      .expect(422);
+    expect(rejected.body.error.details.map((d) => d.field)).toContain('payload.' + field);
+    expect(rejected.body.meta.request_id).toBeTruthy();
+  }
+  expect(await db.events.countDocuments(run)).toBe(0);
+});
+it('bounds UTF-8 bytes and nonblank CSV rows and rejects broken quoting', async () => {
+  const entry = report('hospital');
+  const data = csv('hospital', entry);
+  for (const value of [data.csv + '\n"unfinished', 'é'.repeat(16385)]) {
+    await preview(hospital, { ...data, csv: value }).expect(422);
+  }
+  const payload = csv('hospital', ...Array(50).fill(entry));
+  const response = await preview(hospital, {
+    ...payload,
+    csv: ('\uFEFF' + payload.csv).padEnd(32766, '\n'),
+  }).expect(200);
+  expect(response.body.data).toMatchObject({
+    total_rows: 50,
+    status: 'rejected',
+    accepted_rows: 0,
+    duplicate_rows: 49,
+  });
+});
 it('rejects inconsistent test counts and missing references without creating events', async () => {
   for (const bad of [
     { tests_completed: 31 },
@@ -297,9 +344,15 @@ it('flags real capacity pressure and rejects impossible subsets', async () => {
 });
 let firstPin;
 const advance = async (target_date, expected_state_version) => {
-  const queued = await admin
-    .post('replay/day', { ...run, target_date, expected_state_version })
-    .expect(202);
+  const body = { ...run, target_date, expected_state_version };
+  const retryKey = randomUUID();
+  const queued = await admin.post('replay/day', body, retryKey).expect(202);
+  const retry = await admin.post('replay/day', body, retryKey).expect(202);
+  expect(retry.body.data).toEqual(queued.body.data);
+  await officer.get('jobs/' + queued.body.data.job_id, run).expect(403);
+  await admin.get('jobs/' + queued.body.data.job_id, { simulation_run_id: 'run_demo' }).expect(404);
+  const pending = await hospital.get('reports/schedules').expect(200);
+  expect(pending.body.data.every((row) => !row.can_submit)).toBe(true);
   await workOnce({
     invoke() {
       throw Error('Unexpected model call');
@@ -335,6 +388,27 @@ it('publishes only observed counts and reporting coverage then opens a human inv
     data: [],
   });
   expect((await officer.get('risk/' + district_id, firstPin)).body.data.risk_index).toBeNull();
+  const bulk = (await officer.get('dashboard', firstPin).expect(200)).body;
+  expect(bulk.meta).toMatchObject({ ...firstPin, status: 'partial' });
+  expect(bulk.data.districts[0]).toMatchObject({
+    partial: true,
+    reporting: { received_reports: 3, blind_spot: null },
+    risk: { risk_index: null },
+    resources: { observed: { staffed_beds: 90, occupied_beds: 95 }, forecasts: [] },
+    forecast: { points: [] },
+  });
+  expect(bulk.data.districts[0].surveillance.at(-1)).toMatchObject({
+    reported_cases: null,
+    positive_tests: 9,
+    valid_tests: 30,
+  });
+  const quality = await officer.get('data-quality', firstPin).expect(200);
+  expect(quality.body.data.quality_flags).toEqual(
+    expect.arrayContaining(['INFERENCE_PENDING', 'INCOMPLETE_REPORTING']),
+  );
+  for (const path of ['clusters', 'forecast/' + district_id, 'risk/' + district_id]) {
+    expect((await officer.get(path, firstPin).expect(200)).body.meta.status).toBe('unavailable');
+  }
   const input = await buildRequest(
     await db.runs.findOne(run).lean(),
     await db.inferences.findOne(firstPin).lean(),
@@ -357,6 +431,30 @@ it('publishes only observed counts and reporting coverage then opens a human inv
     })
     .expect(200);
 });
+it('leaves reporting usable when planning engines are unavailable', async () => {
+  const scenario = {
+    ...firstPin,
+    district_id,
+    horizon_days: 7,
+    assumptions: { additional_staff: 2 },
+  };
+  const allocation = {
+    ...firstPin,
+    resource_type: 'staff',
+    available_units: 5,
+    minimum_reserve: 1,
+  };
+  await officer.post('simulate', scenario).expect(503);
+  await admin.post('allocate', allocation).expect(503);
+  await analyst.post('simulate', scenario).expect(403);
+  expect(await db.plans.countDocuments(run)).toBe(0);
+  const schedule = await hospital
+    .get('reports/schedules', { ...run, channel: 'hospital', from: today, to: today })
+    .expect(200);
+  expect(schedule.body.data).toMatchObject([
+    { status: 'completed', can_submit: true, next_revision: 2 },
+  ]);
+});
 it('serializes competing late revisions and preserves the prior published snapshot', async () => {
   const correction = report('hospital', today, 2, { fever_visits: 155 });
   const results = await Promise.all([1, 2].map(() => hospital.post('reports/hospital', correction)));
@@ -372,6 +470,10 @@ it('serializes competing late revisions and preserves the prior published snapsh
     ).body.data;
     expect(rows[0].fever_cases).toBe(expected);
   }
+  const late = await officer
+    .get('reporting/' + district_id, { ...pin, from: today, to: today })
+    .expect(200);
+  expect(late.body.data).toMatchObject({ completeness: 1, timeliness: 2 / 3 });
   const baseline = (
     await officer.get('reporting/' + district_id, { ...run, inference_run_id: 'inf_portal_initial' })
   ).body.data;
@@ -387,6 +489,17 @@ it('creates scoped reporting accounts, rejects escalation and revokes reassigned
   const saved = (await admin.post('reporting/accounts/save', body).expect(200)).body.data;
   expect(saved).not.toHaveProperty('password_hash');
   const member = await login(body.role, email);
+  const proposal = await preview(
+    member,
+    csv(
+      'lab',
+      report('lab', tomorrow, 1, {
+        test_order_id: 'NEW-ORDER',
+        confirmation_event_id: 'NEW-EVENT',
+      }),
+    ),
+  ).expect(200);
+  expect(proposal.body.data.status).toBe('ready');
   const update = {
     ...run,
     user_id: saved.user_id,
@@ -398,17 +511,33 @@ it('creates scoped reporting accounts, rejects escalation and revokes reassigned
   await admin.post('reporting/accounts/save', update).expect(409);
   await member.get('reports/history').expect(401);
   const reassigned = await login(body.role, email);
+  await confirm(reassigned, proposal.body.data.batch_id).expect(403);
   await reassigned.get('reports/history', { ...run, facility_id: 'DEMO-L01' }).expect(403);
   await admin
     .post('reporting/accounts/save', { ...update, active: false, expected_version: 2 })
     .expect(200);
   await reassigned.get('reports/schedules').expect(401);
+  await request(app).post('/api/auth/login').send({ email, password }).expect(401);
+  const accounts = await admin.get('reporting/accounts').expect(200);
+  expect(accounts.body.data.find((a) => a.user_id === saved.user_id)).toMatchObject({
+    facility_ids: ['DEMO-F01'],
+    active: false,
+    version: 3,
+  });
+  const audit = await db.audit.find({ action: 'reporting/accounts/save' }).lean();
+  expect(audit.length).toBeGreaterThanOrEqual(3);
+  const publicData = JSON.stringify([accounts.body, audit]);
+  expect(publicData).not.toContain(password);
+  expect(publicData).not.toMatch(/password|\$2[aby]\$/i);
 }, 15000);
 
 it('prevents stale or expired CSV confirmation from changing the ledger', async () => {
   const proposal = report('hospital', tomorrow);
   const body = csv('hospital', proposal);
+  const started = Date.now();
   const ready = (await preview(hospital, body).expect(200)).body.data;
+  expect(Date.parse(ready.expires_at)).toBeGreaterThanOrEqual(started + 899000);
+  expect(Date.parse(ready.expires_at)).toBeLessThanOrEqual(Date.now() + 900000);
   const query = { batch_id: ready.batch_id };
   await db.imports.updateOne(query, { $set: { expires_at: new Date(0) } });
   const result = await confirm(hospital, ready.batch_id);
@@ -434,6 +563,15 @@ it('preserves an accepted NIL through a blank CSV correction without converting 
   ).body.data;
   expect(rows[0]).toMatchObject({ partial: true, is_nil: false, payload: { occupied_beds: null } });
   expect(rows[1]).toMatchObject({ partial: false, is_nil: true, payload: { occupied_beds: 0 } });
+});
+it('preserves submissions, account credentials and published state on ordinary reseed', async () => {
+  const before = await db.events.countDocuments(run);
+  const pointer = await db.runs.findOne(run).lean();
+  await seed(randomUUID());
+  expect(before).toBeGreaterThan(0);
+  expect(await db.events.countDocuments(run)).toBe(before);
+  expect((await db.runs.findOne(run)).current_inference_run_id).toBe(pointer.current_inference_run_id);
+  await login('hospital_reporter');
 });
 it('quotes and neutralizes exported validation cells and omits payloads', () => {
   const exported = validationCsv({

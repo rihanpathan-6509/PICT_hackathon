@@ -117,7 +117,7 @@ const db = {
       capabilities: ids,
     },
     ['facility_id'],
-    ['district_id', [{ location: '2dsphere' }]],
+    ['district_id facility_id', [{ location: '2dsphere' }]],
   ),
   adjacency: collection(
     'district_adjacency',

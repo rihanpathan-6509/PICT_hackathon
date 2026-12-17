@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import jwt from 'jsonwebtoken';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import pino from 'pino';
@@ -65,10 +66,126 @@ describe('EpiWatch', () => {
     await request(app).get('/health').expect(200);
     await request(app).get('/api/overview').expect(401);
     const spec = (await state.agent.get('/api/openapi.json').expect(200)).body;
-    expect(Object.keys(spec.paths)).toHaveLength(41);
+    expect(Object.keys(spec.paths)).toHaveLength(42);
     await Parser.validate(spec);
     await state.agent.get('/api/auth/me').expect(200);
     await state.post('auth/register', { role: admin }).expect(404);
+  });
+  it('rejects expired access, refreshes with a live session and denies expired sessions', async () => {
+    const { response, post, agent } = await login();
+    const access = response.headers['set-cookie']
+      .find((c) => c.startsWith('access='))
+      .split(';')[0]
+      .slice(7);
+    const { sid, sub, iss, aud } = jwt.verify(access, config.secret);
+    const expired = jwt.sign({ sid, sub, iss, aud }, config.secret, { expiresIn: -1 });
+    const denied = await request(app)
+      .get('/api/auth/me')
+      .set('Cookie', 'access=' + expired)
+      .expect(401);
+    expect(denied.body).toMatchObject({
+      error: { code: 'UNAUTHENTICATED' },
+      meta: { request_id: expect.any(String) },
+    });
+    const fresh = await post('auth/refresh', {}).expect(200);
+    await agent.get('/api/auth/me').expect(200);
+    const current = jwt.verify(
+      fresh.headers['set-cookie']
+        .find((c) => c.startsWith('access='))
+        .split(';')[0]
+        .slice(7),
+      config.secret,
+    );
+    await db.sessions.updateOne({ session_id: current.sid }, { $set: { expires_at: new Date(0) } });
+    await agent.get('/api/auth/me').expect(401);
+    await agent
+      .post('/api/auth/refresh')
+      .set({ Origin: config.origin, 'X-CSRF-Token': fresh.body.data.csrf_token })
+      .expect(401);
+  });
+  it('keeps login and import limits and returns safe errors with request IDs', async () => {
+    const isolated = createApp(config, client, pino({ level: 'silent' }));
+    for (const [path, limit, denied] of [
+      ['auth/login', 15, 403],
+      ['reports/import/preview', 30, 401],
+    ]) {
+      const post = () =>
+        request(isolated)
+          .post('/api/' + path)
+          .set('Origin', 'https://invalid.example')
+          .send({});
+      for (let i = 0; i < limit; i++) await post().expect(denied);
+      const blocked = await post().expect(429);
+      expect(blocked.body).toMatchObject({
+        error: { code: 'RATE_LIMITED', details: [] },
+        meta: { request_id: expect.any(String) },
+      });
+      expect(blocked.headers['retry-after']).toBeDefined();
+    }
+  });
+  it('fails readiness when database ping fails and reports missing ML separately', async () => {
+    expect((await request(app).get('/health').expect(200)).body.data).toEqual({
+      db: 'ok',
+      ml_service: 'unavailable',
+      status: 'partial',
+    });
+    const admin = vi.spyOn(db.runs.db.db, 'admin').mockReturnValueOnce({
+      ping: async () => {
+        throw Error('private endpoint');
+      },
+    });
+    try {
+      const failed = await request(app).get('/health').expect(503);
+      expect(failed.body).toMatchObject({
+        data: { db: 'unavailable', status: 'unavailable' },
+        meta: { request_id: expect.any(String) },
+      });
+      expect(failed.text).not.toContain('private endpoint');
+    } finally {
+      admin.mockRestore();
+    }
+  });
+  it('restricts case deep links, audit records, jobs and decisions independently of menus', async () => {
+    const target = { target_type: 'investigation', target_id: 'inv_demo' };
+    for (const user of [analyst, reporter]) {
+      await user.get('investigations').expect(403);
+      await user.get('investigations/inv_demo').expect(403);
+      await user.get('bridge/audit', { ...pin, ...target }).expect(403);
+      await user.get('bridge/audit', { ...pin, ...target, target_type: 'allocation_plan' }).expect(403);
+      await user.get('jobs/job_demo', run).expect(403);
+      await user
+        .post('reviews', {
+          ...pin,
+          ...target,
+          reason: 'Review',
+          decision: 'note',
+          expected_version: 1,
+        })
+        .expect(403);
+      await user
+        .post('replay/day', { ...run, target_date: '2023-09-18', expected_state_version: 1 })
+        .expect(403);
+    }
+    await state.get('jobs/job_demo', { simulation_run_id: 'run_portal' }).expect(404);
+    await officer.get('investigations/inv_demo').expect(200);
+    await state.get('investigations/inv_demo').expect(200);
+  });
+  it('batches only pinned in-scope analytics and matches all five individual views', async () => {
+    await state.get('dashboard', run).expect(422);
+    await state.get('dashboard', { ...pin, inference_run_id: 'inf_portal_initial' }).expect(404);
+    await officer.get('dashboard', { ...pin, district_id: 'DEMO-D02' }).expect(403);
+    await reporter.get('dashboard').expect(403);
+    const result = (await analyst.get('dashboard').expect(200)).body;
+    expect(result.meta).toMatchObject({ ...pin, total: 2, limit: 36, page: 1 });
+    expect(result.data.districts.map((r) => r.district_id)).toEqual([district_id, 'DEMO-D02']);
+    const scoped = await officer.get('dashboard').expect(200);
+    expect(scoped.body.data.districts).toEqual(result.data.districts.slice(0, 1));
+    expect((await state.get('dashboard', { ...pin, page: 2 })).body.data.districts).toEqual([]);
+    for (const route of ['surveillance', 'reporting', 'forecast', 'resources', 'risk']) {
+      const query = ['forecast', 'resources'].includes(route) ? { ...pin, horizon_days: 14 } : pin;
+      const { body } = await officer.get(route + '/' + district_id, query).expect(200);
+      expect(scoped.body.data.districts[0][route]).toEqual(body.data);
+    }
   });
   it('rotates cookies and rejects reuse, CSRF and logout replay', async () => {
     const { agent, csrf, response, post } = await login();
@@ -598,5 +715,56 @@ describe('Confirmed Bridge contract', () => {
     await workOnce(client);
     expect((await db.inferences.findOne({ job_id })).status).toBe('failed');
     expect((await db.runs.findOne(run)).current_inference_run_id).toBe(before.current_inference_run_id);
+  });
+});
+
+describe('Dashboard and facility pagination', () => {
+  it('preserves the last sites beyond 200 and never expands reporter scope', async () => {
+    const site = {
+      source_ref: 'test',
+      source_version: 'test',
+      district_id,
+      facility_type: 'hospital',
+      location: null,
+      operational_from: '2023-09-17',
+      capabilities: ['hospital'],
+      synthetic: true,
+    };
+    await db.facilities.insertMany(
+      Array.from({ length: 201 }, (_, n) => ({
+        ...site,
+        facility_id: 'TEST-' + (100 + n),
+        name: 'Test ' + n,
+      })),
+    );
+    const q = { ...pin, district_id, limit: 200 };
+    const first = await state.get('facilities', q).expect(200);
+    const last = await state.get('facilities', { ...q, page: 2 }).expect(200);
+    expect(first.body.meta.total).toBe(203);
+    const ids = [...first.body.data, ...last.body.data].map((f) => f.facility_id);
+    expect(ids).toEqual([...new Set(ids)].sort());
+    expect(last.body.data).toHaveLength(3);
+    expect((await reporter.get('facilities', q)).body.meta.total).toBe(1);
+  });
+  it('pages in scope and preserves unknowns for districts with no evidence', async () => {
+    const ids = Array.from({ length: 35 }, (_, n) => 'TEST-D' + (100 + n));
+    await db.runs.updateOne(run, { $push: { district_ids: { $each: ids } } });
+    const first = await state.get('dashboard').expect(200);
+    const second = await state.get('dashboard', { ...pin, page: 2 }).expect(200);
+    expect(first.body.meta).toMatchObject({ status: 'partial', total: 37, page: 1, limit: 36 });
+    expect(first.body.data.districts).toHaveLength(36);
+    expect(second.body.data.districts).toMatchObject([
+      {
+        district_id: ids.at(-1),
+        partial: true,
+        surveillance: [],
+        reporting: { received_reports: null },
+        forecast: { points: [] },
+        risk: { risk_index: null },
+        resources: { observed: { staffed_beds: null, occupied_beds: null } },
+      },
+    ]);
+    expect((await analyst.get('dashboard')).body.meta.total).toBe(2);
+    await analyst.get('dashboard', { ...pin, district_id: ids[0] }).expect(403);
   });
 });

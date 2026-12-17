@@ -5,13 +5,13 @@ Start the local demo and seed the database with the [Linux or Windows setup guid
 ## Run the Postman collection
 
 1. Import [EpiWatch.postman_collection.json](postman/EpiWatch.postman_collection.json) into Postman desktop. Use a disposable demo database. The collection submits reports, creates and reviews a case and allocation, and changes the current replay date.
-2. Set `demo_password` locally to the value of DEMO_PASSWORD in backend/.env. Keep the password out of shared variables, exports and version control. Leave the cookie jar enabled.
+2. Set `demo_password` locally to the value of DEMO_PASSWORD in the private .env or [rehearsal file](REHEARSAL.md). Keep the password out of shared variables, exports and version control. Leave the cookie jar enabled.
 3. Check `base_url` (default http://127.0.0.1:4000) and `origin` (default http://localhost:5173). Use the server's APP_ORIGIN value for Origin. The collection allows loopback HTTP destinations only.
-4. Run the **entire collection in order**, one iteration, with the Collection Runner. Run-local variables carry CSRF tokens, job IDs and versions across folders. The replay check polls at most 30 times. The final request signs the district officer out.
+4. Run the **entire collection in order**, one iteration, with the Collection Runner. Run-local variables carry CSRF tokens, job IDs and versions across folders. The replay check polls at most 30 times. The final request signs the analyst out.
 
-The 78 collection items cover all 41 v1 operations. A run makes additional calls while polling. Five deliberate errors check an unsupported horizon (422), reuse of a command key with different stock (409), access after logout (401), access outside a reporter's district (403) and an unknown assignment (422). These should pass their assertions.
+The 96 collection items cover all 42 v1 operations. A run makes additional calls while polling. Deliberate errors check an unsupported horizon (422), reuse of a command key with different stock (409), access after logout (401), access outside a reporter's district (403) an unknown assignment (422) and three analyst writes (403). These should pass their assertions.
 
-The demo pins the original snapshot for stable reads. It reuses the same keys for fixture writes, so rerunning with the same seed replays those responses. Replay for run_demo uses the latest state version and alternates between September 18 and 19. If another user already edited those report revisions, use a fresh demo database. Keep real and shared databases separate from this test.
+Start each collection run or standalone folder 6 run on a fresh seed. The recording checks depend on an empty resource history, the original portal pointer and a single-day advance. A transport retry reuses the original key and unchanged payload. A new recording gets a new database. The recording folder reads the version before replay and verifies the published pointer before using it.
 
 ## Browser session
 
@@ -68,6 +68,24 @@ Use the same pin for every panel. A replay may publish a new snapshot while the 
 - Dates use Maharashtra local time. UTC timestamps include the Z suffix. The last day of a query cannot exceed the selected cutoff. The default window spans 30 days, including both endpoints.
 - List queries use page and limit, starting at page 1 with at most 200 items. Facilities require district_id. Reporters can only see their assigned facilities.
 - See [the exact initial overview](tests/mock_overview.json). Request IDs vary by call. The mock overview includes one blind spot and a missing risk index.
+
+## Optional dashboard read
+
+State admins, district officers and analysts can use GET `/api/dashboard`. Both run IDs are required. The optional `district_id` narrows the user's scope. Pages start at 1 and contain at most 36 districts sorted by ID. Use `meta.total`, `meta.limit` and `meta.page` to retrieve the rest.
+
+```js
+const result = await api('dashboard?' + new URLSearchParams({ ...pin, page: '1' }));
+if (result.meta.simulation_run_id !== pin.simulation_run_id ||
+    result.meta.inference_run_id !== pin.inference_run_id) throw Error('Snapshot changed');
+const { districts, model_statuses } = result.data;
+const { partial, surveillance, reporting, resources, risk } = districts[0];
+```
+
+Each district has `district_id`, `partial` and the five existing response bodies under `surveillance`, `reporting`, `forecast`, `resources` and `risk`. The history window is 30 days through the cutoff. Forecasts cover up to 14 days after it. Model statuses follow data-quality. A partial publication, incomplete reporting, missing current observation, missing bed counts, missing projections or unknown risk marks the district partial. Any partial row sets the page status to partial. Preserve nulls and empty series. Observed capacity can remain available when forecasts are unavailable.
+
+After selecting a run, fetch overview once. Reuse its pin for dashboard, alerts, clusters and data-quality. Only admins and district officers should request investigations, investigation detail or Bridge audit. Load facilities on district selection and continue past the first 200 until meta.total is reached. Existing per-district routes still work. Keep the previous complete view on a failed refresh. Scope in-memory caches to the signed-in identity, permissions, both run IDs and query parameters. Clear them on logout or reassignment. Refresh mutable reviews, facilities and live reporting separately after writes. Avoid concurrent refresh storms and respect Retry-After on HTTP 429.
+
+Reporters should go directly from identity and run selection to assigned facilities, schedules and history. They cannot open the analytical dashboard.
 
 ## Submit commands safely
 
@@ -143,7 +161,7 @@ Prefix paths with `/api/` except for `/health`. After login, `/api/docs/` and `/
 | --- | --- | --- |
 | Readiness and identity | /health, auth/me | auth/login, auth/refresh, auth/logout |
 | Replay | simulation-runs, jobs/{job_id} | replay/day |
-| Geography and summary | districts, facilities, overview | |
+| Geography and summary | districts, facilities, overview, dashboard | |
 | Observations | surveillance/{district_id}, alerts, reporting/{district_id}, clusters | |
 | Planning evidence | forecast/{district_id}, resources/{district_id}, risk/{district_id}, data-quality | simulate, allocate |
 | Investigations | investigations, investigations/{id} | investigation/plan, reviews |
