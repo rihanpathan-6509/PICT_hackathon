@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
 import { useSpace, useView } from "@/store/view";
 import { Panel, Metric, Table, Empty, Badge, cell } from "@/components/Common";
 import { Trend } from "@/components/Trend";
@@ -477,11 +476,10 @@ function Horizon() {
       </Panel>
       <Panel title="Resource requirements">
         {!!shortages.length && (
-          <div className="warning actions">
-            <AlertTriangle size={16} />
+          <p>
             First projected gap · {shortages[0].target_date} ·{" "}
             {shortages[0].resource_type}
-          </div>
+          </p>
         )}
         <Table
           label="Horizon"

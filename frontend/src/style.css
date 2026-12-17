@@ -314,6 +314,10 @@ option {
   background: var(--accent);
   white-space: nowrap;
 }
+.badge {
+  background: var(--alert-tint, var(--accent));
+  color: var(--alert-ink, var(--foreground));
+}
 .mode {
   background: #e1f2ec;
   color: #146753;
@@ -618,8 +622,6 @@ progress::-webkit-progress-value {
   color: var(--alert-ink);
 }
 .alerts .badge {
-  background: var(--alert-tint);
-  color: var(--alert-ink);
   border-radius: 4px;
   padding: 2px 6px;
   font-size: 10px;
@@ -629,67 +631,84 @@ progress::-webkit-progress-value {
   color: var(--sub);
   flex-shrink: 0;
 }
+/* Shared muted palette for severity and status badges across all pages. */
+.badge.critical,
+.badge.urgent,
+.badge.rejected,
 .alerts .alert-row.critical {
   --alert-ink: #8d4446;
   --alert-tint: #f3e7e7;
 }
-.alerts .alert-row.high {
+.badge.high,
+.badge.open,
+.badge.proposed,
+.alerts .alert-row.high,
+.warning {
   --alert-ink: #815d32;
   --alert-tint: #f2ebe1;
 }
+.badge.blind-spot,
 .alerts .alert-row.blind-spot {
   --alert-ink: #536775;
   --alert-tint: #e8edf0;
 }
+.badge.watch,
 .alerts .alert-row.watch {
   --alert-ink: #6a6352;
   --alert-tint: #eeece6;
+}
+.badge.low,
+.badge.ok,
+.badge.approved,
+.badge.confirmed {
+  --alert-ink: #356754;
+  --alert-tint: #e5eee9;
+}
+.badge.investigating,
+.badge.illustrative {
+  --alert-ink: #50667d;
+  --alert-tint: #e7ecf1;
 }
 .dark .alerts .alert-row {
   --alert-ink: #bbc5cb;
   --alert-tint: #30383c;
 }
+.dark .badge.critical,
+.dark .badge.urgent,
+.dark .badge.rejected,
 .dark .alerts .alert-row.critical {
   --alert-ink: #e2aaa9;
   --alert-tint: #433233;
 }
-.dark .alerts .alert-row.high {
+.dark .badge.high,
+.dark .badge.open,
+.dark .badge.proposed,
+.dark .alerts .alert-row.high,
+.dark .warning {
   --alert-ink: #d9bb91;
   --alert-tint: #3e362c;
 }
+.dark .badge.blind-spot,
 .dark .alerts .alert-row.blind-spot {
   --alert-ink: #adc1cd;
   --alert-tint: #303d45;
 }
+.dark .badge.watch,
 .dark .alerts .alert-row.watch {
   --alert-ink: #c9c1a8;
   --alert-tint: #38382f;
 }
-.critical,
-.urgent,
-.rejected {
-  background: #fde5e4;
-  color: #b33132;
+.dark .badge.low,
+.dark .badge.ok,
+.dark .badge.approved,
+.dark .badge.confirmed {
+  --alert-ink: #a9cdbb;
+  --alert-tint: #303e37;
 }
-.high,
-.watch,
-.blind-spot,
-.open,
-.proposed {
-  background: #fff0d8;
-  color: #99520b;
-}
-.low,
-.ok,
-.approved,
-.confirmed {
-  background: #dbf3e8;
-  color: #156449;
-}
-.investigating,
-.illustrative {
-  background: #e1ecff;
-  color: #315999;
+.dark .badge.investigating,
+.dark .badge.illustrative {
+  --alert-ink: #b4c6dc;
+  --alert-tint: #303b47;
 }
 .chart {
   height: 235px;
@@ -721,8 +740,8 @@ progress::-webkit-progress-value {
   color: var(--sub);
 }
 .warning {
-  background: #fff2da;
-  color: #844e13;
+  background: var(--alert-tint);
+  color: var(--alert-ink);
 }
 .warning a {
   text-decoration: underline;
