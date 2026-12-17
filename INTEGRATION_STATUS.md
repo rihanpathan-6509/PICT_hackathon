@@ -29,6 +29,22 @@ The browser acceptance script ran the following checks against fresh rehearsal d
 
 The backend tests additionally cover authorization and session revocation, investigation reassignment, concurrent writes, allocation edits and delivery, replay publication, idempotency, and contract/schema checks. The browser suite is a workflow smoke test, not an exhaustive test of every API operation or every possible browser interaction.
 
+## Windows rehearsal results — 17 December 2026
+
+The Windows run used Node.js 24.18.0, local MongoDB 7.0.40, Express on port 4001 and Vite on port 5173. The browser script passed all eight checks with a fresh rehearsal database. The State Admin dashboard showed the following values for `run_portal` on 18 September 2023.
+
+| Published metric | Observed |
+|---|---|
+| Accepted reports | 3/3 (hospital, resources, laboratory) |
+| Reporting completeness | 100% |
+| Fever visits | 145 |
+| Suspected dengue visits | 46 |
+| Positive / valid tests | 9/30 (30%) |
+| Occupied / staffed beds | 95/90 (105.6%), intentional overcapacity warning test |
+| Confirmed cases and risk | Unknown, inference pending |
+
+The script publishes 18 September automatically. Select `run_portal` and **leave replay paused** to inspect these values. Play or Next day advances the snapshot. This interactive run only advances one day at a time and cannot rewind. Use Reporting Monitor with both date filters set to 18 September to inspect older receipts. If the reporting window has closed, use a new rehearsal label for another full test. Reusing a label resumes the existing data.
+
 ## Integration fixes
 
 - Preserve the selected authorized backend simulation run during a reload within the signed-in browser session.
@@ -40,17 +56,48 @@ The backend tests additionally cover authorization and session revocation, inves
 
 ## Run on Windows / PowerShell
 
-Install Node.js 22.14+ and Docker Desktop. The repository's deployment target is MongoDB 8.0. Use a **dedicated local demo database** and keep it separate from operational data. Run these from a terminal:
+Install Node.js 22.14+ and choose one MongoDB option below. The deployment target is MongoDB 8.0. Use a dedicated local demo database. Skip the clone step if you already have this branch.
 
 ```powershell
 git clone -b integration/frontend-backend --single-branch https://github.com/rihanpathan-6509/PICT_hackathon.git
-cd PICT_hackathon
+Set-Location PICT_hackathon
+```
+
+### Option A — local MongoDB without Docker
+
+In a separate PowerShell terminal, start the dedicated replica set. Adjust the executable path to your installed server version. Keep this terminal running.
+
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\epiwatch-db"
+& "C:\Program Files\MongoDB\Server\7.0\bin\mongod.exe" --dbpath "$env:USERPROFILE\epiwatch-db" --port 27027 --replSet rs0 --bind_ip 127.0.0.1
+```
+
+Only for a new database directory, run `mongosh --port 27027` in another terminal and enter these commands inside the MongoDB shell.
+
+```javascript
+rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27027"}]})
+exit
+```
+
+Check readiness from PowerShell on every startup. Wait for `true`, then skip to the backend section.
+
+```powershell
+mongosh --port 27027 --quiet --eval "db.hello().isWritablePrimary"
+```
+
+### Option B — Docker Desktop
+
+```powershell
 docker run --name epiwatch-test-mongo --rm -d -p 127.0.0.1:27027:27017 mongo:8.0 --replSet rs0 --bind_ip_all
 docker exec epiwatch-test-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
 docker exec epiwatch-test-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary'
 ```
 
-Wait for the last command to return `true` (repeat it if needed). Then start the backend using the repository's private rehearsal script:
+Wait for the last command to return `true` (repeat it if needed).
+
+### Backend and frontend
+
+Start the backend from the repository root. If port 4000 is busy, use `npm run rehearsal -- take2 4001` instead. In the steps below, replace port 4000 with 4001 for both the health check and API_ORIGIN, and use `.env.rehearsal-take2` wherever the password file is read. Restart Vite after changing API_ORIGIN.
 
 ```powershell
 cd backend
@@ -60,7 +107,7 @@ npm run rehearsal -- take1
 
 The script creates a random isolated database and generates the demo password and JWT secret in `backend/.env.rehearsal-take1`. Keep this file private. Reuse the same label to resume; use a new lowercase label such as `take2` to obtain fresh data. Check `http://127.0.0.1:4000/health`; `partial` is expected when the ML service is not connected.
 
-Open a second terminal in the repo root:
+Open another terminal in the repo root.
 
 ```powershell
 cd frontend
@@ -79,7 +126,7 @@ Open `http://localhost:5173`. All five demo accounts share the privately generat
 - district_officer@demo.invalid
 - analyst@demo.invalid
 
-To run the automated browser rehearsal, use fresh data and a third terminal in the repo root (do not run against a real deployment):
+To run the automated browser rehearsal, use fresh data and a separate terminal in the repo root (do not run against a real deployment):
 
 ```powershell
 $env:EPIWATCH_DEMO_PASSWORD=((Get-Content backend/.env.rehearsal-take1 | Where-Object {$_ -like "DEMO_PASSWORD=*"}) -replace "^DEMO_PASSWORD=","")
