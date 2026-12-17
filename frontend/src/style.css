@@ -1038,6 +1038,82 @@ th button {
 .recharts-wrapper:focus-visible {
   outline: 2px solid var(--ink);
 }
+.panel label.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel input[type="checkbox"] {
+  width: auto;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+.badge.overdue,
+.badge.invalid,
+.badge.late,
+.badge.stale {
+  --alert-ink: #8d4446;
+  --alert-tint: #f3e7e7;
+}
+.badge.due,
+.badge.partial,
+.badge.duplicate {
+  --alert-ink: #815d32;
+  --alert-tint: #f2ebe1;
+}
+.badge.completed,
+.badge.valid,
+.badge.ready,
+.badge.accepted,
+.badge.delivered {
+  --alert-ink: #356754;
+  --alert-tint: #e5eee9;
+}
+.badge.nil,
+.badge.upcoming,
+.badge.in-transit,
+.badge.awaiting-dispatch,
+.badge.partially-received {
+  --alert-ink: #50667d;
+  --alert-tint: #e7ecf1;
+}
+.dark .badge.overdue,
+.dark .badge.invalid,
+.dark .badge.late,
+.dark .badge.stale {
+  --alert-ink: #e2aaa9;
+  --alert-tint: #433233;
+}
+.dark .badge.due,
+.dark .badge.partial,
+.dark .badge.duplicate {
+  --alert-ink: #d9bb91;
+  --alert-tint: #3e362c;
+}
+.dark .badge.completed,
+.dark .badge.valid,
+.dark .badge.ready,
+.dark .badge.accepted,
+.dark .badge.delivered {
+  --alert-ink: #a9cdbb;
+  --alert-tint: #303e37;
+}
+.dark .badge.nil,
+.dark .badge.upcoming,
+.dark .badge.in-transit,
+.dark .badge.awaiting-dispatch,
+.dark .badge.partially-received {
+  --alert-ink: #b4c6dc;
+  --alert-tint: #303b47;
+}
+.panel label.control input[type="date"] {
+  width: auto;
+  min-width: 124px;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
 @media (max-width: 500px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));

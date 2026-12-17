@@ -16,18 +16,29 @@ import {
   riskLabel,
   type District,
 } from "../model";
+import { hasPermission } from "../permissions";
 import { useSpace, useView } from "../store/view";
 import { Trend } from "../components/Trend";
 import { Panel, More, Metric, Empty, Badge } from "../components/Common";
+
 export const Atlas = lazy(() => import("../components/Atlas"));
+
 export function DistrictLink({ d }: { d: District }) {
+  const { requestDistrictDetail } = useSpace();
   const set = useView((x) => x.set);
   return (
-    <button className="link" onClick={() => set({ detail: d.id })}>
+    <button
+      className="link"
+      onClick={() => {
+        set({ detail: d.id });
+        requestDistrictDetail?.(d.id);
+      }}
+    >
       {d.name}
     </button>
   );
 }
+
 export function Alerts({
   limit = 50,
   pulseOnly = false,
@@ -35,7 +46,7 @@ export function Alerts({
   limit?: number;
   pulseOnly?: boolean;
 }) {
-  const { s, rows } = useSpace(),
+  const { s, rows, requestDistrictDetail } = useSpace(),
     { cases, set } = useView();
   const events = [
     ...s.alerts.map((a) => ({
@@ -87,7 +98,10 @@ export function Alerts({
           <button
             className={"alert-row " + severity}
             key={a.key}
-            onClick={() => set({ alert: a.key })}
+            onClick={() => {
+              set({ alert: a.key });
+              requestDistrictDetail?.(d.id);
+            }}
           >
             <span className="flag" aria-hidden="true">
               <Icon size={18} strokeWidth={1.65} />
@@ -116,6 +130,7 @@ export function Alerts({
     </div>
   );
 }
+
 export function Ranking() {
   const { rows } = useSpace();
   return (
@@ -135,37 +150,87 @@ export function Ranking() {
     </div>
   );
 }
+
 export default function Command() {
-  const { s, rows } = useSpace(),
+  const { s, rows, user, mock, loadingDistrict } = useSpace(),
     { cases } = useView();
-  const known = rows.filter((d) => d.cases != null),
-    total = sum(known.map((d) => d.cases));
-  const dates = rows[0].history.slice(-8).map((h) => h.date);
+
+  const known = rows.filter((d) => d.cases != null);
+  const allScope = rows.length === s.rows.length;
+  const totalCases =
+    allScope && s.summary ? s.summary.reported_cases : sum(known.map((d) => d.cases));
+  const detailLoadedRows = rows.filter((d) => d.detailLoaded !== false);
+  const partialDetail = detailLoadedRows.length < rows.length;
+
+  const dates = (rows[0]?.history ?? []).slice(-8).map((h) => h.date);
   const hist = dates.map((date) =>
     rows.map((d) => d.history.find((h) => h.date === date)),
   );
-  const beds = sum(rows.map((d) => d.beds)),
-    occupied = sum(rows.map((d) => d.occupied));
+  const beds = sum(detailLoadedRows.map((d) => d.beds)),
+    occupied = sum(detailLoadedRows.map((d) => d.occupied));
   const signals = s.alerts.filter((a) =>
     rows.some((d) => d.id === a.district_id),
   );
-  const covered = rows.filter((d) => burden(d) != null);
-  const coverage = avg(rows.map((d) => d.history.at(-1)?.coverage ?? null));
+  const signalCount = s.issues.some((x) => x.startsWith("alerts"))
+    ? "—"
+    : allScope && s.summary?.active_candidate_alerts != null
+      ? s.summary.active_candidate_alerts
+      : signals.length;
+
+  const highRiskCount =
+    allScope && s.summary?.high_priority_districts != null && rows.every((d) => d.risk == null)
+      ? s.summary.high_priority_districts
+      : rows.every((d) => d.risk == null)
+        ? "—"
+        : rows.filter((d) => (d.risk ?? 0) >= 65).length;
+
+  const covered = detailLoadedRows.filter((d) => burden(d) != null);
+  const coverage = avg(
+    detailLoadedRows.map((d) => d.history.at(-1)?.coverage ?? null),
+  );
+
+  // Reporting-only surveillance fields (present on run_portal)
+  const observedReportingRows = detailLoadedRows.filter(
+    (d) =>
+      d.feverCases != null ||
+      d.positiveTests != null ||
+      d.validTests != null ||
+      d.received != null,
+  );
+  const totalFever = sum(observedReportingRows.map((d) => d.feverCases ?? null));
+  const totalSuspected = sum(
+    observedReportingRows.map((d) => d.suspectedDengueVisits ?? null),
+  );
+  const totalPositive = sum(
+    observedReportingRows.map((d) => d.positiveTests ?? null),
+  );
+  const totalValid = sum(observedReportingRows.map((d) => d.validTests ?? null));
+  const totalExpectedRep = sum(
+    observedReportingRows.map((d) => d.expected ?? null),
+  );
+  const totalReceivedRep = sum(
+    observedReportingRows.map((d) => d.received ?? null),
+  );
+  const canSeeInvestigations = hasPermission(user, "investigations:read");
+  const canSeeMonitor = hasPermission(user, "portal:monitor");
+
   return (
     <>
       <div className="metrics">
         <Metric
           title="Reported cases"
-          value={fmt(total)}
+          value={fmt(totalCases)}
           note={known.length + "/" + rows.length + " reporting"}
           values={hist.map((v) => sum(v.map((x) => x?.cases ?? null)))}
         />
         <Metric
           title="Outbreak signals"
-          value={
-            s.issues.some((x) => x.startsWith("alerts")) ? "—" : signals.length
+          value={signalCount}
+          note={
+            s.alertsTotal != null && s.alertsTotal > s.alerts.length
+              ? `Partial (${s.alerts.length}/${s.alertsTotal})`
+              : "Active candidates"
           }
-          note="Active candidates"
           tone="#da5b4d"
           values={hist.map((v) =>
             v.every((x) => x?.signal === undefined)
@@ -175,11 +240,7 @@ export default function Command() {
         />
         <Metric
           title="High-risk districts"
-          value={
-            rows.every((d) => d.risk == null)
-              ? "—"
-              : rows.filter((d) => (d.risk ?? 0) >= 65).length
-          }
+          value={highRiskCount}
           note="Index ≥ 65"
           values={hist.map((v) =>
             v.every((h) => h?.risk == null)
@@ -191,19 +252,35 @@ export default function Command() {
         <Metric
           title="Completeness"
           value={pct(coverage)}
-          note="District mean"
+          note={
+            partialDetail
+              ? `Partial (${detailLoadedRows.length}/${rows.length} districts)`
+              : "District mean"
+          }
           values={hist.map((v) => avg(v.map((x) => x?.coverage ?? null)))}
         />
         <Metric
           title="Staffed beds used"
           value={pct(beds && occupied != null ? occupied / beds : null)}
-          note={fmt(occupied) + " of " + fmt(beds)}
+          note={
+            (beds != null || occupied != null
+              ? fmt(occupied) + " of " + fmt(beds)
+              : loadingDistrict
+                ? "Loading…"
+                : "Unavailable") +
+            (partialDetail ? ` · ${detailLoadedRows.length}/${rows.length}` : "")
+          }
           tone="#776bc4"
         />
         <Metric
           title="7-day forecast"
           value={fmt(sum(covered.map((d) => burden(d))))}
-          note={covered.length + "/" + rows.length + " districts"}
+          note={
+            covered.length +
+            "/" +
+            rows.length +
+            (partialDetail ? " districts (partial)" : " districts")
+          }
           values={covered[0]?.points
             .slice(0, 7)
             .map((_, i) =>
@@ -212,6 +289,65 @@ export default function Command() {
           tone="#4286da"
         />
       </div>
+
+      {!mock && observedReportingRows.length > 0 && (
+        <Panel
+          title="Published reporting & clinical observations"
+          action={
+            canSeeMonitor ? (
+              <More to="/monitoring" />
+            ) : undefined
+          }
+        >
+          <div className="tiles">
+            <Metric
+              title="Accepted reports"
+              value={
+                totalReceivedRep != null && totalExpectedRep != null
+                  ? `${totalReceivedRep}/${totalExpectedRep}`
+                  : "—"
+              }
+              note={
+                rows.every((d) => d.blind == null)
+                  ? "Blind spot unknown"
+                  : `${rows.filter((d) => d.blind).length} blind spots`
+              }
+            />
+            <Metric
+              title="Fever visits"
+              value={fmt(totalFever)}
+              note={
+                totalSuspected != null
+                  ? `${fmt(totalSuspected)} suspected dengue visits`
+                  : "Clinical aggregate"
+              }
+            />
+            <Metric
+              title="Diagnostic tests"
+              value={
+                totalPositive != null && totalValid != null
+                  ? `${totalPositive}/${totalValid}`
+                  : "—"
+              }
+              note={
+                totalValid && totalPositive != null
+                  ? `${pct(totalPositive / totalValid)} positivity (tests, not unique patients)`
+                  : "Lab denominator unavailable"
+              }
+            />
+            <Metric
+              title="Confirmed / Risk"
+              value={totalCases == null ? "Unknown" : fmt(totalCases)}
+              note={
+                rows.every((d) => d.risk == null)
+                  ? "Risk index unknown · inference pending"
+                  : "Published risk available"
+              }
+            />
+          </div>
+        </Panel>
+      )}
+
       <div className="split">
         <Atlas />
         <Panel title="Priority alerts" action={<More to="/notifications" />}>
@@ -220,7 +356,7 @@ export default function Command() {
       </div>
       <div className="split">
         <Panel title="Disease trends" action={<More to="/horizon" />}>
-          <Trend rows={covered.length ? covered : rows} />
+          <Trend rows={covered.length ? covered : detailLoadedRows.length ? detailLoadedRows : rows} />
           <small>
             {covered.length
               ? covered.length + " districts with forecasts"
@@ -241,8 +377,9 @@ export default function Command() {
               ? "Unknown"
               : rows.filter((d) => d.blind).length}{" "}
             reporting blind spots
+            {partialDetail ? ` · ${detailLoadedRows.length}/${rows.length} districts loaded` : ""}
           </p>
-          {rows.slice(0, 4).map((d) => (
+          {detailLoadedRows.slice(0, 4).map((d) => (
             <div className="rank" key={d.id}>
               <DistrictLink d={d} />
               <progress
@@ -255,15 +392,26 @@ export default function Command() {
             </div>
           ))}
         </Panel>
-        <Panel title="Response activity" action={<More to="/bridge" />}>
-          {cases
-            .filter((c) => rows.some((d) => d.id === c.district_id))
-            .map((c) => (
-              <p key={c.investigation_id}>
-                {c.investigation_id} · {c.assigned_user_id} · {c.status}
-              </p>
-            ))}
-          {!cases.length && <Empty />}
+        <Panel
+          title="Response activity"
+          action={canSeeInvestigations ? <More to="/bridge" /> : undefined}
+        >
+          {!canSeeInvestigations ? (
+            <Empty>
+              Investigations and response decisions are restricted to district officers and state admins.
+            </Empty>
+          ) : (
+            <>
+              {cases
+                .filter((c) => rows.some((d) => d.id === c.district_id))
+                .map((c) => (
+                  <p key={c.investigation_id}>
+                    {c.investigation_id} · {c.assigned_user_id} · {c.status}
+                  </p>
+                ))}
+              {!cases.length && <Empty />}
+            </>
+          )}
         </Panel>
       </div>
     </>

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fmt, type N } from "../model";
+
 export function Panel({
   title,
   children,
@@ -28,6 +29,7 @@ export function Panel({
     </section>
   );
 }
+
 export function Badge({ value }: { value?: string | null }) {
   return (
     <span
@@ -39,6 +41,7 @@ export function Badge({ value }: { value?: string | null }) {
     </span>
   );
 }
+
 export function Empty({
   children = "No records in this snapshot",
 }: {
@@ -46,6 +49,7 @@ export function Empty({
 }) {
   return <div className="empty">{children}</div>;
 }
+
 export function More({ to }: { to: string }) {
   return (
     <Link className="more" to={to}>
@@ -53,6 +57,7 @@ export function More({ to }: { to: string }) {
     </Link>
   );
 }
+
 export function Metric({
   title,
   value,
@@ -103,20 +108,24 @@ export function Metric({
     </article>
   );
 }
+
 export type Cell = string | number | null | { text: string; node: ReactNode };
 const text = (v: Cell) =>
   v == null ? "—" : typeof v === "object" ? v.text : String(v);
 export function cell(text: string, node: ReactNode) {
   return { text, node };
 }
+
 export function Table({
   head,
   body,
   label,
+  partialNote,
 }: {
   head: string[];
   body: Cell[][];
   label: string;
+  partialNote?: string;
 }) {
   const [q, search] = useState(""),
     [sort, order] = useState(-1),
@@ -133,6 +142,8 @@ export function Table({
     );
   const last = Math.max(0, Math.ceil(visible.length / 8) - 1),
     index = Math.min(page, last);
+  const isPartialExport = Boolean(partialNote) || q.trim().length > 0;
+
   function download() {
     const csv = [head, ...visible]
       .map((row) =>
@@ -141,7 +152,7 @@ export function Table({
             (c) =>
               '"' +
               text(c)
-                .replace(/^[=+@-]/, "'$&")
+                .replace(/^[\s\u0000-\u001f]*[=+@\-]/u, "'$&")
                 .replaceAll('"', '""') +
               '"',
           )
@@ -150,10 +161,11 @@ export function Table({
       .join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = label + ".csv";
+    a.download = isPartialExport ? `${label}-partial.csv` : `${label}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
+
   return (
     <>
       <div className="row filters">
@@ -166,11 +178,20 @@ export function Table({
             go(0);
           }}
         />
-        <button className="control" onClick={download}>
+        <button
+          className="control"
+          onClick={download}
+          title={
+            isPartialExport
+              ? `Exports visible filtered/page rows only (${partialNote || "filtered"})`
+              : "Export visible table rows to CSV"
+          }
+        >
           <Download size={14} />
-          CSV
+          {isPartialExport ? "CSV (partial)" : "CSV"}
         </button>
       </div>
+      {partialNote && <small className="warning">{partialNote}</small>}
       {visible.length ? (
         <>
           <div className="scroll">

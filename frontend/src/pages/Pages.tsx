@@ -8,15 +8,33 @@ import {
 } from "@/components/ui/sheet";
 import { useSpace, useView } from "@/store/view";
 import { pct, fmt, riskLabel, burden } from "@/model";
+import { hasPermission } from "@/permissions";
 import { Badge, Panel } from "@/components/Common";
 import { Trend } from "@/components/Trend";
 import Command, { Alerts } from "./Command";
+
 const Intelligence = lazy(() => import("./Intelligence"));
 const Response = lazy(() => import("./Response"));
 const Support = lazy(() => import("./Support"));
+const Monitoring = lazy(() => import("./Monitoring"));
+const Accounts = lazy(() => import("./Accounts"));
+
+function AccessDenied({ back = "/" }: { back?: string }) {
+  return (
+    <Panel title="Access denied">
+      <p>Your account role is not permitted to view this workspace.</p>
+      <Link to={back}>Return to permitted workspace</Link>
+    </Panel>
+  );
+}
+
 export function Pages() {
   const { s, user } = useSpace();
-  const limited = user.role === "hospital_reporter";
+  const canSimulate = hasPermission(user, "planning:simulate");
+  const canInvestigate = hasPermission(user, "investigations:read");
+  const canMonitor = hasPermission(user, "portal:monitor");
+  const canManageAccounts = hasPermission(user, "accounts:manage");
+
   return (
     <>
       {s.issues.length > 0 && (
@@ -34,15 +52,26 @@ export function Pages() {
             element={<Intelligence page={page} />}
           />
         ))}
-        {["shield", "bridge"].map((page) => (
-          <Route
-            key={page}
-            path={page}
-            element={
-              limited ? <h1>Access denied</h1> : <Response page={page} />
-            }
-          />
-        ))}
+        <Route
+          path="shield"
+          element={canSimulate ? <Response page="shield" /> : <AccessDenied />}
+        />
+        <Route
+          path="bridge"
+          element={canInvestigate ? <Response page="bridge" /> : <AccessDenied />}
+        />
+        <Route
+          path="monitoring"
+          element={canMonitor ? <Monitoring /> : <AccessDenied />}
+        />
+        <Route
+          path="accounts"
+          element={canManageAccounts ? <Accounts /> : <AccessDenied />}
+        />
+        <Route
+          path="portal/*"
+          element={<AccessDenied />}
+        />
         <Route
           path="notifications"
           element={
@@ -56,8 +85,9 @@ export function Pages() {
     </>
   );
 }
+
 export function Drawers() {
-  const { s, canWrite } = useSpace(),
+  const { s, canWrite, requestDistrictDetail } = useSpace(),
     { alert, detail, set, cases } = useView();
   const a = s.alerts.find((x) => x.alert_id === alert);
   const d = s.rows.find(
@@ -92,6 +122,14 @@ export function Drawers() {
             {fmt(d.cases)} reported cases · {fmt(burden(d))} projected over
             seven days
           </p>
+          {d.feverCases != null && (
+            <p>
+              {fmt(d.feverCases)} fever visits ·{" "}
+              {d.validTests != null && d.positiveTests != null
+                ? `${d.positiveTests}/${d.validTests} positive tests (${pct(d.positivity)})`
+                : "No diagnostic denominator"}
+            </p>
+          )}
           <Trend rows={[d]} kind={alert ? "pulse" : "forecast"} />
           <h2>{alert ? "Alert evidence" : "Risk evidence"}</h2>
           <p>
@@ -106,6 +144,15 @@ export function Drawers() {
               </b>
             </div>
           ))}
+          {d.detailLoaded === false && (
+            <button
+              type="button"
+              className="control"
+              onClick={() => requestDistrictDetail?.(d.id)}
+            >
+              Load district details
+            </button>
+          )}
           {alert && (
             <p>
               {cases.find((c) => c.alert_id === alert)?.status ??

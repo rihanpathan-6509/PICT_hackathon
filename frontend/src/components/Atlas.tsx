@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import type { Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Maximize, Minus, Plus, RotateCcw, Layers } from "lucide-react";
-import { burden, peak, fmt, pct, riskLabel, type N } from "@/model";
+import { burden, peak, fmt, pct, riskLabel, type District, type N } from "@/model";
 import { useSpace, useView } from "@/store/view";
+import { Badge } from "./Common";
+
 const layers = [
   "Outbreak risk",
   "Reporting reliability",
@@ -27,8 +29,81 @@ const aliases: Record<string, string> = {
   Gondiya: "Gondia",
   Buldana: "Buldhana",
 };
+
+function districtLayerLabel(
+  d: District | undefined,
+  layer: number,
+  clusterId: string | undefined,
+  watch: boolean,
+  clustersUnavailable: boolean,
+): { value: N; color: string; label: string } {
+  const gap = d ? peak(d)?.gap : null;
+  const value: N =
+    !d || (layer === 2 && clustersUnavailable)
+      ? null
+      : ([
+          d.risk,
+          d.reliability,
+          clusterId ? 2 : watch ? 1 : 0,
+          burden(d),
+          gap,
+        ][layer] ?? null);
+
+  const color =
+    value == null
+      ? neutral
+      : layer === 2
+        ? ["#c5dfda", "#efbf60", "#d6584d"][value]
+        : palette[
+            layer === 0
+              ? value >= 80
+                ? 3
+                : value >= 65
+                  ? 2
+                  : value >= 40
+                    ? 1
+                    : 0
+              : layer === 1
+                ? value >= 0.95
+                  ? 0
+                  : value >= 0.8
+                    ? 1
+                    : value >= 0.6
+                      ? 2
+                      : 3
+                : layer === 3
+                  ? value >= 450
+                    ? 3
+                    : value >= 300
+                      ? 2
+                      : value >= 150
+                        ? 1
+                        : 0
+                  : value > 14
+                    ? 3
+                    : value > 5
+                      ? 2
+                      : value > 0
+                        ? 1
+                        : 0
+          ];
+
+  const label =
+    value == null
+      ? "Unavailable"
+      : layer === 0
+        ? riskLabel(value) + " · " + value + "/100"
+        : layer === 1
+          ? pct(value)
+          : layer === 2
+            ? (clusterId ?? (watch ? "Watch" : "Outside"))
+            : fmt(value) + (layer === 3 ? " cases" : " bed gap");
+
+  return { value, color, label };
+}
+
 export default function Atlas({ spatial = false }: { spatial?: boolean }) {
-  const { s, geo } = useSpace(),
+  const { s, geo, requestDistrictDetail } = useSpace(),
     { district, set } = useView();
   const [layer, change] = useState(spatial ? 2 : 0),
     [broken, fail] = useState(false),
@@ -36,10 +111,20 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
   const div = useRef<HTMLDivElement>(null),
     map = useRef<GLMap | null>(null);
   const [zoom, scale] = useState(1);
-  const data = useMemo(() => {
-    const lookup = new Map(s.rows.map((d) => [aliases[d.name] ?? d.name, d]));
+
+  const clustersUnavailable = s.issues.some((v) => v.startsWith("clusters"));
+
+  const { data, unmatched } = useMemo(() => {
+    // Prefer verified ID mapping first, then canonical/aliased ADM2 district name
+    const byId = new Map(s.rows.map((d) => [d.id, d]));
+    const byName = new Map(
+      s.rows.map((d) => [aliases[d.name] ?? d.name, d]),
+    );
+    const matchedIds = new Set<string>();
+
     const features = geo.features.map((f) => {
-      const d = lookup.get(f.properties.name);
+      const d = byId.get(f.properties.id) ?? byName.get(f.properties.name);
+      if (d) matchedIds.add(d.id);
       const cluster = s.clusters.find((c) =>
         c.district_ids.includes(d?.id ?? ""),
       );
@@ -47,65 +132,13 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
         c.watch_district_ids.includes(d?.id ?? ""),
       );
       const signal = s.alerts.some((a) => a.district_id === d?.id);
-      const gap = d ? peak(d)?.gap : null;
-      const value: N =
-        !d || (layer === 2 && s.issues.some((v) => v.startsWith("clusters")))
-          ? null
-          : ([
-              d.risk,
-              d.reliability,
-              cluster ? 2 : watch ? 1 : 0,
-              burden(d),
-              gap,
-            ][layer] ?? null);
-      const color =
-        value == null
-          ? neutral
-          : layer === 2
-            ? ["#c5dfda", "#efbf60", "#d6584d"][value]
-            : palette[
-                layer === 0
-                  ? value >= 80
-                    ? 3
-                    : value >= 65
-                      ? 2
-                      : value >= 40
-                        ? 1
-                        : 0
-                  : layer === 1
-                    ? value >= 0.95
-                      ? 0
-                      : value >= 0.8
-                        ? 1
-                        : value >= 0.6
-                          ? 2
-                          : 3
-                    : layer === 3
-                      ? value >= 450
-                        ? 3
-                        : value >= 300
-                          ? 2
-                          : value >= 150
-                            ? 1
-                            : 0
-                      : value > 14
-                        ? 3
-                        : value > 5
-                          ? 2
-                          : value > 0
-                            ? 1
-                            : 0
-              ];
-      const label =
-        value == null
-          ? "Unavailable"
-          : layer === 0
-            ? riskLabel(value) + " · " + value + "/100"
-            : layer === 1
-              ? pct(value)
-              : layer === 2
-                ? (cluster?.cluster_id ?? (watch ? "Watch" : "Outside"))
-                : fmt(value) + (layer === 3 ? " cases" : " bed gap");
+      const { color, label } = districtLayerLabel(
+        d,
+        layer,
+        cluster?.cluster_id,
+        watch,
+        clustersUnavailable,
+      );
       return {
         ...f,
         properties: {
@@ -114,25 +147,41 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           signal,
           cluster: cluster?.cluster_id ?? "",
           color,
-          label,
+          label: d ? label : "Unmapped ADM2 geometry",
           selected: d?.id === district,
         },
       };
     });
-    return { type: "FeatureCollection" as const, features };
-  }, [s, geo, layer, district]);
+
+    const unmatchedRows = s.rows.filter((r) => !matchedIds.has(r.id));
+    return {
+      data: { type: "FeatureCollection" as const, features },
+      unmatched: unmatchedRows,
+    };
+  }, [s, geo, layer, district, clustersUnavailable]);
+
   const markers = useRef<{ remove: () => void }[]>([]);
   const [ready, start] = useState(false);
+
   function fit() {
     map.current?.fitBounds(bounds, { padding: 10, duration: 0 });
     scale(1);
   }
+
+  function selectDistrict(key: string) {
+    set({ district: key, detail: key });
+    requestDistrictDetail?.(key);
+  }
+
   useEffect(() => {
     let stopped = false;
-    const observer = new ResizeObserver(() => {
-      map.current?.resize();
-      fit();
-    });
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            map.current?.resize();
+            fit();
+          })
+        : null;
     import("maplibre-gl")
       .then((gl) => {
         if (!div.current || stopped) return;
@@ -147,7 +196,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           maxZoom: 10,
         });
         map.current = m;
-        observer.observe(div.current);
+        observer?.observe(div.current);
         m.scrollZoom.disable();
         m.on("load", () => {
           if (stopped) return;
@@ -200,7 +249,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           m.on("mousemove", "districts", (e) => {
             const p = e.features?.[0]?.properties;
             if (!p) return;
-            m.getCanvas().style.cursor = "pointer";
+            m.getCanvas().style.cursor = p.key ? "pointer" : "";
             pop
               .setLngLat(e.lngLat)
               .setText(p.name + " · " + p.label)
@@ -213,7 +262,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           m.on("click", "districts", (e) => {
             const key = e.features?.[0]?.properties.key;
             if (key) {
-              set({ district: key, detail: key });
+              selectDistrict(key);
               pop.remove();
             }
           });
@@ -225,11 +274,12 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
       });
     return () => {
       stopped = true;
-      observer.disconnect();
+      observer?.disconnect();
       map.current?.remove();
       map.current = null;
     };
   }, []);
+
   useEffect(() => {
     const m = map.current;
     if (!ready || !m) return;
@@ -288,6 +338,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
       markers.current = [];
     };
   }, [data, ready]);
+
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") expand(false);
@@ -295,6 +346,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, []);
+
   const labels = [
     ["Low", "Watch", "High", "Critical"],
     ["≥95%", "80–94%", "60–79%", "<60%"],
@@ -302,6 +354,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
     ["<150", "150–299", "300–449", "450+"],
     ["No gap", "1–5", "6–14", "15+"],
   ][layer];
+
   return (
     <section className={"panel atlas " + (expanded ? "expanded" : "")}>
       <div className="row">
@@ -353,9 +406,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
                         "Z",
                     )
                     .join(" ")}
-                  onClick={() =>
-                    p.key && set({ district: p.key, detail: p.key })
-                  }
+                  onClick={() => p.key && selectDistrict(p.key)}
                 >
                   <title>{p.name + " · " + p.label}</title>
                 </path>
@@ -393,7 +444,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
         <small className="credit">geoBoundaries · ADM2</small>
       </div>
       <div className="legend">
-        {[...labels, "Unknown"].map((v, i) => (
+        {[...labels, "Unknown / Unmapped"].map((v, i) => (
           <span key={v}>
             <i
               style={{
@@ -409,6 +460,41 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           </span>
         ))}
       </div>
+      {unmatched.length > 0 && (
+        <div className="stack" aria-label="Unmapped demo districts">
+          <small>
+            Unmapped demo districts (no authoritative Maharashtra ADM2 polygon; map stays neutral):
+          </small>
+          <div className="actions">
+            {unmatched.map((r) => {
+              const cluster = s.clusters.find((c) =>
+                c.district_ids.includes(r.id),
+              );
+              const watch = s.clusters.some((c) =>
+                c.watch_district_ids.includes(r.id),
+              );
+              const info = districtLayerLabel(
+                r,
+                layer,
+                cluster?.cluster_id,
+                watch,
+                clustersUnavailable,
+              );
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={r.id === district ? "primary" : "control"}
+                  onClick={() => selectDistrict(r.id)}
+                >
+                  <span>{r.name}</span>
+                  <Badge value={info.label} />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

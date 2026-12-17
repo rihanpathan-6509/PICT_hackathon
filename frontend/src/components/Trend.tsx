@@ -12,6 +12,7 @@ import {
 import { short, sum, type District } from "../model";
 import { useSpace } from "../store/view";
 import { Empty } from "./Common";
+
 export function Trend({
   rows,
   kind = "forecast",
@@ -38,7 +39,7 @@ export function Trend({
         date,
         Observed:
           echo && value != null
-            ? Math.round((value * 100) / rows.length)
+            ? Math.round((value * 100) / Math.max(1, rows.length))
             : value,
         Expected: sum(vs.map((v) => v?.baseline ?? null)),
         Threshold: sum(vs.map((v) => v?.threshold ?? null)),
@@ -46,25 +47,24 @@ export function Trend({
         Forecast: !panel && !echo && date === s.date ? value : null,
       };
     });
+  const firstPoints = rows[0]?.points ?? [];
   const future =
     panel || echo
       ? []
-      : rows[0].points
-          .slice(0, h)
-          .map((p) => ({
-            date: p.target_date,
-            Forecast: sum(
-              rows.map(
-                (d) =>
-                  d.points.find((v) => v.target_date === p.target_date)
-                    ?.predicted_cases ?? null,
-              ),
+      : firstPoints.slice(0, h).map((p) => ({
+          date: p.target_date,
+          Forecast: sum(
+            rows.map(
+              (d) =>
+                d.points.find((v) => v.target_date === p.target_date)
+                  ?.predicted_cases ?? null,
             ),
-            Interval:
-              rows.length === 1 && p.lower != null && p.upper != null
-                ? [p.lower, p.upper]
-                : null,
-          }));
+          ),
+          Interval:
+            rows.length === 1 && p.lower != null && p.upper != null
+              ? [p.lower, p.upper]
+              : null,
+        }));
   if (!history.length && !future.length) return <Empty />;
   return (
     <>

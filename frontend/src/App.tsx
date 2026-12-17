@@ -1,36 +1,63 @@
-import { useState, useLayoutEffect, useEffect, useRef, Suspense } from "react";
+import { useState, useLayoutEffect, useEffect, useMemo, useRef, Suspense, lazy } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { useNavigate, useLocation } from "react-router-dom";
-import { type User, type Run, type Snapshot, type Geo, shift } from "./model";
+import { Navigate, Route, Routes, Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  type User,
+  type Run,
+  type Snapshot,
+  type Geo,
+  type Role,
+  type District,
+  shift,
+} from "./model";
 import * as api from "./services/api";
 import { demo, demoRuns } from "./services/mock";
-import { initial, Space, useView } from "./store/view";
+import { MOCK_ACCOUNTS, MOCK_PORTAL_RUN } from "./services/mockPortal";
+import { initial, PortalSpace, Space, useView } from "./store/view";
+import {
+  canAccessRoute,
+  hasPermission,
+  homeRouteForRole,
+  isReporterRole,
+} from "./permissions";
 import DashboardLayout from "./components/watermelon/medesk-dashboard/dashboard-layout";
 import { Pages, Drawers } from "./pages/Pages";
+import { Panel } from "./components/Common";
 
-const mockUser: User = {
-  user_id: "demo",
-  email: "officer@demo.local",
-  role: "state_admin",
-  district_ids: [],
-};
-const mode = import.meta.env.VITE_DATA_MODE || "mock";
-const mock = mode === "mock";
-function Login({ accept }: { accept: (u: User) => void }) {
+const Portal = lazy(() => import("./pages/Portal"));
+const Support = lazy(() => import("./pages/Support"));
+
+const defaultMode = import.meta.env.VITE_DATA_MODE || "mock";
+
+function Login({
+  accept,
+  mock,
+  serviceLabel,
+}: {
+  accept: (u: User) => void;
+  mock: boolean;
+  serviceLabel: string;
+}) {
   const {
     register,
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<{ email: string; password: string }>();
+  const [mockRole, setMockRole] = useState<Role>("state_admin");
   const [error, fail] = useState("");
   return (
     <div className="medesk-dashboard center">
       <form
         className="login panel"
         onSubmit={handleSubmit(async (data) => {
+          fail("");
           try {
-            accept(mock ? mockUser : await api.post<User>("auth/login", data));
+            if (mock) {
+              accept(MOCK_ACCOUNTS[mockRole]);
+            } else {
+              accept(await api.post<User>("auth/login", data));
+            }
           } catch (e) {
             fail(String(e));
           }
@@ -44,8 +71,27 @@ function Login({ accept }: { accept: (u: User) => void }) {
           />
         </h1>
         <p>Maharashtra · Surveillance workspace</p>
+        <small>
+          Service: <b>{serviceLabel}</b> · Fictional demonstration only
+        </small>
         {mock ? (
-          <p>Local demonstration with fictional activity.</p>
+          <>
+            <p>Local demonstration with fictional activity.</p>
+            <label>
+              Demonstration account
+              <select
+                aria-label="Demonstration account"
+                value={mockRole}
+                onChange={(e) => setMockRole(e.target.value as Role)}
+              >
+                <option value="state_admin">State admin (state_admin)</option>
+                <option value="district_officer">District officer (district_officer)</option>
+                <option value="analyst">Analyst (analyst)</option>
+                <option value="hospital_reporter">Hospital reporter (hospital_reporter)</option>
+                <option value="laboratory_reporter">Laboratory reporter (laboratory_reporter)</option>
+              </select>
+            </label>
+          </>
         ) : (
           <>
             <label>
@@ -71,61 +117,132 @@ function Login({ accept }: { accept: (u: User) => void }) {
         <button className="primary" disabled={isSubmitting}>
           {mock ? "Open demonstration" : "Sign in"}
         </button>
-        <p role="alert">{error}</p>
+        {error && <p role="alert">{error}</p>}
       </form>
     </div>
   );
 }
-export default function App() {
-  const [user, accept] = useState<User | null>(mock ? mockUser : null);
-  const [checking, check] = useState(!mock),
-    [error, fail] = useState(""),
+
+function ReporterWorkspace({
+  user,
+  logout,
+  mock,
+  serviceLabel,
+}: {
+  user: User;
+  logout: () => void;
+  mock: boolean;
+  serviceLabel: string;
+}) {
+  const [runIndex, setRunIndex] = useState(0);
+  const runsQuery = useQuery({
+    queryKey: ["portal-runs", user.user_id, user.role],
+    queryFn: ({ signal }) =>
+      mock ? Promise.resolve([MOCK_PORTAL_RUN]) : api.runs(signal),
+  });
+  const list = runsQuery.data ?? [];
+
+  useEffect(() => {
+    if (!list.length) return;
+    const portalIdx = list.findIndex(
+      (r) => r.simulation_run_id === "run_portal",
+    );
+    if (portalIdx >= 0) setRunIndex(portalIdx);
+  }, [list.length]);
+
+  const effectiveIndex = Math.min(runIndex, Math.max(0, list.length - 1));
+
+  if (runsQuery.isLoading && !list.length) {
+    return (
+      <div className="center" aria-live="polite">
+        <div className="skeleton" />
+        Loading reporting runs…
+      </div>
+    );
+  }
+
+  if (runsQuery.error && !list.length) {
+    return (
+      <div className="center" aria-live="polite">
+        <p role="alert">{String(runsQuery.error)}</p>
+        <div className="actions">
+          <button onClick={() => runsQuery.refetch()}>Retry</button>
+          <button onClick={logout}>Sign out</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <PortalSpace.Provider
+      value={{
+        user,
+        mock,
+        runs: list,
+        runIndex: effectiveIndex,
+        selectRun: setRunIndex,
+        logout,
+        serviceLabel,
+      }}
+    >
+      <DashboardLayout showReplay={false}>
+        <Suspense
+          fallback={
+            <div className="panel skeleton" role="status">
+              Loading reporting portal…
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Navigate to="/portal" replace />} />
+            <Route path="/portal/*" element={<Portal />} />
+            <Route path="/settings" element={<Support />} />
+            <Route path="/help" element={<Support />} />
+            <Route
+              path="*"
+              element={
+                <Panel title="Access denied">
+                  <p>
+                    Analytical dashboards and administrative screens are unavailable for{" "}
+                    {user.role.replaceAll("_", " ")} accounts.
+                  </p>
+                  <Link className="primary" to="/portal">
+                    Open Reporting Portal
+                  </Link>
+                </Panel>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </DashboardLayout>
+    </PortalSpace.Provider>
+  );
+}
+
+function AnalyticsWorkspace({
+  user,
+  logout,
+  generation,
+  mock,
+  serviceLabel,
+}: {
+  user: User;
+  logout: () => void;
+  generation: React.MutableRefObject<number>;
+  mock: boolean;
+  serviceLabel: string;
+}) {
+  const [error, fail] = useState(""),
     [busy, wait] = useState(false);
   const [remote, publish] = useState<Snapshot>(),
     [index, select] = useState(0),
     [date, simulate] = useState("2023-09-19");
+  const [requestedDistrict, setRequestedDistrict] = useState<string>("");
+  const [extraDetails, setExtraDetails] = useState<Record<string, District>>({});
   const view = useView(),
-    navigate = useNavigate(),
-    location = useLocation(),
     client = useQueryClient();
-  const lock = useRef(false),
-    generation = useRef(0);
-  function clear() {
-    generation.current++;
-    accept(null);
-    publish(undefined);
-    client.clear();
-    view.set(initial);
-    select(0);
-    simulate("2023-09-19");
-    navigate("/login");
-  }
-  async function logout() {
-    try {
-      if (!mock) await api.post("auth/logout", {});
-      clear();
-    } catch (e) {
-      fail(String(e));
-    }
-  }
-  useEffect(() => {
-    if (mode === "backend")
-      api
-        .get<User>("auth/me")
-        .then(accept)
-        .catch(() => accept(null))
-        .finally(() => check(false));
-    window.addEventListener("session-ended", clear);
-    return () => window.removeEventListener("session-ended", clear);
-  }, []);
-  useEffect(() => {
-    if (!user || mock) return;
-    const timer = setInterval(
-      () => api.rotate().catch(() => fail("Session refresh failed")),
-      240000,
-    );
-    return () => clearInterval(timer);
-  }, [user]);
+  const lock = useRef(false);
+
   const geography = useQuery({
     queryKey: ["geo"],
     queryFn: async () => {
@@ -135,40 +252,148 @@ export default function App() {
     },
     staleTime: Infinity,
   });
+
   const runs = useQuery({
-    queryKey: ["runs", user?.user_id],
+    queryKey: ["runs", user.user_id, user.role],
     queryFn: ({ signal }) => (mock ? demoRuns : api.runs(signal)),
-    enabled: !!user,
   });
   const list = runs.data ?? [],
     run = list[index];
-  const snap = useQuery<Snapshot>({
-    placeholderData: mock ? (previous) => previous : undefined,
+
+  // Mock mode builds full snapshot synchronously
+  const mockSnap = useQuery<Snapshot>({
+    placeholderData: (previous) => previous,
     queryKey: [
-      "snapshot",
-      user?.user_id,
+      "mock-snapshot",
+      user.user_id,
+      user.role,
+      run?.simulation_run_id,
+      date,
+    ],
+    enabled: Boolean(mock && run && geography.data),
+    queryFn: () => demo(geography.data!, run!.simulation_run_id, date),
+  });
+
+  // Backend mode: Stage 1 (Overview first!)
+  const overviewQuery = useQuery<Snapshot>({
+    queryKey: [
+      "overview",
+      user.user_id,
+      user.role,
       run?.simulation_run_id,
       run?.current_inference_run_id,
-      mock ? date : "",
     ],
-    enabled: !!(user && run && geography.data),
-    queryFn: ({ signal }) =>
-      mock
-        ? demo(geography.data!, run.simulation_run_id, date)
-        : api.snapshot(run, user!, signal),
+    enabled: Boolean(!mock && run && geography.data),
+    queryFn: ({ signal }) => api.loadOverviewSnapshot(run!, user, signal),
   });
-  const s = mock ? snap.data : (remote ?? snap.data);
+
+  const baseSnap = mock ? mockSnap.data : overviewQuery.data;
+  const activeRunId = baseSnap?.run ?? "";
+  const activePin = baseSnap?.pin ?? "";
+
+  // Stage 2: Optional /api/dashboard bulk read (36 districts/page) with 404 fallback
+  const bulkQuery = useQuery({
+    queryKey: ["dashboard-bulk", user.user_id, user.role, activeRunId, activePin],
+    enabled: Boolean(!mock && activeRunId && activePin),
+    queryFn: ({ signal }) =>
+      api.tryDashboardBulk(activeRunId, activePin, signal),
+  });
+
+  const bulkSupported = bulkQuery.data?.supported ?? true;
+  const focusDistrictId =
+    requestedDistrict || view.detail || view.district || baseSnap?.rows[0]?.id || "";
+
+  // Reset per-pin detail cache when published pin changes
   useEffect(() => {
-    if (!mock && snap.data) publish(snap.data);
-  }, [snap.data]);
+    setExtraDetails({});
+    setRequestedDistrict("");
+  }, [activeRunId, activePin]);
+
+  // Stage 2 Fallback: Fetch ONLY the active district on demand when /api/dashboard is unsupported (404)
+  const districtDetailQuery = useQuery({
+    queryKey: [
+      "district-detail",
+      user.user_id,
+      user.role,
+      activeRunId,
+      activePin,
+      focusDistrictId,
+    ],
+    enabled: Boolean(
+      !mock &&
+        activeRunId &&
+        activePin &&
+        focusDistrictId &&
+        bulkQuery.isFetched &&
+        !bulkSupported &&
+        !extraDetails[focusDistrictId],
+    ),
+    queryFn: ({ signal }) =>
+      api.fetchDistrictDetail(activeRunId, activePin, focusDistrictId, signal),
+  });
+
+  useEffect(() => {
+    if (!districtDetailQuery.data || !baseSnap || !focusDistrictId) return;
+    const baseRow = baseSnap.rows.find((r) => r.id === focusDistrictId);
+    if (!baseRow) return;
+    const merged = api.mergeDistrictDetail(baseRow, districtDetailQuery.data);
+    setExtraDetails((prev) => ({
+      ...prev,
+      [focusDistrictId]: merged,
+    }));
+  }, [districtDetailQuery.data, focusDistrictId, activePin]);
+
+  const composedBackendSnap = useMemo<Snapshot | undefined>(() => {
+    if (mock || !overviewQuery.data) return undefined;
+    const base = overviewQuery.data;
+    if (bulkQuery.data?.supported && bulkQuery.data.districts.length) {
+      const byId = new Map(
+        bulkQuery.data.districts.map((d) => [d.district_id, d]),
+      );
+      return {
+        ...base,
+        dashboardBulk: true,
+        rows: base.rows.map((row) => {
+          const d = byId.get(row.id);
+          return d ? api.mergeDistrictDetail(row, d) : row;
+        }),
+      };
+    }
+    const detailIssues = districtDetailQuery.data?.issues ?? [];
+    return {
+      ...base,
+      issues: [...new Set([...base.issues, ...detailIssues])],
+      rows: base.rows.map((row) => extraDetails[row.id] ?? row),
+    };
+  }, [
+    mock,
+    overviewQuery.data,
+    bulkQuery.data,
+    extraDetails,
+    districtDetailQuery.data,
+  ]);
+
+  useEffect(() => {
+    if (!mock && composedBackendSnap) {
+      publish(composedBackendSnap);
+    }
+  }, [composedBackendSnap]);
+
+  const s = mock ? mockSnap.data : (composedBackendSnap ?? remote);
+
   useLayoutEffect(() => {
-    view.set({ alert: "", detail: "", plan: undefined, cases: s?.cases ?? [] });
+    view.set({
+      alert: "",
+      detail: "",
+      plan: undefined,
+      cases: s?.cases ?? [],
+    });
   }, [s?.pin, s?.cases]);
+
   async function choose(r: Run, target: string) {
     if (
       lock.current ||
       !s ||
-      !user ||
       target < r.start_date ||
       target > r.end_date
     )
@@ -184,7 +409,7 @@ export default function App() {
     }
     if (
       !switching &&
-      (user.role !== "state_admin" ||
+      (!hasPermission(user, "replay:run") ||
         (!view.playing &&
           !confirm("Publish a new simulation snapshot for " + target + "?")))
     )
@@ -207,7 +432,7 @@ export default function App() {
         for (let attempt = 0; attempt < 90; attempt++) {
           if (generation.current !== epoch) return;
           const result = await client.fetchQuery({
-            queryKey: ["job", job.job_id],
+            queryKey: ["job", user.user_id, job.job_id],
             staleTime: 0,
             queryFn: ({ signal }) =>
               api.get<{ status: string; error_summary: string }>(
@@ -231,27 +456,27 @@ export default function App() {
           throw Error("Published pointer changed. Reload the run.");
         updated = found;
       }
-      const next = await client.fetchQuery({
+      const nextOverview = await client.fetchQuery({
         queryKey: [
-          "snapshot",
+          "overview",
           user.user_id,
+          user.role,
           updated.simulation_run_id,
           updated.current_inference_run_id,
-          "",
         ],
         staleTime: 0,
-        queryFn: ({ signal }) => api.snapshot(updated, user, signal),
+        queryFn: ({ signal }) => api.loadOverviewSnapshot(updated, user, signal),
       });
       if (generation.current !== epoch) return;
       client.setQueryData(
-        ["runs", user.user_id],
+        ["runs", user.user_id, user.role],
         list.map((x) => (x === r ? updated : x)),
       );
       if (switching) {
         select(list.indexOf(r));
         view.set(initial);
       }
-      publish(next);
+      publish(nextOverview);
     } catch (e) {
       fail(String(e));
       view.set({ playing: false });
@@ -260,6 +485,7 @@ export default function App() {
       wait(false);
     }
   }
+
   useEffect(() => {
     if (!view.playing || busy || !s || !run) return;
     if (s.date >= run.end_date) {
@@ -272,35 +498,36 @@ export default function App() {
     );
     return () => clearTimeout(timer);
   }, [view.playing, view.speed, s?.pin, busy]);
-  if (!["backend", "mock"].includes(mode)) return <p>Invalid VITE_DATA_MODE</p>;
-  if (checking) return <div className="center">Checking session…</div>;
-  if (!user || location.pathname === "/login")
-    return (
-      <Login
-        accept={(u) => {
-          accept(u);
-          navigate("/");
-        }}
-      />
-    );
-  const failure = runs.error || snap.error || geography.error;
-  if (!s || !geography.data || !s.rows.length)
+
+  const failure = runs.error || overviewQuery.error || mockSnap.error || geography.error;
+  if (!s || !geography.data || !s.rows.length) {
     return (
       <div className="center" aria-live="polite">
         {!failure && !s && <div className="skeleton" />}
-        {failure?.message ??
-          (runs.data && !list.length
-            ? "No runs available"
-            : s
-              ? "No districts available"
-              : "Loading surveillance snapshot…")}
-        <button onClick={() => window.location.reload()}>Reload</button>
-        <button onClick={logout}>Sign out</button>
+        <p>
+          {failure?.message ??
+            (runs.data && !list.length
+              ? "No runs available"
+              : s
+                ? "No districts available"
+                : "Loading surveillance snapshot…")}
+        </p>
+        <div className="actions">
+          <button className="control" onClick={() => window.location.reload()}>
+            Reload
+          </button>
+          <button className="control" onClick={logout}>
+            Sign out
+          </button>
+        </div>
       </div>
     );
+  }
+
   const d = s.rows.find((x) => x.id === view.district) ?? s.rows[0];
   const rows = view.district ? [d] : s.rows;
   const admin = user.role === "state_admin";
+
   return (
     <Space.Provider
       value={{
@@ -311,13 +538,24 @@ export default function App() {
         d,
         geo: geography.data,
         admin,
-        canWrite: admin || user.role === "district_officer",
+        canWrite: hasPermission(user, "investigations:write"),
         name: (id) => s.rows.find((x) => x.id === id)?.name ?? id,
         logout,
         runs: list,
         choose,
         busy,
-        reload: () => snap.refetch(),
+        serviceLabel,
+        loadingDistrict:
+          districtDetailQuery.isFetching || bulkQuery.isFetching,
+        requestDistrictDetail: (id: string) => {
+          if (id && !mock && !bulkSupported && !extraDetails[id]) {
+            setRequestedDistrict(id);
+          }
+        },
+        reload: () => {
+          void overviewQuery.refetch();
+          void bulkQuery.refetch();
+        },
       }}
     >
       <DashboardLayout>
@@ -325,9 +563,11 @@ export default function App() {
           <div role="alert" className="warning">
             {error || failure?.message}{" "}
             <button
+              className="control"
               onClick={() => {
                 fail("");
-                runs.refetch();
+                void runs.refetch();
+                void overviewQuery.refetch();
               }}
             >
               Refresh state
@@ -346,5 +586,123 @@ export default function App() {
       </DashboardLayout>
       <Drawers />
     </Space.Provider>
+  );
+}
+
+export default function App({
+  dataMode = defaultMode,
+}: {
+  dataMode?: string;
+} = {}) {
+  const mode = dataMode;
+  const mock = mode === "mock";
+  const serviceLabel = mock ? "Local mock" : "Express API";
+  const [user, accept] = useState<User | null>(
+    mock ? MOCK_ACCOUNTS.state_admin : null,
+  );
+  const [checking, check] = useState(!mock);
+  const view = useView(),
+    navigate = useNavigate(),
+    location = useLocation(),
+    client = useQueryClient();
+  const generation = useRef(0);
+
+  function clear() {
+    generation.current++;
+    api.clearSessionState();
+    void client.cancelQueries();
+    client.clear();
+    accept(null);
+    view.set(initial);
+    navigate("/login", { replace: true });
+  }
+
+  async function logout() {
+    try {
+      if (!mock) await api.post("auth/logout", {});
+    } catch {
+      // Clear local state regardless of remote logout response
+    } finally {
+      clear();
+    }
+  }
+
+  useEffect(() => {
+    if (mode === "backend") {
+      api
+        .get<User>("auth/me")
+        .then(accept)
+        .catch(() => accept(null))
+        .finally(() => check(false));
+    }
+    window.addEventListener("session-ended", clear);
+    return () => window.removeEventListener("session-ended", clear);
+  }, [mode]);
+
+  useEffect(() => {
+    if (!user || mock) return;
+    const timer = setInterval(
+      () => api.rotate().catch(() => clear()),
+      240000,
+    );
+    return () => clearInterval(timer);
+  }, [user, mock]);
+
+  if (!["backend", "mock"].includes(mode)) return <p>Invalid VITE_DATA_MODE</p>;
+  if (checking) return <div className="center">Checking session…</div>;
+
+  if (!user) {
+    if (location.pathname !== "/login") {
+      return (
+        <Navigate
+          to="/login"
+          replace
+          state={{ from: location.pathname + location.search }}
+        />
+      );
+    }
+    return (
+      <Login
+        mock={mock}
+        serviceLabel={serviceLabel}
+        accept={(u) => {
+          generation.current++;
+          void client.cancelQueries();
+          client.clear();
+          view.set(initial);
+          accept(u);
+        }}
+      />
+    );
+  }
+
+  if (location.pathname === "/login") {
+    const from = (location.state as { from?: string } | null)?.from;
+    const dest =
+      from && from !== "/login" && canAccessRoute(user, from)
+        ? from
+        : homeRouteForRole(user.role);
+    return <Navigate to={dest} replace />;
+  }
+
+  if (isReporterRole(user.role)) {
+    return (
+      <ReporterWorkspace
+        user={user}
+        logout={logout}
+        mock={mock}
+        serviceLabel={serviceLabel}
+      />
+    );
+  }
+
+  return (
+    <AnalyticsWorkspace
+      user={user}
+      logout={logout}
+      generation={generation}
+      mock={mock}
+      serviceLabel={serviceLabel}
+    />
   );
 }

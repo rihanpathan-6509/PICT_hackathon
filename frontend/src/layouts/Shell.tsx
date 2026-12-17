@@ -8,6 +8,7 @@ import {
   Layers,
   ShieldCheck,
   ClipboardCheck,
+  ClipboardList,
   Database,
   LayoutDashboard,
   BookOpen,
@@ -26,6 +27,9 @@ import {
   LogOut,
   PanelLeft,
   ChevronDown,
+  FileSpreadsheet,
+  Users,
+  MonitorCheck,
 } from "lucide-react";
 import {
   Sidebar,
@@ -36,26 +40,166 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useTheme } from "@/components/watermelon/medesk-dashboard/components/medesk/theme-provider";
-import { useSpace, useView } from "@/store/view";
-import { shift } from "@/model";
+import { usePortalSpace, useSpace, useView } from "@/store/view";
+import { shift, type User } from "@/model";
 import { dateIST } from "@/services/api";
-export const routes = [
-  ["Command Centre", "/", LayoutDashboard],
-  ["Pulse", "/pulse", Activity],
-  ["Echo", "/echo", Radio],
-  ["Nexus", "/nexus", Network],
-  ["Horizon", "/horizon", ChartNoAxesCombined],
-  ["Prism", "/prism", Layers],
-  ["Shield", "/shield", ShieldCheck],
-  ["Bridge", "/bridge", ClipboardCheck],
-  ["Data Trust", "/data-trust", Database],
-  ["Settings", "/settings", Settings],
-  ["Help & docs", "/help", BookOpen],
-] as const;
+import { hasPermission, homeRouteForRole, isReporterRole } from "@/permissions";
+
+export type NavItem = {
+  label: string;
+  path: string;
+  icon: typeof LayoutDashboard;
+  group: "Overview" | "Intelligence" | "Reporting" | "Response & governance" | "System";
+  visible: (user: User) => boolean;
+};
+
+export const navItems: readonly NavItem[] = [
+  {
+    label: "Command Centre",
+    path: "/",
+    icon: LayoutDashboard,
+    group: "Overview",
+    visible: (u) => hasPermission(u, "analytics:view"),
+  },
+  {
+    label: "Reporting Portal",
+    path: "/portal",
+    icon: ClipboardList,
+    group: "Reporting",
+    visible: (u) => hasPermission(u, "portal:submit"),
+  },
+  {
+    label: "CSV Import",
+    path: "/portal/csv",
+    icon: FileSpreadsheet,
+    group: "Reporting",
+    visible: (u) => hasPermission(u, "portal:submit"),
+  },
+  {
+    label: "Submission History",
+    path: "/portal/history",
+    icon: History,
+    group: "Reporting",
+    visible: (u) => hasPermission(u, "portal:submit"),
+  },
+  {
+    label: "Pulse",
+    path: "/pulse",
+    icon: Activity,
+    group: "Intelligence",
+    visible: (u) => hasPermission(u, "analytics:view"),
+  },
+  {
+    label: "Echo",
+    path: "/echo",
+    icon: Radio,
+    group: "Intelligence",
+    visible: (u) => hasPermission(u, "analytics:view"),
+  },
+  {
+    label: "Nexus",
+    path: "/nexus",
+    icon: Network,
+    group: "Intelligence",
+    visible: (u) => hasPermission(u, "analytics:view"),
+  },
+  {
+    label: "Horizon",
+    path: "/horizon",
+    icon: ChartNoAxesCombined,
+    group: "Intelligence",
+    visible: (u) => hasPermission(u, "analytics:view"),
+  },
+  {
+    label: "Prism",
+    path: "/prism",
+    icon: Layers,
+    group: "Intelligence",
+    visible: (u) => hasPermission(u, "analytics:view"),
+  },
+  {
+    label: "Reporting Monitor",
+    path: "/monitoring",
+    icon: MonitorCheck,
+    group: "Response & governance",
+    visible: (u) => hasPermission(u, "portal:monitor"),
+  },
+  {
+    label: "Shield",
+    path: "/shield",
+    icon: ShieldCheck,
+    group: "Response & governance",
+    visible: (u) => hasPermission(u, "planning:simulate"),
+  },
+  {
+    label: "Bridge",
+    path: "/bridge",
+    icon: ClipboardCheck,
+    group: "Response & governance",
+    visible: (u) => hasPermission(u, "investigations:read"),
+  },
+  {
+    label: "Reporter Accounts",
+    path: "/accounts",
+    icon: Users,
+    group: "Response & governance",
+    visible: (u) => hasPermission(u, "accounts:manage"),
+  },
+  {
+    label: "Data Trust",
+    path: "/data-trust",
+    icon: Database,
+    group: "System",
+    visible: (u) => hasPermission(u, "analytics:view"),
+  },
+  {
+    label: "Settings",
+    path: "/settings",
+    icon: Settings,
+    group: "System",
+    visible: () => true,
+  },
+  {
+    label: "Help & docs",
+    path: "/help",
+    icon: BookOpen,
+    group: "System",
+    visible: () => true,
+  },
+];
+
+// Preserved legacy export for existing references
+export const routes = navItems.map(
+  (item) => [item.label, item.path, item.icon] as const,
+);
+
+function useShellIdentity() {
+  const space = useSpace();
+  const portal = usePortalSpace();
+  if (space) {
+    return {
+      user: space.user,
+      mock: space.mock,
+      logout: space.logout,
+      s: space.s,
+      serviceLabel: space.serviceLabel ?? (space.mock ? "Local mock" : "Express API"),
+    };
+  }
+  return {
+    user: portal.user,
+    mock: portal.mock,
+    logout: portal.logout,
+    s: undefined,
+    serviceLabel: portal.serviceLabel,
+  };
+}
+
 export function DashboardSidebar() {
   const { toggleSidebar, state, setOpenMobile, isMobile } = useSidebar();
-  const { user, mock, logout } = useSpace();
+  const { user, mock, logout } = useShellIdentity();
   const mini = !isMobile && state === "collapsed";
+  const visibleItems = navItems.filter((item) => item.visible(user));
+  let lastGroup = "";
   return (
     <Sidebar collapsible="icon" className="border-r-0!">
       <SidebarHeader className="brand">
@@ -81,32 +225,26 @@ export function DashboardSidebar() {
         )}
       </SidebarHeader>
       <SidebarContent className="navigation">
-        {routes.map(([label, path, Icon], i) =>
-          user.role === "hospital_reporter" && [6, 7].includes(i) ? null : (
-            <div key={label}>
-              {[0, 1, 7, 9].includes(i) && !mini && (
-                <div className="groupTitle">
-                  {
-                    (
-                      {
-                        0: "Overview",
-                        1: "Intelligence",
-                        7: "Response & governance",
-                        9: "System",
-                      } as Record<number, string>
-                    )[i]
-                  }
-                </div>
-              )}
-              <SidebarMenuButton asChild tooltip={label} className="navitem">
-                <NavLink to={path} onClick={() => setOpenMobile(false)}>
+        {visibleItems.map((item) => {
+          const showGroup = !mini && item.group !== lastGroup;
+          lastGroup = item.group;
+          const Icon = item.icon;
+          return (
+            <div key={item.path}>
+              {showGroup && <div className="groupTitle">{item.group}</div>}
+              <SidebarMenuButton asChild tooltip={item.label} className="navitem">
+                <NavLink
+                  to={item.path}
+                  end={item.path === "/" || item.path === "/portal"}
+                  onClick={() => setOpenMobile(false)}
+                >
                   <Icon />
-                  <span>{label}</span>
+                  <span>{item.label}</span>
                 </NavLink>
               </SidebarMenuButton>
             </div>
-          ),
-        )}
+          );
+        })}
       </SidebarContent>
       <SidebarFooter className="profile">
         <Link
@@ -114,12 +252,14 @@ export function DashboardSidebar() {
           onClick={() => setOpenMobile(false)}
           className="avatar"
         >
-          {mock ? "SO" : user.email.slice(0, 2).toUpperCase()}
+          {mock && user.user_id === "demo"
+            ? "SO"
+            : user.email.slice(0, 2).toUpperCase()}
         </Link>
         {!mini && (
           <>
             <div>
-              <b>{mock ? "State officer" : user.user_id}</b>
+              <b>{mock && user.user_id === "demo" ? "State officer" : user.user_id}</b>
               <small>{user.role.replaceAll("_", " ")}</small>
             </div>
             <button aria-label="Sign out" className="icon" onClick={logout}>
@@ -131,8 +271,9 @@ export function DashboardSidebar() {
     </Sidebar>
   );
 }
+
 export function DashboardTopbar() {
-  const { s, user, mock } = useSpace(),
+  const { s, user, mock, serviceLabel } = useShellIdentity(),
     { pathname } = useLocation(),
     { toggleSidebar } = useSidebar();
   const { resolvedTheme, setTheme } = useTheme(),
@@ -140,6 +281,10 @@ export function DashboardTopbar() {
   const [q, query] = useState(""),
     ref = useRef<HTMLInputElement>(null),
     nav = useNavigate();
+
+  const reporter = isReporterRole(user.role);
+  const analyticsAllowed = hasPermission(user, "analytics:view");
+
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") {
@@ -151,32 +296,40 @@ export function DashboardTopbar() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
-  const notificationsOpen = pathname.replace(/\/+$/, "") === "/notifications";
+
+  const cleanPath = pathname.replace(/\/+$/, "") || "/";
+  const notificationsOpen = cleanPath === "/notifications";
+  const matchedNav = navItems.find(
+    (x) => x.path === cleanPath && x.visible(user),
+  );
   const title =
-    routes.find((x) => x[1] === pathname)?.[0] ??
-    pathname.slice(1).split("/")[0];
+    matchedNav?.label ??
+    (cleanPath === "/notifications"
+      ? "Notifications"
+      : cleanPath.slice(1).split("/")[0] || "Workspace");
+
+  const visibleRoutes = navItems.filter((item) => item.visible(user));
   const results = [
-    ...routes
-      .filter(
-        (r) =>
-          user.role !== "hospital_reporter" ||
-          !["Bridge", "Shield"].includes(r[0]),
-      )
-      .map((r) => ({ label: r[0], go: () => nav(r[1]) })),
-    ...s.rows.map((r) => ({
-      label: r.name,
-      go: () => set({ district: r.id, detail: r.id }),
-    })),
+    ...visibleRoutes.map((r) => ({ label: r.label, go: () => nav(r.path) })),
+    ...(analyticsAllowed && s
+      ? s.rows.map((r) => ({
+          label: r.name,
+          go: () => set({ district: r.id, detail: r.id }),
+        }))
+      : []),
   ]
     .filter((r) => r.label.toLowerCase().includes(q.toLowerCase()))
     .slice(0, 8);
+
+  const dataModeLabel = s?.mode ?? (mock ? "mock" : "connected");
+
   return (
     <header className="top">
       <button aria-label="Menu" className="mobile icon" onClick={toggleSidebar}>
         <PanelLeft />
       </button>
-      <Link to="/" className="crumb">
-        Maharashtra
+      <Link to={homeRouteForRole(user.role)} className="crumb">
+        {reporter ? "Reporting Portal" : "Maharashtra"}
       </Link>
       <ChevronRight className="crumb" size={14} />
       <b>{title}</b>
@@ -184,8 +337,8 @@ export function DashboardTopbar() {
         <Search size={16} />
         <input
           ref={ref}
-          aria-label="Search district or page"
-          placeholder="Search district or page"
+          aria-label={reporter ? "Search portal pages" : "Search district or page"}
+          placeholder={reporter ? "Search portal pages" : "Search district or page"}
           value={q}
           onChange={(e) => query(e.target.value)}
           onKeyDown={(e) => {
@@ -216,11 +369,12 @@ export function DashboardTopbar() {
           </div>
         )}
       </div>
-      {!mock && (
-        <span className="mode" title={"Express · " + s.mode}>
-          {s.mode}
-        </span>
-      )}
+      <span
+        className="mode"
+        title={`Service: ${serviceLabel} · Data mode: ${dataModeLabel} (fictional demo)`}
+      >
+        {serviceLabel} · {dataModeLabel}
+      </span>
       <button
         aria-label="Theme"
         className="icon"
@@ -228,23 +382,28 @@ export function DashboardTopbar() {
       >
         {resolvedTheme === "dark" ? <Sun /> : <Moon />}
       </button>
-      <Link
-        to={notificationsOpen ? "/" : "/notifications"}
-        className="icon notify"
-        aria-label={notificationsOpen ? "Back to Command Centre" : "Notifications"}
-        title={notificationsOpen ? "Back to Command Centre" : "Notifications"}
-      >
-        <Bell />
-        {s.alerts.length > 0 && <i />}
-      </Link>
+      {analyticsAllowed && s && (
+        <Link
+          to={notificationsOpen ? "/" : "/notifications"}
+          className="icon notify"
+          aria-label={notificationsOpen ? "Back to Command Centre" : "Notifications"}
+          title={notificationsOpen ? "Back to Command Centre" : "Notifications"}
+        >
+          <Bell />
+          {s.alerts.length > 0 && <i />}
+        </Link>
+      )}
       <Link to="/settings" className="avatar" aria-label="Officer profile">
-        {mock ? "SO" : user.email.slice(0, 2).toUpperCase()}
+        {mock && user.user_id === "demo"
+          ? "SO"
+          : user.email.slice(0, 2).toUpperCase()}
       </Link>
     </header>
   );
 }
+
 export function Selector() {
-  const { s } = useSpace(),
+  const { s, requestDistrictDetail } = useSpace(),
     { district, set } = useView();
   return (
     <label className="control district">
@@ -252,7 +411,11 @@ export function Selector() {
       <select
         aria-label="District"
         value={district}
-        onChange={(e) => set({ district: e.target.value })}
+        onChange={(e) => {
+          const val = e.target.value;
+          set({ district: val });
+          if (val) requestDistrictDetail?.(val);
+        }}
       >
         <option value="">All districts</option>
         {[...s.rows]
@@ -267,11 +430,16 @@ export function Selector() {
     </label>
   );
 }
+
 export function Replay() {
-  const { s, runs, choose, busy, admin, mock } = useSpace(),
-    { playing, speed, set } = useView();
-  const run = runs.find((r) => r.simulation_run_id === s.run)!;
-  const disabled = busy || (!mock && !admin);
+  const space = useSpace();
+  const { playing, speed, set } = useView();
+  if (!space) return null;
+  const { s, runs, choose, busy, user, mock } = space;
+  const run = runs.find((r) => r.simulation_run_id === s.run) ?? runs[0];
+  if (!run) return null;
+  const canReplay = hasPermission(user, "replay:run");
+  const disabled = busy || (!mock && !canReplay);
   const fraction =
     (Date.parse(s.date) - Date.parse(run.start_date)) /
     Math.max(1, Date.parse(run.end_date) - Date.parse(run.start_date));
@@ -304,7 +472,7 @@ export function Replay() {
         <button
           className="icon"
           aria-label="Previous day"
-          disabled={disabled || playing || s.date === run.start_date}
+          disabled={disabled || playing || s.date <= run.start_date}
           onClick={() => choose(run, shift(s.date, -1))}
         >
           <ChevronLeft />
@@ -312,7 +480,7 @@ export function Replay() {
         <button
           className="play"
           aria-label={playing ? "Pause" : "Play"}
-          disabled={!playing && (disabled || s.date === run.end_date)}
+          disabled={!playing && (disabled || s.date >= run.end_date)}
           onClick={() => {
             if (
               !playing &&
@@ -328,7 +496,7 @@ export function Replay() {
         <button
           className="icon"
           aria-label="Next day"
-          disabled={disabled || playing || s.date === run.end_date}
+          disabled={disabled || playing || s.date >= run.end_date}
           onClick={() => choose(run, shift(s.date, 1))}
         >
           <ChevronRight />

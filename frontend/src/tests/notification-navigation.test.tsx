@@ -19,6 +19,7 @@ const context: Context = {
     email: "officer@demo.local",
     role: "state_admin",
     district_ids: [],
+    facility_ids: [],
   },
   geo,
   mock: true,

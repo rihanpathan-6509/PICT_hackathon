@@ -161,6 +161,7 @@ try {
         model_statuses: { horizon: "unavailable" },
         quality_flags: [],
       });
+    if (path === "dashboard") return error(404);
     if (["clusters", "alerts", "investigations", "facilities"].includes(path))
       return reply([]);
     violations.push("undocumented request " + path);
