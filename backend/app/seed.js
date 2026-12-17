@@ -1,3 +1,4 @@
+import { stageReportingSnapshot } from './services/reportSnapshots.js';
 import bcrypt from 'bcrypt';
 import { pathToFileURL } from 'node:url';
 import db from './models/index.js';
@@ -18,7 +19,21 @@ export async function seed(password) {
     422,
     'Set DEMO_PASSWORD to 12–72 bytes',
   );
-  if (await db.runs.exists(run)) return;
+  if (await db.runs.exists(run)) {
+    if (!(await db.runs.exists({ simulation_run_id: 'run_portal' }))) {
+      const existing = await db.users
+        .findOne({ user_id: 'demo_hospital_reporter' })
+        .select('+password_hash')
+        .lean();
+      check(
+        existing && (await bcrypt.compare(password, existing.password_hash)),
+        403,
+        'Use the existing demo password',
+      );
+      await transaction(() => seedPortal(existing.password_hash));
+    }
+    return;
+  }
   const password_hash = await bcrypt.hash(password, 12);
   await transaction(async () => {
     const demo = await db.runs.create({
@@ -32,7 +47,7 @@ export async function seed(password) {
       state_version: 0,
       pending_job: 'job_demo',
     });
-    for (const role of roles)
+    for (const role of roles.filter((r) => r !== 'laboratory_reporter'))
       await db.users.create({
         role,
         user_id: 'demo_' + role,
@@ -199,6 +214,7 @@ export async function seed(password) {
       evidence_refs: ['alert_inf_demo_001'],
       notes: 'Illustrative mock review',
     });
+    await seedPortal(password_hash);
   });
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -210,4 +226,87 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   } finally {
     await db.runs.db.close();
   }
+}
+
+async function seedPortal(password_hash) {
+  const scope = { simulation_run_id: 'run_portal', data_mode: 'mock' };
+  const district_id = 'DEMO-D01',
+    end = '2023-09-21';
+  await db.users.create({
+    user_id: 'demo_laboratory_reporter',
+    email_normalized: 'laboratory_reporter@demo.invalid',
+    password_hash,
+    active: true,
+    role: 'laboratory_reporter',
+    district_ids: [district_id],
+    facility_ids: ['DEMO-L01'],
+  });
+  await db.facilities.create({
+    ...ref,
+    district_id,
+    facility_id: 'DEMO-L01',
+    name: 'Demo laboratory 1',
+    facility_type: 'laboratory',
+    location: null,
+    operational_from: start_date,
+    capabilities: ['lab'],
+    synthetic: true,
+  });
+  const versions = {
+    feature_version: 'district-day-v2',
+    config_version: 'foundation-v1',
+    graph_version: 'portal-v1',
+    snapshot_version: 'portal-v1',
+  };
+  const job_id = 'job_portal_initial';
+  const demo = await db.runs.create({
+    ...scope,
+    ...versions,
+    start_date,
+    end_date: end,
+    interactive: true,
+    district_ids: [district_id],
+    state_version: 0,
+    pending_job: job_id,
+  });
+  const schedules = [];
+  for (let date = start_date; date <= end; date = shift(date, 1)) {
+    for (const channel of ['hospital', 'resources', 'lab']) {
+      const facility_id = channel === 'lab' ? 'DEMO-L01' : 'DEMO-F01';
+      schedules.push({
+        ...scope,
+        report_id: [facility_id, channel, date].join('_'),
+        district_id,
+        facility_id,
+        channel,
+        period_start: date,
+        period_end: date,
+        eligible: true,
+        due_at: new Date(date + 'T17:00:00Z'),
+      });
+    }
+  }
+  await db.schedules.insertMany(schedules);
+  await db.manifests.create({
+    ...scope,
+    manifest_id: 'portal_manifest',
+    source_name: 'Fictional reporting schedules',
+    version: 'portal-v1',
+    path_or_uri: 'mock://portal',
+    checksum: hash(JSON.stringify(schedules)),
+    row_count: schedules.length,
+    limitations: ['Reporting metrics only', 'No confirmed episode totals'],
+  });
+  const job = await db.inferences.create({
+    ...scope,
+    ...versions,
+    job_id,
+    inference_run_id: 'inf_portal_initial',
+    as_of_timestamp: cutoff(start_date),
+    expected_state_version: 0,
+    idempotency_key: 'seed',
+    lease_id: 'seed',
+    status: 'running',
+  });
+  await publish(demo, job, await stageReportingSnapshot(demo, job));
 }

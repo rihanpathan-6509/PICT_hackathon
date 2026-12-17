@@ -2207,6 +2207,884 @@
           ]
         }
       ]
+    },
+    {
+      "name": "6 · Hospital and laboratory portal",
+      "item": [
+        {
+          "name": "Sign in as hospital_reporter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hospital_reporter@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('hospital_reporter'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read assigned hospital deadlines",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/reports/schedules?simulation_run_id=run_portal&facility_id=DEMO-F01&from=2023-09-18&to=2023-09-18"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Hospital schedules',()=>pm.expect(data.length).to.eql(2));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit daily clinical observations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-portal-clinical"
+              }
+            ],
+            "url": "{{base_url}}/api/reports/hospital",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_portal\",\n  \"report_id\": \"DEMO-F01_hospital_2023-09-18\",\n  \"revision\": 1,\n  \"facility_id\": \"DEMO-F01\",\n  \"channel\": \"hospital\",\n  \"period_start\": \"2023-09-18\",\n  \"period_end\": \"2023-09-18\",\n  \"submitted_at\": \"2023-09-18T16:00:00Z\",\n  \"is_nil\": false,\n  \"payload\": {\n    \"fever_visits\": 145,\n    \"suspected_dengue_visits\": 46,\n    \"admissions\": 15,\n    \"discharges\": 9,\n    \"outpatient_visits\": 330,\n    \"emergency_visits\": 22,\n    \"dengue_admissions\": 8,\n    \"referrals\": 2\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Server acceptance',()=>pm.expect(data.accepted_at).to.eql('2023-09-18T16:00:00Z'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download resource template",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/reports/template?channel=resources"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Resource header',()=>pm.expect(pm.response.text()).to.include('staffed_beds'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validate resource CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-reports-import-preview"
+              }
+            ],
+            "url": "{{base_url}}/api/reports/import/preview",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_portal\",\n  \"filename\": \"resources.csv\",\n  \"channel\": \"resources\",\n  \"csv\": \"report_id,revision,facility_id,period_start,period_end,submitted_at,is_nil,staffed_beds,occupied_beds,dengue_occupied_beds,stock_units,physical_beds,operational_beds,available_staff,diagnostic_kits\\nDEMO-F01_resources_2023-09-18,1,DEMO-F01,2023-09-18,2023-09-18,2023-09-18T16:00:00Z,false,90,95,12,120,120,100,18,60\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Ready with shortage',()=>pm.expect(data.rows[0].warnings).to.include('OCCUPANCY_EXCEEDS_STAFFED'));",
+                  "pm.variables.set('batch_id',data.batch_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Explicitly accept the CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-reports-import-confirm"
+              }
+            ],
+            "url": "{{base_url}}/api/reports/import/confirm",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_portal\",\n  \"batch_id\": \"{{batch_id}}\",\n  \"confirm\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Atomic acceptance',()=>pm.expect(data.accepted_rows).to.eql(1));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as laboratory_reporter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"laboratory_reporter@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('laboratory_reporter'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit diagnostic results",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-portal-lab"
+              }
+            ],
+            "url": "{{base_url}}/api/reports/lab",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_portal\",\n  \"report_id\": \"DEMO-L01_lab_2023-09-18\",\n  \"revision\": 1,\n  \"facility_id\": \"DEMO-L01\",\n  \"channel\": \"lab\",\n  \"period_start\": \"2023-09-18\",\n  \"period_end\": \"2023-09-18\",\n  \"submitted_at\": \"2023-09-18T16:00:00Z\",\n  \"is_nil\": false,\n  \"payload\": {\n    \"test_order_id\": \"ORDER-PORTAL-01\",\n    \"confirmation_event_id\": \"EVENT-PORTAL-01\",\n    \"valid_tests\": 30,\n    \"positive_tests\": 9,\n    \"negative_tests\": 21,\n    \"tests_ordered\": 36,\n    \"tests_completed\": 32,\n    \"invalid_tests\": 1,\n    \"inconclusive_tests\": 1,\n    \"pending_tests\": 4,\n    \"test_type\": \"mixed\",\n    \"ns1_tests\": 20,\n    \"igm_tests\": 10,\n    \"elisa_tests\": 4,\n    \"rt_pcr_tests\": 2\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Valid denominator',()=>pm.expect(data.positivity).to.eql(0.3));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "See accepted laboratory history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/reports/history?simulation_run_id=run_portal&channel=lab"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Scoped history',()=>pm.expect(data[0].facility_id).to.eql('DEMO-L01'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as state_admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"state_admin@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('state_admin'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List reporter accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/reporting/accounts?simulation_run_id=run_portal"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject assignment to an unknown facility",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-reporting-accounts-save"
+              }
+            ],
+            "url": "{{base_url}}/api/reporting/accounts/save",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_portal\",\n  \"user_id\": \"demo_laboratory_reporter\",\n  \"facility_ids\": [\n    \"UNKNOWN\"\n  ],\n  \"active\": true,\n  \"expected_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Close portal reporting day",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-portal-close"
+              }
+            ],
+            "url": "{{base_url}}/api/replay/day",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_portal\",\n  \"target_date\": \"2023-09-18\",\n  \"expected_state_version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 202', () => pm.response.to.have.status(202));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.set('job_id', data.job_id);",
+                  "pm.variables.set('portal_pin',data.inference_run_id);",
+                  "pm.variables.set('attempt',0);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wait for portal reporting snapshot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/jobs/{{job_id}}?simulation_run_id=run_portal"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "const attempt = Number(pm.variables.get('attempt')) + 1;",
+                  "pm.variables.set('attempt', attempt);",
+                  "if (['queued', 'running'].includes(data.status) && attempt < 30) {",
+                  "  setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), 500);",
+                  "} else {",
+                  "  pm.test('Job completed', () => pm.expect(data.status).to.be.oneOf(['succeeded','partial']));",
+                  "}",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign in as district_officer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"district_officer@demo.invalid\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Correct role', () => pm.expect(data.role).to.eql('district_officer'));",
+                  "pm.variables.set('csrf', data.csrf_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inspect reporting completeness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/reporting/DEMO-D01?simulation_run_id=run_portal&inference_run_id={{portal_pin}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('All three obligations accepted',()=>pm.expect(data.completeness).to.eql(1));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inspect surveillance evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/surveillance/DEMO-D01?simulation_run_id=run_portal&inference_run_id={{portal_pin}}&from=2023-09-18"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Observed evidence only',()=>{",
+                  "  pm.expect(data[0].fever_cases).to.eql(145);",
+                  "  pm.expect(data[0].positivity).to.eql(0.3);",
+                  "  pm.expect(data[0].reported_cases).to.eql(null);",
+                  "});",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open an officer-led investigation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "postman-v1-portal-case"
+              }
+            ],
+            "url": "{{base_url}}/api/investigation/plan",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"simulation_run_id\": \"run_portal\",\n  \"inference_run_id\": \"{{portal_pin}}\",\n  \"district_id\": \"DEMO-D01\",\n  \"assigned_user_id\": \"demo_district_officer\",\n  \"alert_id\": null,\n  \"notes\": \"Review the rise in reported fever visits and laboratory positivity.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.test('Human review without a model alert',()=>pm.expect(data.alert_id).to.eql(null));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out · 6",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf}}"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/logout",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "{",
+                  "const body = pm.response.json();",
+                  "const data = body.data;",
+                  "pm.variables.unset('csrf');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -2227,6 +3105,7 @@
         "type": "text/javascript",
         "exec": [
           "pm.test('JSON envelope and request ID', function () {",
+          "  if ((pm.response.headers.get('Content-Type') || '').includes('text/csv')) return;",
           "  const body = pm.response.json();",
           "  pm.expect(body.meta.request_id).to.match(/^req_/);",
           "  if (pm.response.code >= 400) {",

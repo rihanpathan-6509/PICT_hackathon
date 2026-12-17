@@ -7,7 +7,13 @@ export const cutoff = (date) => new Date(date + 'T23:59:59+05:30');
 export const shift = (date, days) =>
   new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10);
 export const iso = (time) => new Date(time).toISOString().replace('.000Z', 'Z');
-export const roles = ['state_admin', 'district_officer', 'hospital_reporter', 'analyst'];
+export const roles = [
+  'state_admin',
+  'district_officer',
+  'hospital_reporter',
+  'laboratory_reporter',
+  'analyst',
+];
 export const engines = ['pulse', 'echo', 'nexus', 'horizon', 'prism', 'shield'];
 export const features =
   `case_count_input fever_input positivity_input cases_missing fever_missing lab_missing reporting_completeness cases_lag_1 cases_lag_7 cases_mean_7 cases_mean_28 cases_std_28 case_growth_smoothed seasonal_deviation_z cases_per_100k rainfall_mm temperature_c humidity_pct rainfall_prior_14_mean rainfall_lag_14 season_sin season_cos neighbor_mean_cases_per_100k population`.split(

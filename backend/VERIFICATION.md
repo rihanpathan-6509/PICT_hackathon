@@ -1,4 +1,20 @@
-# Stage 3 verification
+# Reporting portal verification
+
+| Executed | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Backend baseline at 52500bf | 45 | 0 | 0 |
+| Updated Vitest suite across five files | 59 | 0 | 0 |
+| Newman fresh seed, 80 requests including polling, assertions counted below | 236 | 0 | 0 |
+| Newman repeat on the same database, 79 requests | 234 | 0 | 0 |
+| Live Python HTTP harness, including portal Echo checks | 1 | 0 | 0 |
+
+The automated suite used Node 24 and a disposable MongoDB 8 replica set. All 41 OpenAPI operations have collection coverage. The 14 new tests cover the five roles, assigned profiles, deadline states, invalid counts, CSV templates, rejection history, atomic rollback, conflicting corrections, stale and expired previews, occupancy warnings, NIL versus partial reports, duplicate identifiers, scoped account changes, safe CSV export, as-of aggregates and a human-led investigation.
+
+An initial collection run exposed missing location metadata on the seeded lab. After the fix, a fresh seed passed the collection. The number of polling requests varies by worker timing. The fresh run passed 236 assertions and the repeat passed 234. The live FastAPI harness exercised the existing Pulse, Echo and Nexus fixture and also checked the portal aggregate payload with the actual Echo service. See [reproduction steps](ML_COMPATIBILITY.md#reproduce-the-actual-http-test).
+
+The [portal demo](REPORTING_PORTAL_INTEGRATION.md#end-to-end-demonstration) uses fictional data. Real identifier issuance and episode linkage, full feature preparation, production model outputs, frontend rendering, the complete Docker stack and live data deployment remain unverified. No production service or frontend was deployed.
+
+## Previous Stage 3 verification
 
 The baseline was Backend commit `432b7ae`. The private API comparison used the separate AIML revision `f008f37`. Tests used fictional fixtures only.
 

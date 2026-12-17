@@ -1,5 +1,18 @@
 import { z } from 'zod';
-import { key, day, count, ratio, level, priority, district, pinned } from './public.js';
+import {
+  reportChannel,
+  reporterRole,
+  scheduleStatus,
+  payloads,
+  key,
+  day,
+  count,
+  ratio,
+  level,
+  priority,
+  district,
+  pinned,
+} from './public.js';
 import { roles, engines } from '../core/utils.js';
 const string = z.string(),
   boolean = z.boolean(),
@@ -134,7 +147,49 @@ const user = z.object({
   facility_ids: ids,
   csrf_token: string,
 });
-const report = z.object({ report_id: key, revision: count, acceptance_status: key });
+const reportScope = {
+  report_id: key,
+  facility_id: key,
+  ...district,
+  period_start: day,
+  period_end: day,
+  channel: reportChannel,
+};
+const report = z.object({
+  ...reportScope,
+  revision: count,
+  acceptance_status: key,
+  submitted_at: instant,
+  received_at: instant,
+  accepted_at: instant.nullable(),
+  warnings: ids,
+  is_nil: boolean,
+  late: boolean,
+  partial: boolean,
+  positivity: ratio,
+  source: key,
+  batch_id: key.nullable(),
+});
+const historyRow = report.extend({ payload: z.union(Object.values(payloads)) });
+const account = z.object({
+  user_id: key,
+  email: z.email(),
+  role: reporterRole,
+  facility_ids: ids,
+  district_ids: ids,
+  active: boolean,
+  version: count,
+});
+const totals = {
+  batch_id: key,
+  total_rows: count,
+  valid_rows: count,
+  invalid_rows: count,
+  duplicate_rows: count,
+  accepted_rows: count,
+  rejected_rows: count,
+};
+
 const job = z.object({ job_id: key, status: key, inference_run_id: key });
 export const status = z.enum(['ok', 'partial', 'unavailable']);
 export const statuses = z.object(
@@ -168,6 +223,54 @@ const delivery = allocation.extend({
 });
 const movement = change.extend({ ...district, dispatched_units: count, received_units: count });
 export const responses = {
+  'reports/schedules': list(
+    z.object({
+      ...reportScope,
+      due_at: instant,
+      clock: instant,
+      status: scheduleStatus,
+      latest_revision: count,
+      next_revision: count,
+      missing: boolean,
+      late: boolean,
+      can_submit: boolean,
+    }),
+  ),
+  'reports/history': list(
+    z.union([
+      historyRow,
+      z.object({
+        ...reportScope,
+        acceptance_status: z.literal('rejected'),
+        revision: nullable,
+        recorded_at: instant,
+        reason: string,
+        request_id: key,
+      }),
+    ]),
+  ),
+  'reports/template': string,
+  'reporting/accounts': list(account),
+  'reporting/accounts/save': account,
+  'reports/import/preview': z.object({
+    ...totals,
+    status: z.enum(['ready', 'rejected']),
+    expires_at: instant,
+    rows: list(
+      z.object({
+        row: count,
+        status: z.enum(['valid', 'invalid', 'duplicate']),
+        errors: list(string),
+        warnings: ids,
+        report_id: key.nullable(),
+      }),
+    ),
+  }),
+  'reports/import/confirm': z.object({
+    ...totals,
+    status: z.literal('confirmed'),
+    reports: list(report),
+  }),
   'bridge/reassign': change.extend({ assigned_user_id: key }),
   'bridge/revise': change.extend({ allocations: list(allocation), unmet_demand: count }),
   'bridge/dispatch': movement,
@@ -258,6 +361,10 @@ export const responses = {
       date: day,
       reported_cases: nullable,
       fever_cases: nullable,
+      suspected_dengue_visits: nullable.optional(),
+      dengue_admissions: nullable.optional(),
+      valid_tests: nullable.optional(),
+      positive_tests: nullable.optional(),
       positivity: ratio,
       reporting_completeness: ratio,
     }),

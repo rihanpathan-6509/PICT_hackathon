@@ -1,3 +1,5 @@
+import { portalRead, template } from '../services/portal.js';
+import { isReporter, interactive } from '../services/reports.js';
 import { readBridge } from '../services/workflow.js';
 import db from '../models/index.js';
 import { check, allowed, scope, iso, shift, localDay, pick } from '../core/utils.js';
@@ -51,6 +53,7 @@ async function overview(ctx, district_id) {
 }
 export async function readApi(path, { user, params, query }) {
   const q = queries[path].parse(query);
+  if (path === 'reports/template') return { data: template(user, q.channel) };
   if (path === 'simulation-runs') {
     const runs = await read(
       db.runs,
@@ -72,6 +75,8 @@ export async function readApi(path, { user, params, query }) {
     return { data: { ...job, error_summary: job.error_summary ?? null } };
   }
   const run = await getRun(user, q.simulation_run_id);
+  if (path.startsWith('reports/') || path === 'reporting/accounts')
+    return portalRead(path, run, q, user);
   const ctx = await context(run, q.inference_run_id);
   if (path.startsWith('bridge/')) return readBridge(path, ctx, q, user);
   const { filter, meta, date, observed, snap } = ctx;
@@ -104,7 +109,10 @@ export async function readApi(path, { user, params, query }) {
       operational_from: { $lte: date },
       $or: [{ operational_to: null }, { operational_to: { $gte: date } }],
     };
-    if (user.role === 'hospital_reporter') where.facility_id = { $in: user.facility_ids };
+    if (isReporter(user)) {
+      where.facility_id = { $in: user.facility_ids };
+      where.capabilities = user.role === 'laboratory_reporter' ? 'lab' : 'hospital';
+    }
     return page(db.facilities, where, { facility_id: 1 });
   }
   if (path === 'districts')
@@ -208,7 +216,12 @@ export async function readApi(path, { user, params, query }) {
         quality_flags: snap.quality_flags,
         coverage: {
           districts: await db.districts.countDocuments({ district_id }),
-          observed: await db.surveillance.countDocuments({ ...observed, district_id, date }),
+          observed: await db.surveillance.countDocuments({
+            ...observed,
+            district_id,
+            date,
+            ...(interactive(run) ? { completeness: { $gt: 0 } } : {}),
+          }),
         },
         model_statuses: snap.engine_statuses,
       });

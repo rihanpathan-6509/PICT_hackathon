@@ -1,0 +1,1 @@
+report_id,revision,facility_id,period_start,period_end,submitted_at,is_nil,test_order_id,confirmation_event_id,valid_tests,positive_tests,test_type,ns1_tests,igm_tests,elisa_tests,rt_pcr_tests,tests_ordered,tests_completed,negative_tests,pending_tests,invalid_tests,inconclusive_tests

@@ -1,3 +1,5 @@
+import { interactive } from '../services/reports.js';
+import { stageReportingSnapshot } from '../services/reportSnapshots.js';
 import db from '../models/index.js';
 import { check, ApiError, hash, id, cutoff, localDay, shift, engines } from '../core/utils.js';
 import { transaction } from '../db/connect.js';
@@ -7,6 +9,12 @@ import { buildRequest } from '../services/observations.js';
 export async function enqueue(run, body, key) {
   const { target_date, expected_state_version } = body;
   check(target_date >= run.start_date && target_date <= run.end_date, 422, 'Date outside run');
+  if (interactive(run))
+    check(
+      target_date === shift(localDay(run.current_as_of_timestamp), 1),
+      409,
+      'Advance exactly one reporting day',
+    );
   const job_id = id('job'),
     inference_run_id = id('inf');
   const result = await db.runs.updateOne(
@@ -166,6 +174,10 @@ export async function workOnce(client, logger) {
       409,
       'Replay versions changed',
     );
+    if (interactive(run)) {
+      await transaction(async () => publish(run, job, await stageReportingSnapshot(run, job)));
+      return true;
+    }
     const input = await buildRequest(run, job);
     const input_hash = hash(JSON.stringify(input));
     const locked = await db.inferences.updateOne(

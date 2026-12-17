@@ -1,17 +1,17 @@
 # EpiWatch API integration
 
-Start the local demo and seed the database with the [Linux or Windows setup guide](DEPLOYMENT.md). The initial run covers 17–19 September 2023. All facilities, reports and scores in this guide are fictional.
+Start the local demo and seed the database with the [Linux or Windows setup guide](DEPLOYMENT.md). The original run_demo covers 17–19 September 2023. See the [portal guide](REPORTING_PORTAL_INTEGRATION.md) for the separate run_portal scenario. All facilities, reports and scores in this guide are fictional.
 
 ## Run the Postman collection
 
 1. Import [EpiWatch.postman_collection.json](postman/EpiWatch.postman_collection.json) into Postman desktop. Use a disposable demo database. The collection submits reports, creates and reviews a case and allocation, and changes the current replay date.
 2. Set `demo_password` locally to the value of DEMO_PASSWORD in backend/.env. Keep the password out of shared variables, exports and version control. Leave the cookie jar enabled.
 3. Check `base_url` (default http://127.0.0.1:4000) and `origin` (default http://localhost:5173). Use the server's APP_ORIGIN value for Origin. The collection allows loopback HTTP destinations only.
-4. Run the **entire collection in order**, one iteration, with the Collection Runner. Run-local variables carry CSRF tokens, job IDs and versions across folders. The replay check polls at most 30 times. The final request signs the hospital reporter out.
+4. Run the **entire collection in order**, one iteration, with the Collection Runner. Run-local variables carry CSRF tokens, job IDs and versions across folders. The replay check polls at most 30 times. The final request signs the district officer out.
 
-The 56 collection items cover all 34 v1 operations. A run makes additional calls while polling. Four deliberate errors check an unsupported horizon (422), reuse of a command key with different stock (409), access after logout (401) and access outside a reporter's district (403). These should pass their assertions.
+The 78 collection items cover all 41 v1 operations. A run makes additional calls while polling. Five deliberate errors check an unsupported horizon (422), reuse of a command key with different stock (409), access after logout (401), access outside a reporter's district (403) and an unknown assignment (422). These should pass their assertions.
 
-The demo pins the original snapshot for stable reads. It reuses the same keys for fixture writes, so rerunning with the same seed replays those responses. Replay uses the latest state version and alternates between September 18 and 19. If another user already edited those report revisions, use a fresh demo database. Keep real and shared databases separate from this test.
+The demo pins the original snapshot for stable reads. It reuses the same keys for fixture writes, so rerunning with the same seed replays those responses. Replay for run_demo uses the latest state version and alternates between September 18 and 19. If another user already edited those report revisions, use a fresh demo database. Keep real and shared databases separate from this test.
 
 ## Browser session
 
@@ -148,7 +148,8 @@ Prefix paths with `/api/` except for `/health`. After login, `/api/docs/` and `/
 | Planning evidence | forecast/{district_id}, resources/{district_id}, risk/{district_id}, data-quality | simulate, allocate |
 | Investigations | investigations, investigations/{id} | investigation/plan, reviews |
 | Bridge | bridge/progress, bridge/audit | bridge/reassign, bridge/revise, bridge/dispatch, bridge/receive |
-| Hospital submissions | | reports/hospital, reports/lab, reports/resources |
+| Reporting portal | reports/schedules, reports/history, reports/template | reports/hospital, reports/lab, reports/resources, reports/import/preview, reports/import/confirm |
+| Reporter administration | reporting/accounts | reporting/accounts/save |
 
 ## Nine dashboard examples
 

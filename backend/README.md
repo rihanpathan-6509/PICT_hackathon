@@ -1,12 +1,18 @@
 # EpiWatch backend
 
-This branch implements the v1 Express API with the approved Stage 3 Bridge extensions. It replaces the older FastAPI/PostgreSQL backend plan in the repository overview. Express owns browser access, authorization, workflow state and publication. Python is a private dependency for simulation runs.
+This branch implements the v1 Express API with the approved Bridge and reporting portal extensions. It replaces the older FastAPI/PostgreSQL backend plan in the repository overview. Express owns browser access, authorization, workflow state and publication. Python is a private dependency for simulation runs.
 
 The included data is fictional. The scores are illustrative and have no clinical or operational validity.
 
 [Frontend integration and examples](INTEGRATION.md) · [Postman collection](postman/EpiWatch.postman_collection.json) · [Bridge workflow contract](BRIDGE_PROPOSALS.md)
 
 [Windows and Linux setup](DEPLOYMENT.md) · [Dataset mappings](DATASETS.md) · [Python compatibility](ML_COMPATIBILITY.md) · [Test results](VERIFICATION.md)
+
+## Hospital and lab portals
+
+Use the [reporting integration guide](REPORTING_PORTAL_INTEGRATION.md) for role-based pages, form fields, assigned schedules, NIL, revisions, account management, import validation and the [end-to-end demo](REPORTING_PORTAL_INTEGRATION.md#end-to-end-demonstration). CSV templates are available for [clinical](templates/hospital.csv), [diagnostic](templates/lab.csv) and [resource](templates/resources.csv) reports.
+
+The new run_portal demo is separate from run_demo. Rerun the development seed with the original password to add it to an older Stage 3 database. Select run_portal and run folder 6 of the Postman collection. Clinical and diagnostic submissions enter the next reporting snapshot after a state admin advances the day. Reported metrics remain separate from model predictions.
 
 ## Run a local demo
 
@@ -23,13 +29,14 @@ curl -sS http://127.0.0.1:4000/health
 
 The initializer creates a private local .env once and refuses to overwrite an existing file. If you already have an .env, fill the blank secret fields using independent random values. The seed runs once per database and never resets existing passwords. The demo uses one replica set member, a persistent volume, and no published MongoDB port. This setup is for a private development machine only. Allow enough free disk space for the images, database journal and MongoDB's index builds.
 
-The four fictional sign-ins use the generated DEMO_PASSWORD. Keep it local.
+The five fictional sign-ins use the generated DEMO_PASSWORD. Keep it local.
 
 | Email | Access |
 | --- | --- |
 | state_admin@demo.invalid | State views, replay, scenarios, investigations, allocation proposals, reviews and dispatch |
 | district_officer@demo.invalid | DEMO-D01 views, scenarios and investigations, reassignment and district receipt |
-| hospital_reporter@demo.invalid | Assigned facility DEMO-F01, report submission and revisions |
+| hospital_reporter@demo.invalid | DEMO-F01 clinical, resources and authorized in-house laboratory schedules |
+| laboratory_reporter@demo.invalid | DEMO-L01 diagnostics and corrections |
 | analyst@demo.invalid | Read-only views for both demo districts |
 
 Check login and the Command Centre using the same shell. Keep the cookie jar private.
@@ -96,9 +103,9 @@ app/services/imports.js accepts a trusted local CSV, Parquet or GeoJSON partitio
 
 ## Integration status
 
-The API has 34 operations including the six [Bridge extensions](BRIDGE_PROPOSALS.md). Run the migration before accepting writes on an existing replica set. Express also creates indexes on startup. Finish old queued jobs before upgrading because Stage 3 expects pinned configuration and graph versions.
+The API has 41 operations including seven reporting additions and the six [Bridge extensions](BRIDGE_PROPOSALS.md). Run the migration before accepting writes on an existing replica set. Express also creates indexes on startup. Finish old queued jobs before upgrading because Stage 3 expects pinned configuration and graph versions.
 
-- Final source mappings, event deduplication across partitions, cutoff promotion and model artifact approval remain pending. The reporting API stores validated submissions separately from historical totals.
+- Final source mappings, event deduplication across partitions, cutoff promotion and model artifact approval remain pending. The reporting demo publishes as-of aggregates. Operational promotion needs owner-approved schedules, episode linkage and feature snapshots.
 - The live Python fixture covered Pulse, Echo and Nexus. Horizon, Prism and Shield still require owner-provided implementations and integration tests. The current allocation demo uses the earliest known staff gap for each district.
 - The frontend build and production deployment are external. For production, provision a secured replica set, trusted proxy settings, HTTPS and managed secrets. Disable demo accounts. The local rate limiter and replay worker target a single instance.
 

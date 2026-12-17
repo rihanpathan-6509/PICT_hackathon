@@ -46,3 +46,7 @@ The harness reuses the owner's Nexus IntegrationTests setup, temporary mock Puls
 The live test at the reviewed revision passed with the 16 February 2023 fixture. Responses included two Pulse rows (smoke-v1), Echo history (echo-v1) and one Nexus cluster (nexus-v1). The previous September pin stayed readable. The upstream reference JSON also passed validation. Horizon, Prism and Shield reported unavailable. This test verifies integration with illustrative fixtures only.
 
 The AIML owner still needs to confirm deployable model versions and checksums, supported Python and scikit-learn versions for those artifacts, the mounted ledger and graph, operational evidence units and eventual successful Shield responses. CPU, memory, latency and batch limits need testing at final scale. The service configuration is aligned with the reviewed source. Owner sign-off and a production deployment remain pending.
+
+## Portal interface check
+
+The live harness also starts an independent instance of the same private service with aggregate Echo enabled and no run_demo ledger or model artifacts. It signs in as both reporters, submits the portal examples, publishes the next reporting day and passes the resulting aggregate DTO through the authenticated HTTP client. Echo returned 2/3 completeness with the resource row missing. The full Postman workflow includes that row and yields 3/3. The separate HTTP test never replaces the portal's published metrics.

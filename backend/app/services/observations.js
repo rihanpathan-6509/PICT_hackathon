@@ -2,9 +2,9 @@ import { featureSchema } from '../validators/ml.js';
 import { check, shift, localDay, iso, pick } from '../core/utils.js';
 import db from '../models/index.js';
 import { runKey, districtResources } from '../repositories/context.js';
-export async function dueReports(run, asOf, from) {
+export async function dueSchedules(run, asOf, from) {
   const scoped = runKey(run);
-  const schedules = await db.schedules.aggregate([
+  return db.schedules.aggregate([
     {
       $match: {
         ...scoped,
@@ -30,13 +30,37 @@ export async function dueReports(run, asOf, from) {
           },
           { $sort: { revision: -1 } },
           { $limit: 1 },
-          { $project: { accepted_at: 1 } },
+          {
+            $project: {
+              accepted_at: 1,
+              payload_ref: 1,
+              revision: 1,
+              field_completeness: 1,
+              warnings: 1,
+            },
+          },
         ],
         as: 'events',
       },
     },
-    { $project: { district_id: 1, period_end: 1, facility_id: 1, due_at: 1, events: 1 } },
+    {
+      $project: {
+        district_id: 1,
+        period_end: 1,
+        facility_id: 1,
+        channel: 1,
+        report_id: 1,
+        due_at: 1,
+        events: 1,
+      },
+    },
+    { $sort: { period_end: 1, district_id: 1, report_id: 1 } },
   ]);
+}
+export async function dueReports(run, asOf, from) {
+  return summarizeReports(await dueSchedules(run, asOf, from));
+}
+export function summarizeReports(schedules) {
   const groups = new Map();
   for (const { district_id, period_end: date, facility_id, due_at, events } of schedules) {
     const k = district_id + '/' + date;

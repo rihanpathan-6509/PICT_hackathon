@@ -65,7 +65,7 @@ describe('EpiWatch', () => {
     await request(app).get('/health').expect(200);
     await request(app).get('/api/overview').expect(401);
     const spec = (await state.agent.get('/api/openapi.json').expect(200)).body;
-    expect(Object.keys(spec.paths)).toHaveLength(34);
+    expect(Object.keys(spec.paths)).toHaveLength(41);
     await Parser.validate(spec);
     await state.agent.get('/api/auth/me').expect(200);
     await state.post('auth/register', { role: admin }).expect(404);

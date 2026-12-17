@@ -50,10 +50,16 @@ export function createApp(config, client = createClient(config), logger = pino()
     express.json({ limit: '64kb' }),
     cookieParser(),
   );
+  app.use('/api/reports/import', limiter(30));
   const send = (path) => async (req, res) => {
     const { data, meta } = await readApi(path, req);
     const parsed = responses[path].safeParse(JSON.parse(JSON.stringify(data)));
     if (!parsed.success) throw Error('Stored record violates response contract');
+    if (path === 'reports/template')
+      return res
+        .attachment(req.query.channel + '.csv')
+        .type('text/csv')
+        .send(parsed.data);
     res.json({
       data: parsed.data,
       meta: { request_id: req.request_id, status: 'ok', quality_flags: [], ...meta },
@@ -95,7 +101,7 @@ export function createApp(config, client = createClient(config), logger = pino()
   for (const path of Object.keys(queries)) app.get('/api/' + path, send(path));
   for (const path of Object.keys(commands))
     app.post('/api/' + path, async (req, res) => {
-      const { data, meta, http_status } = await command(path, req, client);
+      const { data, meta, http_status } = await command(path, req, client, config.secret);
       success(req, res, data, meta, http_status);
     });
   app.use((req, res, next) => next(new ApiError(404, 'Unknown route')));

@@ -8,6 +8,7 @@ import { connect, migrate } from '../app/db/connect.js';
 import { seed } from '../app/seed.js';
 import { createApp } from '../app/api/app.js';
 import { createClient } from '../app/clients/ml.js';
+import { buildRequest } from '../app/services/observations.js';
 import { workOnce } from '../app/workers/replay.js';
 import { normalizeResult, inferenceRequest } from '../app/validators/ml.js';
 const sort = (rows) =>
@@ -100,9 +101,8 @@ try {
   await db.events.insertMany(revisions.map((r) => ({ ...r, payload_ref: r.report_id })));
   const origin = 'http://localhost:5173',
     logger = pino({ level: 'warn' });
-  const agent = request.agent(
-    createApp({ origin, secret: randomUUID(), secure: false }, client, logger),
-  );
+  const app = createApp({ origin, secret: randomUUID(), secure: false }, client, logger);
+  const agent = request.agent(app);
   const auth = await agent
     .post('/api/auth/login')
     .send({ email: 'state_admin@demo.invalid', password })
@@ -143,6 +143,50 @@ try {
     'Express replay, Mongo publication, historical pin and partial reads passed',
     result.model_versions,
   );
+  // Exercise the new aggregate contract independently of publication.
+  const portal = { simulation_run_id: 'run_portal' };
+  const collection = JSON.parse(readFileSync('postman/EpiWatch.postman_collection.json', 'utf8'));
+  for (const [role, channel] of [
+    ['hospital_reporter', 'hospital'],
+    ['laboratory_reporter', 'lab'],
+  ]) {
+    const reporter = request.agent(app);
+    const session = await reporter
+      .post('/api/auth/login')
+      .send({ email: role + '@demo.invalid', password })
+      .expect(200);
+    const body = collection.item
+      .flatMap((group) => group.item)
+      .filter((item) => item.request.url.endsWith('/reports/' + channel))
+      .map((item) => JSON.parse(item.request.body.raw))
+      .find((row) => row.simulation_run_id === portal.simulation_run_id);
+    await reporter
+      .post('/api/reports/' + channel)
+      .set({
+        Origin: origin,
+        'X-CSRF-Token': session.body.data.csrf_token,
+        'Idempotency-Key': randomUUID(),
+      })
+      .send(body)
+      .expect(200);
+  }
+  const queued = await agent
+    .post('/api/replay/day')
+    .set({ Origin: origin, 'X-CSRF-Token': auth.body.data.csrf_token, 'Idempotency-Key': randomUUID() })
+    .send({ ...portal, target_date: '2023-09-18', expected_state_version: 1 })
+    .expect(202);
+  await workOnce(client, logger);
+  const portalJob = await db.inferences.findOne({ job_id: queued.body.data.job_id }).lean();
+  assert.equal(portalJob.status, 'partial');
+  const payload = await buildRequest(await db.runs.findOne(portal).lean(), portalJob);
+  assert.equal(payload.observations.at(-1).features.positivity_input, 0.3);
+  const echo = await createClient({ ...options, mlUrl: process.env.PORTAL_ML_URL }).invoke(
+    'infer',
+    payload,
+  );
+  assert.equal(echo.echo[0].completeness, 2 / 3);
+  assert.equal(echo.engine_statuses.pulse.status, 'unavailable');
+  console.log('Portal submissions and as-of aggregates accepted by real HTTP Echo, coverage 2/3');
 } finally {
   if (db.runs.db.name === dbName) await db.runs.db.dropDatabase();
   await db.runs.db.close();

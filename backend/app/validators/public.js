@@ -24,7 +24,26 @@ const paged = {
 const filter = { ...common, district_id: key.optional() };
 const range = { from: day.optional(), to: day.optional() };
 const forecast = z.strictObject({ ...common, horizon_days: z.coerce.number().pipe(horizon).default(7) });
+export const reportChannel = z.enum(['hospital', 'lab', 'resources']);
+export const reporterRole = z.enum(['hospital_reporter', 'laboratory_reporter']);
+const reportFilter = {
+  ...run,
+  ...paged,
+  ...range,
+  facility_id: key.optional(),
+  district_id: key.optional(),
+  channel: reportChannel.optional(),
+  report_id: key.optional(),
+};
+export const scheduleStatus = z.enum(['upcoming', 'due', 'overdue', 'completed', 'partial', 'nil']);
 export const queries = {
+  'reports/schedules': z.strictObject({ ...reportFilter, status: scheduleStatus.optional() }),
+  'reports/history': z.strictObject({
+    ...reportFilter,
+    outcome: z.enum(['accepted', 'rejected']).default('accepted'),
+  }),
+  'reports/template': z.strictObject({ channel: reportChannel }),
+  'reporting/accounts': z.strictObject({ ...run, ...paged }),
   'bridge/progress': z.strictObject({ ...common, target_id: key }),
   'bridge/audit': z.strictObject({
     ...common,
@@ -55,14 +74,26 @@ export const queries = {
   'jobs/:job_id': z.strictObject({ simulation_run_id: key.optional() }),
 };
 const fields = (names) => Object.fromEntries(names.split(' ').map((k) => [k, count.nullable()]));
+const optionalFields = (names) =>
+  Object.fromEntries(Object.entries(fields(names)).map(([k, v]) => [k, v.optional()]));
 export const payloads = {
-  hospital: z.strictObject(fields('fever_visits suspected_dengue_visits admissions discharges')),
+  hospital: z.strictObject({
+    ...fields('fever_visits suspected_dengue_visits admissions discharges'),
+    ...optionalFields('outpatient_visits emergency_visits dengue_admissions referrals deaths'),
+  }),
   lab: z.strictObject({
     test_order_id: key.nullable(),
     confirmation_event_id: key.nullable(),
     ...fields('valid_tests positive_tests'),
+    test_type: z.enum(['NS1', 'IgM', 'ELISA', 'RT-PCR', 'mixed', 'other']).nullable().optional(),
+    ...optionalFields(
+      'ns1_tests igm_tests elisa_tests rt_pcr_tests tests_ordered tests_completed negative_tests pending_tests invalid_tests inconclusive_tests',
+    ),
   }),
-  resources: z.strictObject(fields('staffed_beds occupied_beds dengue_occupied_beds stock_units')),
+  resources: z.strictObject({
+    ...fields('staffed_beds occupied_beds dengue_occupied_beds stock_units'),
+    ...optionalFields('physical_beds operational_beds available_staff diagnostic_kits'),
+  }),
 };
 function report(channel) {
   return z
@@ -78,21 +109,78 @@ function report(channel) {
       is_nil: z.boolean(),
       payload: payloads[channel],
     })
-    .refine((b) => {
+    .superRefine((b, ctx) => {
       const p = b.payload;
-      const counts = Object.entries(p)
-        .filter(([k]) => !k.endsWith('_id'))
-        .map(([, v]) => v);
-      const exceeds = (a, b) => a != null && b != null && a > b;
-      return (
-        b.period_start <= b.period_end &&
-        (!b.is_nil || counts.every((n) => n === 0)) &&
-        !exceeds(p.positive_tests, p.valid_tests) &&
-        !exceeds(p.dengue_occupied_beds, p.occupied_beds) &&
-        !exceeds(p.occupied_beds, p.staffed_beds) &&
-        (channel !== 'lab' ||
-          ((!p.valid_tests || p.test_order_id) && (!p.positive_tests || p.confirmation_event_id)))
-      );
+      const issue = (field, message) =>
+        ctx.addIssue({
+          code: 'custom',
+          path: field === 'period_end' ? [field] : ['payload', field],
+          message,
+        });
+      if (b.period_start > b.period_end) issue('period_end', 'Period ends before it starts');
+      if (b.is_nil)
+        for (const [k, v] of Object.entries(p)) {
+          if (k === 'test_type') continue;
+          if (k.endsWith('_id') ? v !== null : v !== 0)
+            issue(k, 'NIL requires explicit zero counts and no identifiers');
+        }
+      for (const [a, c] of [
+        ['dengue_admissions', 'admissions'],
+        ['dengue_occupied_beds', 'occupied_beds'],
+        ['staffed_beds', 'operational_beds'],
+        ['operational_beds', 'physical_beds'],
+        ['staffed_beds', 'physical_beds'],
+        ['positive_tests', 'valid_tests'],
+        ['negative_tests', 'valid_tests'],
+        ['valid_tests', 'tests_completed'],
+        ['tests_completed', 'tests_ordered'],
+        ['pending_tests', 'tests_ordered'],
+        ['valid_tests', 'tests_ordered'],
+      ]) {
+        if (p[a] != null && p[c] != null && p[a] > p[c]) issue(a, 'Exceeds ' + c);
+      }
+      if (channel !== 'lab') return;
+      if (
+        (p.valid_tests ||
+          p.tests_ordered ||
+          p.tests_completed ||
+          p.pending_tests ||
+          p.positive_tests ||
+          p.negative_tests ||
+          p.invalid_tests ||
+          p.inconclusive_tests ||
+          p.ns1_tests ||
+          p.igm_tests ||
+          p.elisa_tests ||
+          p.rt_pcr_tests) &&
+        !p.test_order_id
+      )
+        issue('test_order_id', 'Order reference required');
+      if (p.positive_tests && !p.confirmation_event_id)
+        issue('confirmation_event_id', 'Confirmation reference required');
+      if (p.confirmation_event_id && !p.positive_tests)
+        issue('confirmation_event_id', 'Positive result required');
+      const balance = (total, parts) => {
+        if (p[total] == null) return;
+        const values = parts.map((k) => p[k]);
+        const sum = values.reduce((n, v) => n + (v ?? 0), 0);
+        if (sum > p[total] || (values.every((v) => v != null) && sum !== p[total]))
+          issue(total, 'Inconsistent with ' + parts.join(' + '));
+      };
+      const validLower = p.valid_tests ?? (p.positive_tests ?? 0) + (p.negative_tests ?? 0);
+      const completedLower = validLower + (p.invalid_tests ?? 0) + (p.inconclusive_tests ?? 0);
+      if (p.tests_completed != null && completedLower > p.tests_completed)
+        issue('tests_completed', 'Results exceed completions');
+      if (p.tests_ordered != null && completedLower + (p.pending_tests ?? 0) > p.tests_ordered)
+        issue('tests_ordered', 'Results and pending exceed orders');
+      balance('valid_tests', ['positive_tests', 'negative_tests']);
+      balance('tests_completed', ['valid_tests', 'invalid_tests', 'inconclusive_tests']);
+      balance('tests_ordered', ['tests_completed', 'pending_tests']);
+      if (p.negative_tests != null && p.positive_tests != null && p.valid_tests == null)
+        issue('valid_tests', 'Supply the sum of positive and negative results');
+      for (const k of ['ns1_tests', 'igm_tests', 'elisa_tests', 'rt_pcr_tests'])
+        if (p[k] != null && p.tests_ordered != null && p[k] > p.tests_ordered)
+          issue(k, 'Exceeds orders');
     });
 }
 const assumptions = z
@@ -111,7 +199,42 @@ const change = {
   reason: z.string().trim().min(1).max(2000),
 };
 const movement = z.strictObject({ ...change, ...district, units: count.min(1) });
+const assignments = z
+  .array(key)
+  .min(1)
+  .max(50)
+  .refine((v) => new Set(v).size === v.length);
 export const commands = {
+  'reporting/accounts/save': z.union([
+    z.strictObject({
+      ...run,
+      email: login.shape.email,
+      password: login.shape.password.min(12),
+      role: reporterRole,
+      facility_ids: assignments,
+    }),
+    z.strictObject({
+      ...run,
+      user_id: key,
+      expected_version: count.positive(),
+      active: z.boolean(),
+      facility_ids: assignments,
+    }),
+  ]),
+  'reports/import/preview': z.strictObject({
+    ...run,
+    channel: reportChannel,
+    filename: z
+      .string()
+      .max(128)
+      .regex(/^[a-z0-9_-]+[.]csv$/i),
+    csv: z
+      .string()
+      .min(1)
+      .max(32768)
+      .refine((s) => Buffer.byteLength(s) <= 32768),
+  }),
+  'reports/import/confirm': z.strictObject({ ...run, batch_id: key, confirm: z.literal(true) }),
   'bridge/reassign': z.strictObject({ ...change, assigned_user_id: key }),
   'bridge/revise': z.strictObject({
     ...change,

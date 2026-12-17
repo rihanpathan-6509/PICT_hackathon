@@ -1,6 +1,7 @@
 """Run from an AIML checkout with the owner's test dependencies and LFS fixture."""
 import os
 import csv
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import socket
@@ -21,35 +22,45 @@ def table(name):
         return list(csv.DictReader(stream))
 
 
+@contextmanager
+def serve(settings):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        server = uvicorn.Server(uvicorn.Config(create_app(settings), log_level="warning"))
+        thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(200):
+                if server.started:
+                    break
+                time.sleep(.05)
+            else:
+                raise RuntimeError("FastAPI startup failed")
+            yield f"http://127.0.0.1:{sock.getsockname()[1]}"
+        finally:
+            server.should_exit = True
+            thread.join(timeout=10)
+
+
 def main():
     if not os.environ.get("TEST_MONGODB_URI"):
         raise RuntimeError("Set TEST_MONGODB_URI to a disposable replica set")
     try:
         Fixture.setUpClass()
-        with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 0))
-            server = uvicorn.Server(uvicorn.Config(create_app(Fixture.settings), log_level="warning"))
-            thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
-            thread.start()
-            try:
-                for _ in range(200):
-                    if server.started:
-                        break
-                    time.sleep(.05)
-                else:
-                    raise RuntimeError("FastAPI startup failed")
-                env = dict(os.environ, NEXUS_REFERENCE=str(Path.cwd() / "reports/validation/nexus_mock_response.json"),
-                           ML_URL=f"http://127.0.0.1:{sock.getsockname()[1]}",
-                           ML_TOKEN=Fixture.settings.token.get_secret_value())
-                subprocess.run(["node", "tests/live-aiml.mjs"], env=env, check=True,
-                               cwd=Path(__file__).resolve().parents[1],
-                               input=json.dumps({
-                                   "input": Fixture.requests[5].model_dump(mode="json"),
-                                   **{name: table(name) for name in ("schedule", "revisions")}
-                               }), text=True)
-            finally:
-                server.should_exit = True
-                thread.join(timeout=10)
+        # The fixture's private ledger and model artifacts belong exclusively to run_demo.
+        portal = Fixture.settings.model_copy(update={
+            "echo_manifest": None, "pulse_version": None, "nexus_graph": None,
+        })
+        with serve(Fixture.settings) as ml, serve(portal) as echo:
+            env = dict(os.environ, ML_URL=ml, PORTAL_ML_URL=echo,
+                       NEXUS_REFERENCE=str(Path.cwd() / "reports/validation/nexus_mock_response.json"),
+                       ML_TOKEN=Fixture.settings.token.get_secret_value())
+            subprocess.run(["node", "tests/live-aiml.mjs"], env=env, check=True,
+                           cwd=Path(__file__).resolve().parents[1],
+                           input=json.dumps({
+                               "input": Fixture.requests[5].model_dump(mode="json"),
+                               **{name: table(name) for name in ("schedule", "revisions")}
+                           }), text=True)
     finally:
         Fixture.doClassCleanups()
 

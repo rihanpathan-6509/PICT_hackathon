@@ -51,7 +51,10 @@ export function specification() {
     const result = {
       [route === 'replay/day' ? 202 : 200]: {
         description: 'Success',
-        content: content(success, route === 'overview' ? mockOverview : null),
+        content:
+          route === 'reports/template'
+            ? { 'text/csv': { schema: { type: 'string' } } }
+            : content(success, route === 'overview' ? mockOverview : null),
       },
     };
     for (const code of [400, 401, 403, 404, 409, 422, 429, 500, 503])
@@ -68,7 +71,7 @@ export function specification() {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'EpiWatch API', version: '1.1.0' },
+    info: { title: 'EpiWatch API', version: '1.2.0' },
     paths,
     components: {
       securitySchemes: Object.fromEntries(
