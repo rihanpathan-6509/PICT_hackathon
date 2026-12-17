@@ -1,0 +1,55 @@
+{
+  "status": "reviewed_with_limitations",
+  "original_manifest_verified": true,
+  "population_rows": 36,
+  "new_files": [
+    {
+      "filename": "district_population.csv",
+      "bytes": 4462,
+      "sha256": "741d1f5d7c746f53fe3caab40ae93b594ddcbc30e93a4adc05a53f80791ec19f"
+    },
+    {
+      "filename": "district_name_crosswalk.csv",
+      "bytes": 1572,
+      "sha256": "312aa4048b6821e9f2b9014247bda2096f648096eeed340d3af4efd498fa2428"
+    },
+    {
+      "filename": "healthcare_reporting_areas.csv",
+      "bytes": 2684,
+      "sha256": "a7bbd4d928ecb1ca6d8ed843253608306081da7e3b5dfaf1fa482c3a4a55f674"
+    },
+    {
+      "filename": "healthcare_aggregate_totals.csv",
+      "bytes": 615,
+      "sha256": "460f52003b809aef9f6a3863d260808a553ffe93558aabe103edcc237a94539c"
+    },
+    {
+      "filename": "sentinel_hospitals_maharashtra.csv",
+      "bytes": 4676,
+      "sha256": "7abc8acc63cdea18eaecfbfd65f53acd03e903bfe52e96626dbc8e4cfc0053ef"
+    },
+    {
+      "filename": "osm_unmatched_district_review.csv",
+      "bytes": 503,
+      "sha256": "5ab940fcd12286ee84601b45dc59efb8d41fbcce647bedaaefb0b9002a50cb35"
+    },
+    {
+      "filename": "README_review.md",
+      "bytes": 2472,
+      "sha256": "9937736b7bc14a3cd4e87f8a520022f7b1c3622c2de349f804c70819604195b2"
+    }
+  ],
+  "sentinel_verified_rows": 51,
+  "sentinel_pdf_verification": {
+    "filename": "SSH-Dengue-Chikungunya-869.pdf",
+    "sha256": "97e992d30e43c129b748321d70c8828215f510a70088e39ccf427e9e5319a57d",
+    "source_pages": [
+      9,
+      10
+    ],
+    "source_year": 2025,
+    "serials_match": true,
+    "names_match": true,
+    "district_mapping": "not independently verified"
+  }
+}

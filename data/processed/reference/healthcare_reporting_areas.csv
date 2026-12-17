@@ -1,0 +1,36 @@
+reporting_area,boundary_district_name,boundary_shape_id,geography_scope,Sub-Centres,Primary Health Centres,Dispensaries,Sub-District Hospitals,District Hospitals,General Hospitals,Women Hospitals,Rural Hospitals
+Brihan Mumbai,,,combined Mumbai City and Suburban,,,,0,0,1,0,0
+Thane,Thane,76128533B74859418903113,district,191,33,9,3,1,2,1,6
+Palghar,Palghar,76128533B37148244536449,district,315,46,34,3,0,0,0,9
+Raigad,Raigarh,76128533B99895802074414,district,288,55,11,6,1,0,0,9
+Ratnagiri,Ratnagiri,76128533B8575303957680,district,378,68,0,3,0,0,1,8
+Sindhudurg,Sindhudurg,76128533B39238815774480,district,248,38,10,4,0,0,1,6
+Nashik,Nashik,76128533B50056157736049,district,592,112,31,6,1,1,1,23
+Dhule,Dhule,76128533B25344721013980,district,232,41,15,2,1,0,1,6
+Nandurbar,Nandurbar,76128533B61304308285665,district,293,61,19,2,0,0,1,12
+Jalgaon,Jalgaon,76128533B40156838070,district,443,78,20,3,0,0,1,19
+Ahilyanagar,Ahmadnagar,76128533B47816398970283,district,565,98,9,3,1,0,0,22
+Pune,Pune,76128533B71380851181380,district,543,108,33,6,1,0,1,23
+Satara,Satara,76128533B93152786731267,district,414,84,26,3,1,0,0,15
+Sangli,Sangli,76128533B9892158671522,district,357,69,17,3,0,0,0,12
+Solapur,Solapur,76128533B62490300334729,district,434,77,6,3,1,0,1,16
+Kolhapur,Kolhapur,76128533B66719908763317,district,413,82,29,5,0,1,0,15
+Chhatrapati Sambhajinagar,Aurangabad,76128533B39329594544563,district,279,53,12,3,1,0,0,10
+Jalna,Jalna,76128533B55603381222870,district,223,44,9,1,1,1,0,9
+Parbhani,Parbhani,76128533B27609096170969,district,215,37,11,2,0,0,0,7
+Hingoli,Hingoli,76128533B86424887513424,district,139,24,8,2,1,0,1,3
+Beed,Bid,76128533B5215906594478,district,296,56,21,3,1,0,2,11
+Nanded,Nanded,76128533B63783580004876,district,383,70,19,6,1,0,1,12
+Dharashiv,Osmanabad,76128533B20474666262371,district,216,45,10,5,0,0,0,7
+Latur,Latur,76128533B98050240849249,district,252,51,8,1,0,1,1,11
+Buldhana,Buldana,76128533B70021405538438,district,282,56,75,1,1,2,1,14
+Akola,Akola,76128533B12380735325851,district,179,31,31,1,0,0,1,5
+Washim,Washim,76128533B59866172845044,district,159,27,12,1,1,0,1,6
+Amravati,Amravati,76128533B63815467309300,district,340,59,105,6,1,0,2,8
+Yavatmal,Yavatmal,76128533B61814103412294,district,450,67,25,3,0,0,1,15
+Wardha,Wardha,76128533B37486272752374,district,183,32,31,2,1,0,0,8
+Nagpur,Nagpur,76128533B3026318797185,district,317,56,63,2,1,0,1,11
+Bhandara,Bhandara,76128533B14243635342908,district,193,33,33,2,1,0,0,7
+Gondia,Gondiya,76128533B76286653784168,district,258,45,34,1,0,0,0,10
+Chandrapur,Chandrapur,76128533B31342633028465,district,342,65,27,4,0,0,0,10
+Gadchiroli,Gadchiroli,76128533B36958871695926,district,376,52,48,3,1,0,1,9

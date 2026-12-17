@@ -1,0 +1,146 @@
+{
+  "status": "generated_pending_review",
+  "sources": {
+    "adm1": {
+      "filename": "geoBoundaries-IND-ADM1.geojson",
+      "bytes": 46172362,
+      "sha256": "dd6318049544f0d13df2c66a53698e98be4f8b08c13916cce31933cf08dd4c40"
+    },
+    "adm2": {
+      "filename": "geoBoundaries-IND-ADM2.geojson",
+      "bytes": 48607442,
+      "sha256": "f7d1fdc9f969f3d46866f9f10a5ea1a0f7c4e02bdc0e8cc32e390bbb7bf5d657"
+    },
+    "adm3": {
+      "filename": "geoBoundaries-IND-ADM3.geojson",
+      "bytes": 106488759,
+      "sha256": "1df8e2ecc2e9727f7c7d74a2c7eb967e4bc453fc55018466c36d9a4003733466"
+    },
+    "facilities": {
+      "filename": "healthcare_facilities.csv",
+      "bytes": 1474,
+      "sha256": "ecf6a4e5d3c43eeda5defeefff8a49b43202766ac91f73e3b28a07ab416cdc32"
+    },
+    "population": {
+      "filename": "maharashtra_district_population.pdf",
+      "bytes": 14573,
+      "sha256": "6ce70f85a5644e8be371572dac2a7bffd5c1880d33c84891566ff5bea814e3dc"
+    },
+    "sentinels": {
+      "filename": "SSH-Dengue-Chikungunya-869.pdf",
+      "bytes": 145652,
+      "sha256": "97e992d30e43c129b748321d70c8828215f510a70088e39ccf427e9e5319a57d"
+    },
+    "osm": {
+      "filename": "western-zone-261209-free.shp.zip",
+      "bytes": 510397422,
+      "sha256": "6d7f3f63c99498d14f64d62247eab13d376a5b95b0ad1504170c0a334bd27b7b"
+    }
+  },
+  "results": {
+    "boundaries": {
+      "state": 1,
+      "districts": 36,
+      "talukas": 357
+    },
+    "osm": {
+      "rows": 11717,
+      "layers": [
+        {
+          "layer": "gis_osm_pois_a_free_1.shp",
+          "selected_rows": 627
+        },
+        {
+          "layer": "gis_osm_pois_free_1.shp",
+          "selected_rows": 11090
+        }
+      ],
+      "unmatched_district": 3
+    },
+    "population_review_rows": 38,
+    "sentinel_review_rows": 1033
+  },
+  "warnings": [
+    "3 OSM rows have no unambiguous ADM2 match.",
+    "OSM POIs are reference candidates, not a complete facility registry or verified unique hospitals. Point/polygon duplicates may remain. Retain attribution: © OpenStreetMap contributors (ODbL).",
+    "district_population: 38 extracted candidate rows. Review original PDF, headers, units, Maharashtra-only rows, merged cells and completeness before creating canonical CSV. No OCR performed.",
+    "sentinel_hospitals: 1033 extracted candidate rows. Review original PDF, headers, units, Maharashtra-only rows, merged cells and completeness before creating canonical CSV. No OCR performed."
+  ],
+  "outputs": [
+    {
+      "filename": "district_population_review.csv",
+      "bytes": 2019,
+      "sha256": "dfb2654354791bd7da42e3bea799c02fe4f7e3057ec1456b72f238b88c7a8a5b"
+    },
+    {
+      "filename": "district_population_source_text.txt",
+      "bytes": 1861,
+      "sha256": "08335a2f28dd3d0ae6ddf1758d370d66d36d589083a90cf90357b5e2f155b829"
+    },
+    {
+      "filename": "districts_boundary_index.csv",
+      "bytes": 1602,
+      "sha256": "8c9190f7787c755a6cf9a00f9c63850627dc93d5d9f24f3efbb10df6cbd00840"
+    },
+    {
+      "filename": "healthcare_facilities.csv",
+      "bytes": 1474,
+      "sha256": "ecf6a4e5d3c43eeda5defeefff8a49b43202766ac91f73e3b28a07ab416cdc32"
+    },
+    {
+      "filename": "maharashtra_districts.geojson",
+      "bytes": 424949,
+      "sha256": "07b4fc1690c202ab26a278c6d567def0d72539ba3b5f13168b2d7d2bd0f9442f"
+    },
+    {
+      "filename": "maharashtra_districts.parquet",
+      "bytes": 1244554,
+      "sha256": "27764eb7d890cab0f86c46ee478a72c03e6b6daf89a287d843cad52887046ca5"
+    },
+    {
+      "filename": "maharashtra_state.geojson",
+      "bytes": 225996,
+      "sha256": "0f6df50ff8d9857d890173f3d24f7343d3d188f0cc92139273167e84d4c577cf"
+    },
+    {
+      "filename": "maharashtra_state.parquet",
+      "bytes": 1046243,
+      "sha256": "d1beac5ebf814cad69e4436b4b3ded8b34629b09cfd9f37877f3c1495f3e10bc"
+    },
+    {
+      "filename": "maharashtra_talukas.parquet",
+      "bytes": 2530297,
+      "sha256": "b9f57ab8588ffabf826464082b1e2be80180d49004a82e1c1af19da5948e86ff"
+    },
+    {
+      "filename": "osm_healthcare_facilities.csv",
+      "bytes": 1595785,
+      "sha256": "60797aa93b26b9c8a12b8dba7c79cd7e343443e12d9190302daf4fd2fde8789d"
+    },
+    {
+      "filename": "osm_healthcare_facilities.parquet",
+      "bytes": 655163,
+      "sha256": "0cd36c2f964336aa8ccbcbc008261ffdb46b8c7aaaffafda483800317b83301f"
+    },
+    {
+      "filename": "sentinel_hospitals_review.csv",
+      "bytes": 51176,
+      "sha256": "33de0b304a5f4dacfa84626ea82c9c3f58b72582f1a8e2b1772879170748adfc"
+    },
+    {
+      "filename": "sentinel_hospitals_source_text.txt",
+      "bytes": 39017,
+      "sha256": "e4c4dfa5666ece36c6bdd1f55fc0fc84633e2e10fe8f8d6db12b427a7c1fb9f5"
+    },
+    {
+      "filename": "state_boundary_index.csv",
+      "bytes": 104,
+      "sha256": "be5bd83a1c825dfdb0c30c75e735ec68ce0d71145639030d3c3195c493d628fc"
+    },
+    {
+      "filename": "talukas_boundary_index.csv",
+      "bytes": 15144,
+      "sha256": "d99e7a41aec345ce3b5be234d08e09a5b6e524738b6602579eaeeca6aacf0746"
+    }
+  ]
+}

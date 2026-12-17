@@ -1,0 +1,8 @@
+reporting_area,boundary_district_name,boundary_shape_id,geography_scope,Sub-Centres,Primary Health Centres,Dispensaries,Sub-District Hospitals,District Hospitals,General Hospitals,Women Hospitals,Rural Hospitals
+Konkan Division,,,aggregate,1420,240,64,19,2,3,3,38
+Nashik Division,,,aggregate,2125,390,94,16,3,1,4,82
+Pune Division,,,aggregate,2161,420,111,20,3,1,2,81
+Chhatrapati Sambhajinagar Division,,,aggregate,2003,380,98,23,5,1,6,70
+Amravati Division,,,aggregate,1410,240,248,12,3,2,6,48
+Nagpur Division,,,aggregate,1669,283,236,14,4,0,2,55
+Maharashtra State,,,aggregate,10788,1953,851,104,20,8,23,374

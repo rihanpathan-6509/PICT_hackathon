@@ -1,0 +1,4 @@
+osm_id,code,fclass,name,source_layer,osm_geometry_type,source,longitude,latitude,boundary_district_name
+1362261969,2110,hospital,Dodamarg Gramin Rugnalaya,gis_osm_pois_a_free_1.shp,Polygon,OpenStreetMap / Geofabrik,73.96591418180677,15.68759805,
+7622195189,2110,hospital,J. K. Hospital,gis_osm_pois_free_1.shp,Point,OpenStreetMap / Geofabrik,72.9726645,20.3233705,
+7622195198,2111,clinic,Nirav Dental and Cosmetic Clinic,gis_osm_pois_free_1.shp,Point,OpenStreetMap / Geofabrik,72.9648558,20.321594,
