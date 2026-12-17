@@ -151,6 +151,7 @@ export function DashboardTopbar() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+  const notificationsOpen = pathname.replace(/\/+$/, "") === "/notifications";
   const title =
     routes.find((x) => x[1] === pathname)?.[0] ??
     pathname.slice(1).split("/")[0];
@@ -228,9 +229,10 @@ export function DashboardTopbar() {
         {resolvedTheme === "dark" ? <Sun /> : <Moon />}
       </button>
       <Link
-        to="/notifications"
+        to={notificationsOpen ? "/" : "/notifications"}
         className="icon notify"
-        aria-label="Notifications"
+        aria-label={notificationsOpen ? "Back to Command Centre" : "Notifications"}
+        title={notificationsOpen ? "Back to Command Centre" : "Notifications"}
       >
         <Bell />
         {s.alerts.length > 0 && <i />}
