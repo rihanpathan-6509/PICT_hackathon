@@ -2,7 +2,7 @@
 
 PICT Hackathon | HC-06 Public Health Outbreak Detection & Response Intelligence
 
-The Backend branch contains the [Express and MongoDB application](backend/README.md). Start with the [Windows and Linux setup](backend/DEPLOYMENT.md), [frontend guide](backend/INTEGRATION.md), [hospital and laboratory portal contract](backend/REPORTING_PORTAL_INTEGRATION.md) and [verification results](backend/VERIFICATION.md). The demo uses fictional observations. The private FastAPI source lives on the separate AIML branch.
+This integration branch contains the [Express and MongoDB application](backend/README.md). Start with the [Windows and Linux setup](backend/DEPLOYMENT.md), [frontend guide](backend/INTEGRATION.md), [hospital and laboratory portal contract](backend/REPORTING_PORTAL_INTEGRATION.md) and [verification results](backend/VERIFICATION.md). See the [latest connected integration status, setup instructions and demo recording guide](INTEGRATION_STATUS.md). The demo uses fictional observations. The private FastAPI source lives on the separate AIML branch.
 
 ## Where to put things
 
