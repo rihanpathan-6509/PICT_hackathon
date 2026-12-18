@@ -36,16 +36,14 @@ def graph():
     g.save(proc/'graph.json')
     return [Adjacency(**r) for r in adjacency.to_dict('records')]
 
-def snapshots(replay_day=None):
+def snapshot_inputs(replay_day=None, days=1):
     if replay_day is None:
         adj=graph()
     else:
         adj=[Adjacency(**r) for r in pd.read_parquet(refs/'adjacency.parquet').to_dict('records')]
     settings=Settings.load().model_copy(update=dict(nexus_graph=proc/'graph.json',pulse_version='sim-ops-v3',horizon_version='sim-ops-v2',horizon_capacity=proc/'capacity.json',echo_manifest=None,echo_policy=echo_policy))
-    registry=pulse_registry(settings)
-    assert not registry.failures,registry.failures
     start=replay_day-timedelta(days=55) if replay_day else date(2023,11,1)
-    end=replay_day or date(2025,12,31)
+    end=replay_day+timedelta(days=days-1) if replay_day else date(2025,12,31)
     frame=pq.read_table(proc/'features.parquet',filters=[('date','>=',start),('date','<=',end)])
     features={}
     for batch in frame.to_batches(max_chunksize=2000):
@@ -62,7 +60,7 @@ def snapshots(replay_day=None):
             reports[d,day]=Reporting(district_id=d,date=day,**{k:row[k] for k in fields})
             resources[d,day]=Resources(district_id=d,date=day,**{k:row[k] for k in capacity})
     ids=sorted({d for d,_ in features})
-    for stamp in ([pd.Timestamp(replay_day)] if replay_day else pd.date_range('2024-01-31','2025-12-31',freq='ME')):
+    for stamp in (pd.date_range(replay_day,periods=days) if replay_day else pd.date_range('2024-01-31','2025-12-31',freq='ME')):
         day=stamp.date()
         keys=[(d,day-timedelta(days=i)) for i in reversed(range(56)) for d in ids]
         request=InferenceRequest(simulation_run_id=run,inference_run_id='snapshot_'+day.strftime('%Y%m%d'),
@@ -70,10 +68,22 @@ def snapshots(replay_day=None):
             config_version=settings.config_version,feature_version=settings.feature_version,snapshot_version='daily-v2',
             observations=tuple(features[k] for k in keys),reporting=tuple(reports[k] for k in keys),
             resources=tuple(resources[d,day] for d in ids),adjacency=tuple(adj),horizon_days=14)
+        yield day,request
+
+def reporting_week():
+    return {day.isoformat():req.model_dump(mode='json')
+            for day,req in snapshot_inputs(date(2024,10,22),days=7)}
+
+def snapshots(replay_day=None):
+    settings=Settings.load().model_copy(update=dict(nexus_graph=proc/'graph.json',pulse_version='sim-ops-v3',horizon_version='sim-ops-v2',horizon_capacity=proc/'capacity.json',echo_manifest=None,echo_policy=echo_policy))
+    registry=pulse_registry(settings)
+    assert not registry.failures,registry.failures
+    for day,request in snapshot_inputs(replay_day):
         output,context=registry.infer_with_context(request)
         yield day,request,output,context
 
 def main():
+    from .simulate import private
     status=Counter();risk=[];echo=[];clusters=[];checks=0
     for day,request,out,context in snapshots():
         if not checks:print(day,out.engine_statuses,flush=True)
@@ -97,7 +107,6 @@ def main():
         if '--one' in sys.argv:return
     keys=['district_id','date']
     def truth(name,field):
-        from .simulate import private
         df=pd.read_parquet(private/name,columns=keys+[field])
         df.date=df.date.dt.date
         return df

@@ -36,12 +36,10 @@ def main():
                 from .prepare import refs
                 import pandas as pd
                 names=pd.read_parquet(refs/'registry.parquet').set_index('district_id').district_name.to_dict()
-                from datetime import date
-                from .check_engines import snapshots
-                _, following, _, _ = next(snapshots(date(2024, 10, 22)))
+                from .check_engines import reporting_week
                 subprocess.run(['node','scripts/run/integrate.mjs',sys.argv[2],sys.argv[3],
                                 str(sock.getsockname()[1]),str(proc/'replay_request.json')],
-                               input=json.dumps(dict(key=key,names=names,following=following.model_dump(mode='json'))),text=True,check=True)
+                               input=json.dumps(dict(key=key,names=names,week=reporting_week())),text=True,check=True)
                 return
             if len(sys.argv)==3 and sys.argv[1]=='--backend':
                 subprocess.run(['node','tests/integration/live_replay.mjs',sys.argv[2],

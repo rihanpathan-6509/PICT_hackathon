@@ -27,6 +27,7 @@ def main():
     run(npm, "run", "build", folder=frontend)
     for script in ("contract", "portal-acceptance"):
         run("node", "scripts/" + script + ".mjs", folder=frontend)
+    run("node", "tests/integration/reporting_week.mjs")
     run(*check, "--replay", "backend-tests")
     run(*check)
     run(*check, "--replay", "portal-browser")

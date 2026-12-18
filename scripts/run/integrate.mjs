@@ -9,7 +9,7 @@ import {pulsePriority} from '../../frontend/src/services/pulsePriority.ts';
 
 const [backend,mode,port,path]=process.argv.slice(2);
 import {setupReporting, verifyReporting, checkBrowser} from './simulation-reports.mjs';
-const {key,names,following}=await json(process.stdin);
+const {key,names,week}=await json(process.stdin);
 const input=JSON.parse(readFileSync(path,'utf8'));
 const load=p=>import(pathToFileURL(resolve(backend,p)));
 const require=createRequire(resolve(backend,'package.json'));
@@ -46,7 +46,7 @@ try {
   await transaction(async()=>{
     await db.users.create({role:'state_admin',user_id:'demo_state',email_normalized:email,
       password_hash,active:true,district_ids,facility_ids:[]});
-    const session=await db.runs.create({...run,...versions,start_date:day,end_date:"2024-10-22",
+    const session=await db.runs.create({...run,...versions,start_date:day,end_date:Object.keys(week).sort().at(-1),
       district_ids,state_version:0,pending_job:'october',interactive:true});
     await db.districts.insertMany(district_ids.map(district_id=>({...ref,district_id,
       name:names[district_id],state_id:'MH',population:input.observations.find(o=>o.district_id===district_id && o.date===day).features.population,
@@ -59,7 +59,7 @@ try {
       job_id:'october',expected_state_version:0,idempotency_key:'october',lease_id:'october',status:'running'});
     await publish(session,job,result);
   });
-  const prepare=await setupReporting({db,run,password_hash,ref,following,aggregateReports});
+  const prepare=await setupReporting({db,run,password_hash,ref,week,aggregateReports,names});
   const app=createApp({origin,secret:randomUUID(),secure:false},client,require('pino')({level:'warn'}));
   const agent=require('supertest').agent(app);
   const auth=await agent.post('/api/auth/login').send({email,password}).expect(200);
@@ -180,7 +180,7 @@ try {
         throw error;
       }finally{await browser.close()}
     }else{
-      console.log('Also available: hospital_reporter, laboratory_reporter, district_officer, analyst @demo.invalid. Submit for Solapur before advancing to 22 Oct.');
+      console.log('Also available: hospital_reporter, laboratory_reporter, district_officer, analyst @demo.invalid. Select any of 36 districts and submit both channels before each advance, 22-28 Oct. District officers: district_officer.mh-d01 through district_officer.mh-d36 @demo.invalid.');
       console.log('Local demo',origin,email,'temporary password:',password);
       await new Promise(ok=>process.once('SIGINT',ok));
     }

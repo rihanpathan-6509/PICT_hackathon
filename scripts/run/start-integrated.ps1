@@ -1,4 +1,4 @@
-# Start the isolated 21 October 2024 simulation. Stop with Ctrl+C.
+# Start the isolated 21-28 October 2024 simulation. Stop with Ctrl+C.
 param([switch]$Reporting, [switch]$Fixture)
 $ErrorActionPreference = "Stop"
 Push-Location (Resolve-Path "$PSScriptRoot/../..")
