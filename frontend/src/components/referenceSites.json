@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Manipal Hospital, Baner",
+    "kind": "hospital",
+    "town": "Pune",
+    "district": "Pune",
+    "longitude": 73.769639,
+    "latitude": 18.56625,
+    "source": "https://www.manipalhospitals.com/baner/contact-us/"
+  },
+  {
+    "name": "Manipal Hospital, Kharadi",
+    "kind": "hospital",
+    "town": "Pune",
+    "district": "Pune",
+    "longitude": 73.935716,
+    "latitude": 18.541078,
+    "source": "https://www.manipalhospitals.com/kharadi/about-us/"
+  },
+  {
+    "name": "CARE Hospitals",
+    "kind": "hospital",
+    "town": "Nagpur",
+    "district": "Nagpur",
+    "longitude": 79.0791634,
+    "latitude": 21.138545,
+    "source": "https://www.carehospitals.com/hospital-detail/care-super-specialty-hospital-nagpur"
+  },
+  {
+    "name": "Aster Aadhar Hospital",
+    "kind": "hospital",
+    "town": "Kolhapur",
+    "district": "Kolhapur",
+    "longitude": 74.2380163,
+    "latitude": 16.6852076,
+    "source": "https://www.asterhospitals.in/hospitals/aster-aadhar-kolhapur"
+  },
+  {
+    "name": "Kokilaben Dhirubhai Ambani Hospital",
+    "kind": "hospital",
+    "town": "Mumbai",
+    "district": "Mumbai Suburban",
+    "longitude": 72.82505,
+    "latitude": 19.13105,
+    "source": "https://www.kokilabenhospital.com/"
+  },
+  {
+    "name": "Medicover Hospitals, CIDCO",
+    "kind": "hospital",
+    "town": "Chhatrapati Sambhajinagar",
+    "district": "Chhatrapati Sambhajinagar",
+    "longitude": 75.3603415,
+    "latitude": 19.8800369,
+    "source": "https://www.medicoverhospitals.in/hospitals/maharashtra/aurangabad/"
+  },
+  {
+    "name": "Medicover Hospitals, Bhosari",
+    "kind": "hospital",
+    "town": "Pimpri-Chinchwad",
+    "district": "Pune",
+    "longitude": 73.8462041,
+    "latitude": 18.6349174,
+    "source": "https://www.medicoverhospitals.in/hospitals/maharashtra/pune/"
+  },
+  {
+    "name": "Medicover Hospitals",
+    "kind": "hospital",
+    "town": "Sangamner",
+    "district": "Ahilyanagar",
+    "longitude": 74.2008844,
+    "latitude": 19.5733904,
+    "source": "https://www.medicoverhospitals.in/hospitals/maharashtra/sangamner/"
+  },
+  {
+    "name": "Ruby Hall Clinic, Pathology Laboratory (campus)",
+    "kind": "lab",
+    "town": "Pune",
+    "district": "Pune",
+    "longitude": 73.8771566,
+    "latitude": 18.5335842,
+    "source": "https://rubyhall.com/diagnostic-services/pathologylab/"
+  },
+  {
+    "name": "Lupin Diagnostics, Anand Park",
+    "kind": "lab",
+    "town": "Pune",
+    "district": "Pune",
+    "longitude": 73.807972,
+    "latitude": 18.5559353,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/pune/pathology-lab-anand-park-75243/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Pathardi Phata",
+    "kind": "lab",
+    "town": "Nashik",
+    "district": "Nashik",
+    "longitude": 73.7575306,
+    "latitude": 19.9647836,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/nashik/pathology-lab-pathardi-phata-75349/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Indiranagar",
+    "kind": "lab",
+    "town": "Nashik",
+    "district": "Nashik",
+    "longitude": 73.7813755,
+    "latitude": 19.9777702,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/nashik/pathology-lab-indiranagar-26000/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Gandhi Nagar",
+    "kind": "lab",
+    "town": "Dombivli East",
+    "district": "Thane",
+    "longitude": 73.0922734,
+    "latitude": 19.2055209,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/mumbai/pathology-lab-general-arunkumar-vaidya-chowk-53450/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Jaistambh Chowk",
+    "kind": "lab",
+    "town": "Paratwada",
+    "district": "Amravati",
+    "longitude": 77.5159717,
+    "latitude": 21.2944022,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/amravati/pathology-lab-jaistambh-chowk-90930/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Katol Road",
+    "kind": "lab",
+    "town": "Nagpur",
+    "district": "Nagpur",
+    "longitude": 79.0450672,
+    "latitude": 21.1786471,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/nagpur/pathology-lab-katol-road-19105/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Khadka Square",
+    "kind": "lab",
+    "town": "Bhusawal",
+    "district": "Jalgaon",
+    "longitude": 75.7873782,
+    "latitude": 21.0393931,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/bhusawal/pathology-lab-khadka-square-54071/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Vayusena Nagar",
+    "kind": "lab",
+    "town": "Nagpur",
+    "district": "Nagpur",
+    "longitude": 79.0277459,
+    "latitude": 21.1666709,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/nagpur/pathology-lab-vayusena-nagar-61952/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Dastur Nagar",
+    "kind": "lab",
+    "town": "Amravati",
+    "district": "Amravati",
+    "longitude": 77.7605457,
+    "latitude": 20.9178679,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/amravati/pathology-lab-chowk-64489/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Sector 18/16",
+    "kind": "lab",
+    "town": "Airoli",
+    "district": "Thane",
+    "longitude": 72.9937174,
+    "latitude": 19.1540812,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/airoli/pathology-lab-sector-18/16-96020/home"
+  },
+  {
+    "name": "Lupin Diagnostics, Market Yard Road",
+    "kind": "lab",
+    "town": "Ahilyanagar",
+    "district": "Ahilyanagar",
+    "longitude": 74.7418644,
+    "latitude": 19.0854576,
+    "source": "https://www.lupindiagnostics.com/centers-locator/maharashtra/ahmadnagar/pathology-lab-market-yard-road-97638/home"
+  }
+]

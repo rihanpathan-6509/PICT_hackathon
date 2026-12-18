@@ -1,4 +1,4 @@
-import { streets, attachPins, visibleSites, siteData, type Site } from "./streetMap";
+import { streets, attachPins, referenceSites, referenceData, checkedOn, visibleSites, siteData, type Site } from "./streetMap";
 import { useEffect, useRef, useState, useMemo } from "react";
 import type { Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -121,6 +121,11 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
   const [siteError, setSiteError] = useState(false);
   const [street, setStreet] = useState(false);
   const simulation = s.run === "sim_001";
+  const [demoPins, setDemoPins] = useState(simulation);
+  const showDemo = simulation && demoPins;
+  const [picked, pick] = useState("");
+  const directory = useMemo(() => referenceSites(hospital, lab), [hospital, lab]);
+  const selectedSite = directory.find(r => r.source === picked);
   useEffect(() => {
     if (!simulation) return;
     const abort = new AbortController();
@@ -379,12 +384,12 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
     const m = map.current;
     if (!ready || !m) return;
     m.getSource<import("maplibre-gl").GeoJSONSource>("sites")?.setData(
-      siteData(available.filter(r=>r[2]==="hospital"?hospital:lab)));
+      showDemo ? siteData(available.filter(r=>r[2]==="hospital"?hospital:lab)) : referenceData(directory));
     let dispose: (()=>void) | undefined;
     let stopped=false;
     import("maplibre-gl").then(gl=>{ if(!stopped) dispose=attachPins(m,gl); });
     return ()=>{stopped=true;dispose?.();};
-  },[ready,available,hospital,lab]);
+  },[ready,available,hospital,lab,showDemo,directory]);
 
   useEffect(() => {
     function escape(e: KeyboardEvent) {
@@ -421,7 +426,14 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           </select>
         </label>
       </div>
-      {simulation && !broken && <div className="map-filter">
+      <div className="map-filter">
+        {simulation && <select className="control" aria-label="Facility layer"
+          value={showDemo ? "demo" : "reference"}
+          onChange={e=>{setDemoPins(e.target.value==="demo"); pick("");}}>
+          <option value="demo">Simulated facilities</option>
+          <option value="reference">Real locations</option>
+        </select>}
+        {showDemo ? (
         <select className="control" aria-label="Zoom to city or town" value="" disabled={!ready || !towns.length}
           onChange={e=>{
             const group=towns[Number(e.target.value)]?.[1];
@@ -432,10 +444,27 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           <option value="" disabled>Zoom to city or town</option>
           {towns.map(([name],i)=><option key={name} value={i}>{name}</option>)}
         </select>
+        ) : (
+          <select className="control" aria-label="Real facility locations" value={selectedSite?.source ?? ""}
+            onChange={e=>{
+              const site = directory.find(r => r.source === e.target.value);
+              pick(e.target.value);
+              if (site) map.current?.flyTo({center:[site.longitude, site.latitude], zoom:16, duration:800});
+            }}>
+            <option value="">Real locations ({directory.length})</option>
+            {directory.map(r=><option key={r.source} value={r.source}>{r.town} · {r.name}</option>)}
+          </select>
+        )}
         <label><input type="checkbox" checked={hospital} onChange={e=>hospitals(e.target.checked)}/> Hospitals</label>
-        <label><input type="checkbox" checked={lab} onChange={e=>labs(e.target.checked)}/> Labs</label>
-        <small>{siteError ? "Facility data unavailable" : street ? "Simulated pins · approximate locations" : "Zoom in for simulated facilities"}</small>
-      </div>}
+        <label><input type="checkbox" checked={lab} onChange={e=>labs(e.target.checked)}/> {showDemo ? "Labs" : "Labs & diagnostic centres"}</label>
+        {showDemo ? <small>{siteError ? "Facility data unavailable" : street ? "Simulated pins · approximate locations" : "Zoom in for simulated facilities"}</small> :
+          <small>Select a site or zoom in. Locations are independent of replay data and district filters. On-site testing may vary.</small>}
+        {!showDemo && selectedSite && <div className="reference-detail">
+          <strong>{selectedSite.name}</strong>
+          <span>{selectedSite.district} district · {selectedSite.latitude}, {selectedSite.longitude}</span>
+          <a href={selectedSite.source} target="_blank" rel="noopener noreferrer">Provider source · checked {checkedOn} ↗</a>
+        </div>}
+      </div>
       <div className="canvas">
         <div ref={div} className="gl" />
         {broken && (
@@ -474,6 +503,13 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
                 </path>
               );
             })}
+            {!showDemo && directory.map(r => (
+              <circle key={r.source} cx={(r.longitude-72.3)*100} cy={(22.3-r.latitude)*107}
+                r={r===selectedSite ? 9 : 5} stroke="white" strokeWidth="2"
+                fill={r.kind==="lab" ? "#5145a0" : "#087b74"} onClick={()=>pick(r.source)}>
+                <title>{r.name} · {r.town}</title>
+              </circle>
+            ))}
           </svg>
         )}
         <div className="tools">

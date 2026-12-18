@@ -385,6 +385,14 @@ describe("Atlas district ID matching and unmapped demo districts", () => {
       name: /Demo district A/,
     });
     expect(screen.getByText(/Unmapped demo districts/i)).toBeDefined();
+    const picker = screen.getByRole("combobox", { name: "Real facility locations" });
+    const url = "https://www.manipalhospitals.com/baner/contact-us/";
+    fireEvent.change(picker, { target: { value: url } });
+    expect(screen.getByRole("link", { name: /Provider source/ }).getAttribute("href")).toBe(url);
+    expect(screen.getByText(/18.56625, 73.769639/)).toBeDefined();
+    expect(requestDetailSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hospitals" }));
+    expect(screen.queryByRole("link", { name: /Provider source/ })).toBeNull();
     fireEvent.click(demoBtn);
     expect(requestDetailSpy).toHaveBeenCalledWith("DEMO-D01");
   });

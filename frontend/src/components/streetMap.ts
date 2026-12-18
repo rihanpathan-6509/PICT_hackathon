@@ -1,3 +1,4 @@
+import directory from "./referenceSites.json";
 import type { Map as GLMap, GeoJSONSource, Marker, Popup, StyleSpecification } from "maplibre-gl";
 
 export const streets: StyleSpecification = {
@@ -25,6 +26,22 @@ export function siteData(rows: Site[]): GeoJSON.FeatureCollection<GeoJSON.Point>
   }))};
 }
 
+// Provider locations are independent of replay dates, case reports and synthetic IDs.
+export const checkedOn = "18 Dec 2026";
+export function referenceSites(hospitals: boolean, labs: boolean) {
+  return directory.filter(r => r.kind === "hospital" ? hospitals : labs)
+    .sort((a,b) => a.town.localeCompare(b.town) || a.name.localeCompare(b.name));
+}
+
+export function referenceData(rows: typeof directory): GeoJSON.FeatureCollection<GeoJSON.Point> {
+  return { type: "FeatureCollection", features: rows.map(r => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: [r.longitude, r.latitude] },
+    properties: { id: r.source, name: r.name, kind: r.kind, town: r.town, source: r.source,
+      position: r.latitude + ", " + r.longitude },
+  })) };
+}
+
 // HTML pins keep the counts and accessible names independent of a remote glyph server.
 export function attachPins(map: GLMap, gl: typeof import("maplibre-gl")) {
   const pins = new Map<string, Marker>();
@@ -50,7 +67,8 @@ export function attachPins(map: GLMap, gl: typeof import("maplibre-gl")) {
       btn.type = "button";
       btn.className = "site-pin " + (p.cluster ? "group-pin" : p.kind);
       btn.textContent = p.cluster ? String(p.point_count) : p.kind === "lab" ? "L" : "H";
-      const label = p.cluster ? p.point_count + " simulated facilities. Zoom in" :
+      const label = p.cluster ? p.point_count + " facilities. Zoom in" :
+        p.source ? p.name + " · " + p.town + " · " + p.position :
         p.name + " · " + p.town + " · " + p.id + " · Simulated, approximate location";
       btn.title = label;
       btn.setAttribute("aria-label",label);
@@ -61,7 +79,19 @@ export function attachPins(map: GLMap, gl: typeof import("maplibre-gl")) {
           const zoom = await source.getClusterExpansionZoom(p.cluster_id).catch(()=>map.getZoom()+1);
           if (active) map.easeTo({center:pos,zoom:Math.min(19,Math.max(zoom,map.getZoom()+1))});
         } else {
-          popup = new gl.Popup({offset:17}).setLngLat(pos).setText(label).addTo(map);
+          popup = new gl.Popup({offset:17}).setLngLat(pos);
+          if (p.source && directory.some(r => r.source === p.source)) {
+            const content = document.createElement("div");
+            const link = document.createElement("a");
+            link.href = p.source;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Provider source · checked " + checkedOn;
+            link.style.textDecoration = "underline";
+            content.append(label, document.createElement("br"), link);
+            popup.setDOMContent(content);
+          } else popup.setText(label);
+          popup.addTo(map);
         }
       };
       pins.set(key,new gl.Marker({element:btn}).setLngLat(pos).addTo(map));
