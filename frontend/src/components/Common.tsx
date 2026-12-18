@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  ArrowUpDown,
+  ArrowUpDown, ArrowUp, ArrowDown,
   ArrowUpRight,
   ArrowDownRight,
   Download,
@@ -88,7 +88,7 @@ export function Metric({
         )}
         {note}
       </small>
-      <div className="bars">
+      <div className="bars" aria-hidden="true">
         {values.slice(-8).map((n, i) => (
           <i
             key={i}
@@ -194,7 +194,7 @@ export function Table({
       {partialNote && <small className="warning">{partialNote}</small>}
       {visible.length ? (
         <>
-          <div className="scroll">
+          <div className="scroll" role="region" aria-label={label+" table"} tabIndex={0}>
             <table aria-label={label}>
               <thead>
                 <tr>
@@ -216,7 +216,7 @@ export function Table({
                           go(0);
                         }}
                       >
-                        {h} <ArrowUpDown size={12} />
+                        {h} {sort!==i ? <ArrowUpDown size={13}/> : dir===1 ? <ArrowUp size={14}/> : <ArrowDown size={14}/>}
                       </button>
                     </th>
                   ))}
@@ -235,7 +235,7 @@ export function Table({
               </tbody>
             </table>
           </div>
-          <div className="pager">
+          <div className="pager" aria-live="polite">
             <small>
               {visible.length} rows · {index + 1} of {last + 1}
             </small>

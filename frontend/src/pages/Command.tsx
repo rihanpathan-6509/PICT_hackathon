@@ -2,7 +2,7 @@ import { Idsp } from "@/components/Idsp";
 import { WhoNews } from "@/components/WhoNews";
 import { Weather } from "@/components/Weather";
 import { hasMoreAlerts, priorityLabel } from "@/services/pulsePriority";
-import { lazy } from "react";
+import { lazy, useState } from "react";
 import {
   TriangleAlert,
   CircleAlert,
@@ -75,6 +75,7 @@ export function Alerts({
     .filter((e) => rows.some((d) => d.id === e.id))
     .sort(
       (a, b) =>
+        Number(b.priority==="High priority") - Number(a.priority==="High priority") ||
         ["critical", "Blind spot", "high", "watch"].indexOf(a.level) -
           ["critical", "Blind spot", "high", "watch"].indexOf(b.level) ||
         b.date.localeCompare(a.date),
@@ -158,6 +159,20 @@ export function Ranking() {
   );
 }
 
+function ExternalSources(){
+  const [tab, select]=useState(0);
+  return <section className="sources" aria-label="External sources">
+    <div className="row">
+      <h2>External sources</h2>
+      <div className="source-switch" role="group" aria-label="Choose source">
+        {["Weather","WHO news","IDSP archive"].map((name,i)=>
+          <button key={name} aria-pressed={tab===i} onClick={()=>select(i)}>{name}</button>)}
+      </div>
+    </div>
+    {tab===0 ? <Weather/> : tab===1 ? <WhoNews/> : <Idsp/>}
+  </section>
+}
+
 export default function Command() {
   const { s, rows, user, mock, loadingDistrict, runs } = useSpace(),
     { cases } = useView();
@@ -225,7 +240,7 @@ export default function Command() {
     <>
       {s.run === "sim_001" && !mock && user.role === "state_admin" &&
         runs.some(r => r.simulation_run_id === s.run && r.interactive && r.data_mode === "simulation") && (
-          <p>{s.date === "2024-10-21"
+          <p className="report-window" role="status">{s.date === "2024-10-21"
             ? "Solapur reporting is open. Submit hospital and lab reports, then select Next day to run the analysis."
             : "Solapur reporting is closed. Fever and lab signals use submitted reports. Case counts and resources are simulated."}</p>
         )}
@@ -303,6 +318,12 @@ export default function Command() {
         />
       </div>
 
+      <div className="split">
+        <Atlas />
+        <Panel title="Priority alerts" action={<More to="/notifications" />}>
+          <Alerts limit={5} />
+        </Panel>
+      </div>
       {!mock && observedReportingRows.length > 0 && (
         <Panel
           title="Published reporting & clinical observations"
@@ -361,15 +382,6 @@ export default function Command() {
         </Panel>
       )}
 
-      <div className="split">
-        <Atlas />
-        <Panel title="Priority alerts" action={<More to="/notifications" />}>
-          <Alerts limit={5} />
-        </Panel>
-      </div>
-      <Weather />
-      <WhoNews />
-      <Idsp />
       <div className="split">
         <Panel title="Disease trends" action={<More to="/horizon" />}>
           <Trend rows={covered.length ? covered : detailLoadedRows.length ? detailLoadedRows : rows} />
@@ -430,6 +442,7 @@ export default function Command() {
           )}
         </Panel>
       </div>
+      <ExternalSources />
     </>
   );
 }

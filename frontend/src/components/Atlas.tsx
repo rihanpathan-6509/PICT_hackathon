@@ -1,3 +1,4 @@
+import { streets, attachPins, visibleSites, siteData, type Site } from "./streetMap";
 import { useEffect, useRef, useState, useMemo } from "react";
 import type { Map as GLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -113,6 +114,33 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
     map = useRef<GLMap | null>(null);
   const [zoom, scale] = useState(1);
 
+  const [sites, setSites] = useState<Site[]>([]);
+  const [hospital, hospitals] = useState(true);
+  const [lab, labs] = useState(true);
+  const [offline, setOffline] = useState(false);
+  const [siteError, setSiteError] = useState(false);
+  const [street, setStreet] = useState(false);
+  const simulation = s.run === "sim_001";
+  useEffect(() => {
+    if (!simulation) return;
+    const abort = new AbortController();
+    fetch("/geography/demo-facilities.json",{signal:abort.signal})
+      .then(res=>{ if (!res.ok) throw Error(); return res.json(); })
+      .then(rows=>{ if (!abort.signal.aborted) {setSites(rows); setSiteError(false);} })
+      .catch(()=>{ if (!abort.signal.aborted) setSiteError(true); });
+    return ()=>abort.abort();
+  },[simulation]);
+  const available = useMemo(()=>visibleSites(simulation ? sites : [],new Set(s.rows.map(r=>r.id)),s.date,true,true),[sites,s.rows,s.date,simulation]);
+  const towns = useMemo(()=>{
+    const groups = new Map<string,Site[]>();
+    for (const row of available) {
+      const key = row[4]+" · "+(s.rows.find(d=>d.id===row[3])?.name ?? row[3]);
+      if (!groups.has(key)) groups.set(key,[]);
+      groups.get(key)!.push(row);
+    }
+    return [...groups].sort(([a],[b])=>a.localeCompare(b));
+  },[available,s.rows]);
+
   const clustersUnavailable = s.issues.some((v) => v.startsWith("clusters"));
 
   const { data, unmatched } = useMemo(() => {
@@ -180,7 +208,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => {
             map.current?.resize();
-            fit();
+            if (map.current && map.current.getZoom() < 7) fit();
           })
         : null;
     import("maplibre-gl")
@@ -194,19 +222,25 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           attributionControl: false,
           renderWorldCopies: false,
           dragRotate: false,
-          maxZoom: 10,
+          minZoom: 4, maxZoom: 19,
         });
         map.current = m;
         observer?.observe(div.current);
-        m.scrollZoom.disable();
+        m.on("zoom",()=>setStreet(m.getZoom()>=9));
+        m.on("error",e=>{if (!stopped && ("sourceId" in e && e.sourceId==="streets" || e.error.message.includes("tile.openstreetmap.org"))) setOffline(true);});
+        m.on("sourcedata",e=>{if (!stopped && e.sourceId==="streets" && e.tile?.state==="loaded") setOffline(false);});
         m.on("load", () => {
           if (stopped) return;
+          m.addSource("streets",streets.sources.streets);
+          m.addLayer(streets.layers[0]);
+          m.addSource("sites",{type:"geojson",data:siteData([]),cluster:true,clusterRadius:46,clusterMaxZoom:17,maxzoom:19});
+          m.addLayer({id:"site-index",source:"sites",type:"circle",minzoom:9,paint:{"circle-opacity":0}});
           m.addSource("districts", { type: "geojson", data });
           m.addLayer({
             id: "districts",
             source: "districts",
             type: "fill",
-            paint: { "fill-color": ["get", "color"], "fill-opacity": 0.95 },
+            paint: { "fill-color": ["get", "color"], "fill-opacity": ["interpolate",["linear"],["zoom"],6,0.68,9,0.34,12,0.09,15,0] },
           });
           m.addLayer({
             id: "edges",
@@ -247,9 +281,10 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
             closeOnClick: false,
             offset: 12,
           });
+          m.on("movestart",()=>{pop.remove(); m.getCanvas().style.cursor="";});
           m.on("mousemove", "districts", (e) => {
             const p = e.features?.[0]?.properties;
-            if (!p) return;
+            if (!p || m.getZoom()>=9) return;
             m.getCanvas().style.cursor = p.key ? "pointer" : "";
             pop
               .setLngLat(e.lngLat)
@@ -262,7 +297,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           });
           m.on("click", "districts", (e) => {
             const key = e.features?.[0]?.properties.key;
-            if (key) {
+            if (key && m.getZoom()<9) {
               selectDistrict(key);
               pop.remove();
             }
@@ -340,6 +375,17 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
     };
   }, [data, ready]);
 
+  useEffect(()=>{
+    const m = map.current;
+    if (!ready || !m) return;
+    m.getSource<import("maplibre-gl").GeoJSONSource>("sites")?.setData(
+      siteData(available.filter(r=>r[2]==="hospital"?hospital:lab)));
+    let dispose: (()=>void) | undefined;
+    let stopped=false;
+    import("maplibre-gl").then(gl=>{ if(!stopped) dispose=attachPins(m,gl); });
+    return ()=>{stopped=true;dispose?.();};
+  },[ready,available,hospital,lab]);
+
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (e.key === "Escape") expand(false);
@@ -375,6 +421,21 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
           </select>
         </label>
       </div>
+      {simulation && !broken && <div className="map-filter">
+        <select className="control" aria-label="Zoom to city or town" value="" disabled={!ready || !towns.length}
+          onChange={e=>{
+            const group=towns[Number(e.target.value)]?.[1];
+            if (!group?.length || !e.target.value) return;
+            const avg=(i:5|6)=>group.reduce((sum,r)=>sum+r[i],0)/group.length;
+            map.current?.flyTo({center:[avg(5),avg(6)],zoom:12,duration:900});
+          }}>
+          <option value="" disabled>Zoom to city or town</option>
+          {towns.map(([name],i)=><option key={name} value={i}>{name}</option>)}
+        </select>
+        <label><input type="checkbox" checked={hospital} onChange={e=>hospitals(e.target.checked)}/> Hospitals</label>
+        <label><input type="checkbox" checked={lab} onChange={e=>labs(e.target.checked)}/> Labs</label>
+        <small>{siteError ? "Facility data unavailable" : street ? "Simulated pins · approximate locations" : "Zoom in for simulated facilities"}</small>
+      </div>}
       <div className="canvas">
         <div ref={div} className="gl" />
         {broken && (
@@ -442,7 +503,8 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
             </button>
           ))}
         </div>
-        <small className="credit">geoBoundaries · ADM2</small>
+        {(offline || broken) && <small className="map-warning">Street map unavailable</small>}
+        <small className="credit">geoBoundaries &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">&copy; OpenStreetMap contributors</a></small>
       </div>
       <div className="legend">
         {[...labels, "Unknown / Unmapped"].map((v, i) => (

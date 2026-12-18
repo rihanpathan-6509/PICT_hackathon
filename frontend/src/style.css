@@ -1140,3 +1140,19 @@ th button {
     display: none;
   }
 }
+
+.atlas .map-filter {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:12px}
+.map-filter select {max-width:min(240px,100%);background:var(--background);color:inherit}
+.map-filter label {display:flex;align-items:center;gap:5px;cursor:pointer}
+.map-filter input {accent-color:#087b74}
+.map-filter label+label input {accent-color:#5145a0}
+.atlas .credit,.atlas .map-warning {padding:3px 6px;background:#fffffff2;color:#203331;font-size:11px}
+.atlas .credit a {text-decoration:underline}
+.atlas .map-warning {position:absolute;left:5px;top:6px;max-width:75%}
+.atlas .street-detail .place {display:none}
+.atlas .site-pin {display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid white;border-radius:50%;color:white;background:#087b74;box-shadow:0 2px 6px #15263c50;font:700 13px Geist,sans-serif;cursor:pointer}
+.atlas .site-pin.lab {background:#5145a0;border-radius:8px}
+.atlas .site-pin.group-pin {width:36px;height:36px;background:#153d50;box-shadow:0 0 0 4px #153d5030}
+.atlas .site-pin:hover,.atlas .site-pin:focus-visible {outline:3px solid #f9ba43;z-index:2}
+.atlas .maplibregl-popup {z-index:3}
+.atlas .maplibregl-popup-content {padding:12px 20px 12px 12px;line-height:1.5}

@@ -24,7 +24,7 @@ export default function DashboardLayout({
   return (
     <SidebarProvider
       defaultOpen
-      className="medesk-dashboard h-svh overflow-hidden no-scrollbar"
+      className="medesk-dashboard h-svh overflow-hidden"
       style={
         {
           "--sidebar-width": "14.5rem",

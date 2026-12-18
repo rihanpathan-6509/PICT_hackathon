@@ -1,0 +1,145 @@
+/* Shared surveillance workspace */
+.medesk-dashboard {
+  --foreground:#142f43; --sub:#536879; --ink:#006f68;
+  --background:#fff; --sidebar:#fff !important; --card:#fff !important;
+  --border:#dae5e9; --accent:#e6f4f1; --surface:#f2f6f8;
+  --primary:#006e68; --primary-foreground:white; --ring:#0b8d82;
+  --panel-shadow:0 2px 5px #183e5206;
+}
+.dark .medesk-dashboard,.medesk-dashboard.dark {
+  --foreground:#e8f1f5; --sub:#a9bfca; --ink:#76dec9;
+  --background:#152833; --sidebar:#11232e !important; --card:#152833 !important;
+  --border:#304652; --accent:#1c403f; --surface:#0d1d26;
+  --primary:#72dcc6; --primary-foreground:#092c29; --ring:#5acbb8;
+  color-scheme:dark;
+}
+.medesk-dashboard main {min-width:0;padding:0;background:var(--surface);color:var(--foreground)}
+.medesk-dashboard main>div {background:var(--surface);border-radius:0}
+.medesk-dashboard [data-slot="sidebar-inner"] {border-right:1px solid var(--border)}
+.medesk-dashboard .top {background:var(--background);position:relative;z-index:22}
+.top b {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand {border-bottom:1px solid var(--border);height:64px}
+.groupTitle {font-size:10px;letter-spacing:.105em;padding-top:20px}
+.medesk-dashboard .navitem {gap:9px!important;font-size:13px!important;padding-inline:10px!important}
+.navitem .nav-hint {margin-left:auto;font-size:10.5px;color:var(--sub);font-weight:400}
+.medesk-dashboard .navitem[aria-current="page"] {
+  background:var(--accent);color:var(--ink);box-shadow:inset 3px 0 var(--ink);font-weight:600;
+}
+.navitem[aria-current="page"] .nav-hint,.navitem:hover .nav-hint {color:inherit}
+.profile b {display:block;text-overflow:ellipsis;overflow:hidden;font-size:12px}
+.search {background:var(--surface);border:1px solid var(--border)}
+.search:focus-within,.control:focus-within {border-color:var(--ring)}
+.results {top:calc(100% + 6px);max-height:min(420px,65dvh);overflow:auto;box-shadow:0 12px 30px #0a293524;padding:5px}
+.results button {display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:6px;color:var(--foreground);font-size:13px}
+.results button[aria-selected=true] {background:var(--accent);color:var(--ink)}
+.results small {font-size:10px}
+.medesk-dashboard :focus-visible {outline:2px solid var(--ring);outline-offset:2px}
+.medesk-dashboard .search input:focus-visible {outline:none}
+.medesk-dashboard .panel,.medesk-dashboard .metric,.replay {
+  border:1px solid var(--border);box-shadow:var(--panel-shadow);background:var(--card);
+}
+.replay {border-radius:11px;padding:9px 13px;gap:12px}
+.run {color:var(--ink);font-size:13px}
+.steps {gap:6px}
+.steps input {width:125px}
+.steps .primary {padding:6px 10px;font-size:12px}
+.report-window {border-left:3px solid var(--ink);padding:8px 12px;background:var(--accent);font-size:13px;color:var(--foreground);border-radius:0 7px 7px 0}
+.metric {height:auto;min-height:115px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;align-items:center;gap:6px}
+.metric>div:first-child,.metric>small {grid-column:1/-1}
+.metric strong {grid-row:2;overflow-wrap:anywhere;font-weight:600;font-size:clamp(22px,1.9vw,30px)}
+.metric .bars {position:static;grid-row:2;grid-column:2;max-width:40px}
+.metric small {line-height:1.4}
+.metric:has(.bars:empty) strong {grid-column:1/-1}
+.panel .metric {background:var(--surface);box-shadow:none}
+.panel h2,.sources h2 {font-weight:600;font-size:16px;line-height:1.4}
+.more,.link {color:var(--ink)}
+.more:hover,.link:hover {text-decoration:underline;text-underline-offset:3px}
+.panel .primary,.panel .control {max-width:100%;white-space:normal}
+.primary {border-color:transparent;font-weight:550}
+.primary:hover:not(:disabled) {opacity:1;background:color-mix(in srgb,var(--primary),var(--foreground) 14%)}
+.control:enabled:hover,.icon:enabled:hover {color:var(--ink);border-color:var(--ring)}
+.alerts .alert-row {border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.alerts .flag {background:var(--alert-tint);border:none;border-radius:9px}
+.alerts .alert-row:hover {border-color:var(--ink);background:var(--surface)}
+.alerts .alert-row>div>small:first-of-type:not(:last-child) {font-weight:600;color:var(--alert-ink)}
+.alerts .alert-row>div>small:last-child {font-size:11.5px}
+.rank {min-width:0}
+.rank .link {overflow-wrap:anywhere;text-align:left}
+.empty {border:1px dashed var(--border);text-align:center;font-size:13px;background:var(--surface)}
+.panel .scroll {border:1px solid var(--border);border-radius:9px;overscroll-behavior-x:contain}
+.scroll th {background:var(--surface);font-size:12px;font-weight:600}
+.scroll th[aria-sort=ascending],.scroll th[aria-sort=descending] {color:var(--ink);background:var(--accent)}
+.scroll tr:last-child td {border-bottom:0}
+.scroll tbody tr:hover,.scroll tbody tr:focus-within {background:var(--surface)}
+.pager small {margin-right:auto}
+.panel textarea {width:100%;resize:vertical;line-height:1.6}
+.panel form input:not([type=checkbox],[type=radio]),.panel form select {min-height:40px}
+.panel [role=alert],.login [role=alert] {border-left:3px solid #db604a;padding:8px 12px;background:var(--surface);color:var(--foreground);overflow-wrap:anywhere}
+.sources {display:grid;gap:10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.source-switch {display:flex;flex-wrap:wrap;padding:3px;border:1px solid var(--border);background:var(--card);border-radius:10px;gap:2px}
+.source-switch button {padding:7px 11px;font-size:13px;font-weight:500;color:var(--sub);border-radius:7px}
+.source-switch button[aria-pressed=true] {background:var(--accent);color:var(--ink)}
+.source-switch button:hover {color:var(--ink)}
+.atlas .canvas {min-height:365px;border:1px solid var(--border)}
+.atlas.expanded {overflow:auto;z-index:49}
+.atlas .tools button {box-shadow:0 1px 5px #142f4326}
+.atlas .map-filter label {display:flex;gap:6px}
+.atlas .map-filter label:nth-of-type(2) input {accent-color:#5145a0}
+.atlas .map-filter small {font-size:11px}
+.atlas .legend {gap:7px 14px}
+.atlas .credit,.atlas .credit a {color:#18354a}
+.atlas .maplibregl-popup-content {color:#172f3d;background:white}
+.atlas .maplibregl-popup-close-button {color:#172f3d}
+.login-screen {
+  padding:24px 0;min-height:100svh;
+  background:radial-gradient(ellipse at 20% 10%,#2bbda622,transparent 60%),radial-gradient(ellipse at 95% 95%,#3f87bc20,transparent 55%),var(--surface);
+}
+.login-screen .login {width:min(92vw,420px);gap:19px;box-shadow:0 18px 55px #0b354716;border-radius:18px}
+.login-brand .brand-lockup {max-width:212px}
+.signin-title {border-top:1px solid var(--border);padding-top:17px}
+.signin-title h2 {font-size:21px;margin-bottom:4px}
+.login-screen input,.login-screen select,.login-screen .primary {height:44px;width:100%;font-size:14px}
+.password-field {position:relative;display:grid;gap:6px}
+.password-field .icon {position:absolute;right:6px;bottom:6px;color:var(--sub)}
+.password-field input {padding-right:46px}
+@media(max-width:1250px) {
+  .metric {min-height:100px}
+  .top .mode {display:none}
+  .split {grid-template-columns:minmax(0,1fr) minmax(288px,33%)}
+}
+@media(max-width:1120px) {
+  .split {grid-template-columns:minmax(0,1fr)}
+  .panel:has(>.alerts) .alerts {grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+}
+@media(max-width:767px) {
+  .workspace {padding:12px;gap:12px}
+  .top .search {flex-shrink:0}
+  .top .search:focus-within {background:var(--background)}
+  .steps {max-width:100%;flex-wrap:wrap}
+  .steps input {font-size:12px;width:114px;margin:0}
+  .steps .icon,.steps .play {width:32px;height:32px}
+  .steps .primary,.tools .icon,.top .icon,.pager .icon {min-height:36px}
+  .metric {padding:11px;gap:5px;min-height:106px}
+  .metric small {font-size:11px}
+  .metric .bars {gap:1px}
+  .filters {flex-wrap:wrap}
+  .filters input {max-width:100%;flex:1 1 140px}
+  .actions,.row,.panel .control {max-width:100%}
+  .atlas .canvas {min-height:315px}
+  .atlas.expanded {inset:4px}
+  .atlas.expanded .canvas {min-height:max(310px,56dvh)}
+  .atlas .map-filter select {width:100%;max-width:100%}
+  .atlas .credit {font-size:10px}
+  .source-switch {width:100%}
+  .source-switch button {padding:8px 5px;font-size:12px;flex:1 1 auto}
+  .login-screen .login {padding:25px!important}
+}
+@media(max-width:400px) {
+  .replay {padding:8px}
+  .steps {gap:3px}
+  .steps .icon,.steps .play {width:29px}
+  .metric .bars {display:none}
+  .metric strong {grid-column:1/-1}
+  .panel .tiles {grid-template-columns:minmax(0,1fr)}
+  .atlas .legend {font-size:11px}
+}

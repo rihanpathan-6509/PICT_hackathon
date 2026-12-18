@@ -1,3 +1,4 @@
+import { Eye, EyeOff } from "lucide-react";
 import { useState, useLayoutEffect, useEffect, useMemo, useRef, Suspense, lazy } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -44,10 +45,11 @@ function Login({
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<{ email: string; password: string }>();
+  const [reveal, showPassword] = useState(false);
   const [mockRole, setMockRole] = useState<Role>("state_admin");
   const [error, fail] = useState("");
   return (
-    <div className="medesk-dashboard center">
+    <div className="medesk-dashboard center login-screen">
       <form
         className="login panel"
         onSubmit={handleSubmit(async (data) => {
@@ -70,10 +72,10 @@ function Login({
             alt="EpiWatch · Healthcare Intelligence"
           />
         </h1>
-        <p>Maharashtra · Surveillance workspace</p>
-        <small>
-          Service: <b>{serviceLabel}</b> · Fictional demonstration only
-        </small>
+        <div className="signin-title">
+          <h2>Maharashtra surveillance</h2>
+          <small>{serviceLabel} &middot; Fictional demonstration</small>
+        </div>
         {mock ? (
           <>
             <p>Local demonstration with fictional activity.</p>
@@ -103,19 +105,17 @@ function Login({
                 {...register("email")}
               />
             </label>
-            <label>
-              Password
-              <input
-                required
-                type="password"
-                autoComplete="current-password"
-                {...register("password")}
-              />
-            </label>
+            <div className="password-field">
+              <label htmlFor="login-password">Password</label>
+              <input id="login-password" required type={reveal ? "text" : "password"}
+                autoComplete="current-password" {...register("password")} />
+              <button type="button" className="icon" aria-label={reveal ? "Hide password" : "Show password"}
+                onClick={()=>showPassword(!reveal)}>{reveal ? <EyeOff/> : <Eye/>}</button>
+            </div>
           </>
         )}
         <button className="primary" disabled={isSubmitting}>
-          {mock ? "Open demonstration" : "Sign in"}
+          {isSubmitting ? "Signing in..." : mock ? "Open demonstration" : "Sign in"}
         </button>
         {error && <p role="alert">{error}</p>}
       </form>

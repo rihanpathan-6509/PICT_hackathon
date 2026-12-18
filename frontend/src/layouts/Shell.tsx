@@ -194,6 +194,11 @@ function useShellIdentity() {
   };
 }
 
+const descriptions: Record<string,string> = {
+  "/pulse": "Unusual activity", "/echo": "Reporting gaps", "/nexus": "Clusters",
+  "/horizon": "Forecasts", "/prism": "Risk ranking", "/shield": "Planning", "/bridge": "Investigations",
+};
+
 export function DashboardSidebar() {
   const { toggleSidebar, state, setOpenMobile, isMobile } = useSidebar();
   const { user, mock, logout } = useShellIdentity();
@@ -240,6 +245,7 @@ export function DashboardSidebar() {
                 >
                   <Icon />
                   <span>{item.label}</span>
+                  {descriptions[item.path] && !mini && <span aria-hidden="true" className="nav-hint">{descriptions[item.path]}</span>}
                 </NavLink>
               </SidebarMenuButton>
             </div>
@@ -278,6 +284,8 @@ export function DashboardTopbar() {
     { toggleSidebar } = useSidebar();
   const { resolvedTheme, setTheme } = useTheme(),
     { set } = useView();
+  const [active, highlight] = useState(0);
+  useEffect(()=>{query("");highlight(0);},[pathname]);
   const [q, query] = useState(""),
     ref = useRef<HTMLInputElement>(null),
     nav = useNavigate();
@@ -291,7 +299,7 @@ export function DashboardTopbar() {
         e.preventDefault();
         ref.current?.focus();
       }
-      if (e.key === "Escape") query("");
+      if (e.key === "Escape") { query(""); ref.current?.blur(); }
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -310,15 +318,15 @@ export function DashboardTopbar() {
 
   const visibleRoutes = navItems.filter((item) => item.visible(user));
   const results = [
-    ...visibleRoutes.map((r) => ({ label: r.label, go: () => nav(r.path) })),
+    ...visibleRoutes.map((r) => ({ label: r.label, hint: descriptions[r.path] || "Page", go: () => nav(r.path) })),
     ...(analyticsAllowed && s
       ? s.rows.map((r) => ({
-          label: r.name,
+          label: r.name, hint: "District",
           go: () => set({ district: r.id, detail: r.id }),
         }))
       : []),
   ]
-    .filter((r) => r.label.toLowerCase().includes(q.toLowerCase()))
+    .filter((r) => (r.label+" "+r.hint).toLowerCase().includes(q.trim().toLowerCase()))
     .slice(0, 8);
 
   const dataModeLabel = s?.mode ?? (mock ? "mock" : "connected");
@@ -333,39 +341,56 @@ export function DashboardTopbar() {
       </Link>
       <ChevronRight className="crumb" size={14} />
       <b>{title}</b>
-      <div className="search">
+      <div className="search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget)){query("");highlight(0);}}}>
         <Search size={16} />
         <input
           ref={ref}
           aria-label={reporter ? "Search portal pages" : "Search district or page"}
           placeholder={reporter ? "Search portal pages" : "Search district or page"}
           value={q}
-          onChange={(e) => query(e.target.value)}
+          role="combobox"
+          aria-expanded={!!q}
+          aria-controls={q ? "workspace-results" : undefined}
+          aria-activedescendant={q && results[active] ? "result-"+active : undefined}
+          onChange={(e) => {highlight(0);query(e.target.value);}}
           onKeyDown={(e) => {
+            if (!q) return;
+            if (results.length && (e.key==="ArrowDown" || e.key==="ArrowUp")) {
+              e.preventDefault();
+              highlight((active+(e.key==="ArrowDown"?1:-1)+results.length)%results.length);
+            }
             if (e.key === "Enter") {
               e.preventDefault();
-              results[0]?.go();
+              results[active]?.go();
+              ref.current?.blur();
               query("");
             }
           }}
         />
         <kbd>Ctrl K</kbd>
         {q && (
-          <div className="results">
+          <div className="results" role="listbox" id="workspace-results" aria-label="Search results">
             {!results.length
               ? "No matches"
-              : results.map((x) => (
+              : results.map((x,i) => (
                   <button
-                    key={x.label}
+                    key={x.label+x.hint}
+                    role="option"
+                    id={"result-"+i}
+                    aria-selected={i===active}
+                    onMouseDown={e=>e.preventDefault()}
+                    tabIndex={-1}
+                    onMouseEnter={()=>highlight(i)}
                     onClick={() => {
                       x.go();
+                      ref.current?.blur();
                       query("");
                     }}
                   >
-                    {x.label}
+                    {x.label}<small>{x.hint}</small>
                   </button>
                 ))}
-            <button onClick={() => query("")}>Close</button>
+
           </div>
         )}
       </div>
@@ -442,6 +467,7 @@ export function Replay() {
   if (!run) return null;
   const canReplay = hasPermission(user, "replay:run");
   const disabled = busy || (!mock && !canReplay);
+  const forwardOnly = !!run.interactive && !mock;
   const fraction =
     (Date.parse(s.date) - Date.parse(run.start_date)) /
     Math.max(1, Date.parse(run.end_date) - Date.parse(run.start_date));
@@ -471,6 +497,15 @@ export function Replay() {
         </select>
       </div>
       <div className="steps">
+        {forwardOnly ? <>
+          <input type="date" aria-label="Replay date" value={s.date} readOnly />
+          {canReplay && <button className="primary" aria-label="Next day"
+            disabled={disabled || s.date >= run.end_date}
+            onClick={()=>choose(run,shift(s.date,1))}>
+            {busy ? "Processing..." : s.date >= run.end_date ? "Replay complete" : "Next day"}
+            <ChevronRight size={15}/>
+          </button>}
+        </> : <>
         <button
           className="icon"
           aria-label="Previous day"
@@ -523,9 +558,10 @@ export function Replay() {
             </option>
           ))}
         </select>
+        </>}
       </div>
       <progress aria-label="Replay progress" value={fraction} max={1} />
-      <small title={s.asOf}>
+      <small role="status" title={s.asOf}>
         {busy
           ? "Updating…"
           : "Snapshot · " +

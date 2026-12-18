@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "./components/watermelon/medesk-dashboard/components/medesk/theme-provider";
 import "./base.css";
 import "./style.css";
+import "./styles/workspace.css";
 import App from "./App";
 const client = new QueryClient({
   defaultOptions: {
