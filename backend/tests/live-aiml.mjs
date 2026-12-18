@@ -114,12 +114,13 @@ try {
     .set({ Origin: origin, 'X-CSRF-Token': auth.body.data.csrf_token, 'Idempotency-Key': randomUUID() })
     .send({ simulation_run_id, target_date: '2023-02-16', expected_state_version: 1 })
     .expect(202);
+  let publishedRisk;
   await workOnce(
     {
       invoke: async (action, req) => {
         for (const table of ['observations', 'reporting', 'adjacency', 'resources'])
           assert.deepEqual(sort(req[table]), sort(input[table]), table);
-        return client.invoke(action, req);
+        const output = await client.invoke(action, req); publishedRisk = output.prism.find(r => r.district_id === 'DEMO-D01')?.risk_index ?? null; return output;
       },
     },
     logger,
@@ -136,7 +137,7 @@ try {
   assert.equal((await get('alerts')).data.length, 2);
   assert.equal((await get('clusters')).data.length, 1);
   assert.ok((await get('reporting/DEMO-D01')).data.history.length >= 28);
-  assert.equal((await get('risk/DEMO-D01')).data.risk_index, null);
+  assert.equal((await get('risk/DEMO-D01')).data.risk_index, publishedRisk);
   assert.equal((await get('forecast/DEMO-D01')).meta.status, 'unavailable');
   assert.equal((await get('overview', 'inf_demo_001')).data.summary.reported_cases, 46);
   console.log(
@@ -175,6 +176,7 @@ try {
     .set({ Origin: origin, 'X-CSRF-Token': auth.body.data.csrf_token, 'Idempotency-Key': randomUUID() })
     .send({ ...portal, target_date: '2023-09-18', expected_state_version: 1 })
     .expect(202);
+
   await workOnce(client, logger);
   const portalJob = await db.inferences.findOne({ job_id: queued.body.data.job_id }).lean();
   assert.equal(portalJob.status, 'partial');

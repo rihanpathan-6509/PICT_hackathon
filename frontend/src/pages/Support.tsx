@@ -1,7 +1,8 @@
+import { EngineCoverage, explain } from "../components/EngineCoverage";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTheme } from "@/components/watermelon/medesk-dashboard/components/medesk/theme-provider";
-import { Panel, Table, Badge, Metric } from "@/components/Common";
+import { Panel, Table, Metric } from "@/components/Common";
 import { homeRouteForRole } from "@/permissions";
 import { fetchAllFacilitiesForDistrict } from "@/services/api";
 import { usePortalSpace, useSpace } from "@/store/view";
@@ -96,35 +97,12 @@ export default function Support() {
                 ? "Local scenarios use fictional operational observations and illustrative forecasts. No model runs in this browser."
                 : "Published Express data. Pipeline validation and training metrics are unavailable in v1."}
             </p>
-            <p>{s.flags.join(" · ") || "No quality flags supplied"}</p>
+            <p>{s.flags.map(explain).join(" · ") || "No quality flags supplied"}</p>
             <button className="control" onClick={space.reload}>
               Reload snapshot
             </button>
           </Panel>
-          <Panel title="Engine availability">
-            {Object.entries(s.engines).map(([name, status]) => (
-              <div className="row" key={name}>
-                <div>
-                  <b>{name}</b>
-                  {s.engineReasons?.[name] && (
-                    <small>{s.engineReasons[name]}</small>
-                  )}
-                </div>
-                <Badge value={status} />
-              </div>
-            ))}
-            <small>
-              Versions in view ·{" "}
-              {[
-                ...new Set(
-                  [
-                    ...rows.flatMap((d) => [d.model, d.version]),
-                    ...s.alerts.map((a) => a.model_version),
-                  ].filter(Boolean),
-                ),
-              ].join(" · ") || "Unavailable"}
-            </small>
-          </Panel>
+          <EngineCoverage s={s} rows={rows} />
         </div>
         <Panel title="Source registry">
           <Table

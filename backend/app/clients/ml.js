@@ -44,6 +44,16 @@ function planningPayload(action, input) {
     action === 'allocate'
       ? 'resource_type available_units minimum_reserve'
       : 'district_id horizon_days assumptions';
+  if (input.data_mode === 'simulation') {
+    const payload = { ...common, data_mode: input.data_mode, ...pick(input, props) };
+    if (input.evidence?.length) {
+      payload.evidence = action === 'allocate'
+        ? input.evidence.map((r) => pick(r, 'district_id gap unit target_date'))
+        : { forecasts: input.evidence.map((r) =>
+            pick(r, 'target_date resource_type projected_demand available_capacity gap unit')) };
+    }
+    return payload;
+  }
   return {
     ...common,
     ...pick(input, props),

@@ -32,6 +32,14 @@ def main():
                 if server.started:break
                 time.sleep(.05)
             assert call('health')['ready']
+            if len(sys.argv)==4 and sys.argv[1]=='--integrate':
+                from .prepare import refs
+                import pandas as pd
+                names=pd.read_parquet(refs/'registry.parquet').set_index('district_id').district_name.to_dict()
+                subprocess.run(['node','scripts/run/integrate.mjs',sys.argv[2],sys.argv[3],
+                                str(sock.getsockname()[1]),str(proc/'replay_request.json')],
+                               input=json.dumps(dict(key=key,names=names)),text=True,check=True)
+                return
             if len(sys.argv)==3 and sys.argv[1]=='--backend':
                 subprocess.run(['node','tests/integration/live_replay.mjs',sys.argv[2],
                                 str(sock.getsockname()[1]),str(proc/'replay_request.json')],
