@@ -328,6 +328,7 @@ export const responses = {
       data_mode: mode,
       start_date: day,
       end_date: day,
+      interactive: z.boolean().optional(),
       current_as_of_timestamp: instant.nullable(),
       current_inference_run_id: key.nullable(),
       state_version: count,

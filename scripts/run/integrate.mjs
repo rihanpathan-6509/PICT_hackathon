@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import {pulsePriority} from '../../frontend/src/services/pulsePriority.ts';
 
 const [backend,mode,port,path]=process.argv.slice(2);
-const {key,names}=JSON.parse(readFileSync(0,'utf8'));
+import {setupReporting, verifyReporting, checkBrowser} from './simulation-reports.mjs';
+const {key,names,following}=JSON.parse(readFileSync(0,'utf8'));
 const input=JSON.parse(readFileSync(path,'utf8'));
 const load=p=>import(pathToFileURL(resolve(backend,p)));
 const require=createRequire(resolve(backend,'package.json'));
@@ -15,7 +16,8 @@ const {default:db}=await load('app/models/index.js');
 const {connect,transaction,migrate}=await load('app/db/connect.js');
 const {createApp}=await load('app/api/app.js');
 const {createClient}=await load('app/clients/ml.js');
-const {publish}=await load('app/workers/replay.js');
+const {aggregateReports}=await load('app/services/reportSnapshots.js');
+const {publish,workOnce}=await load('app/workers/replay.js');
 const {simulation_run_id,data_mode,feature_version,config_version,snapshot_version,inference_run_id}=input;
 assert.equal(data_mode,'simulation');
 assert.equal(inference_run_id,'snapshot_20241021');
@@ -35,7 +37,7 @@ const origin='http://127.0.0.1:'+uiPort;
 const password=randomUUID();
 const email='state_admin@demo.invalid';
 const ref={source_ref:'simulation-replay',source_version:snapshot_version};
-let server,vite;
+let server,vite,worker,timer;
 await connect(uri);
 try {
   await migrate();
@@ -43,8 +45,8 @@ try {
   await transaction(async()=>{
     await db.users.create({role:'state_admin',user_id:'demo_state',email_normalized:email,
       password_hash,active:true,district_ids,facility_ids:[]});
-    const session=await db.runs.create({...run,...versions,start_date:day,end_date:day,
-      district_ids,state_version:0,pending_job:'october',interactive:false});
+    const session=await db.runs.create({...run,...versions,start_date:day,end_date:"2024-10-22",
+      district_ids,state_version:0,pending_job:'october',interactive:true});
     await db.districts.insertMany(district_ids.map(district_id=>({...ref,district_id,
       name:names[district_id],state_id:'MH',population:input.observations.find(o=>o.district_id===district_id && o.date===day).features.population,
       population_year:2024,geometry:null})));
@@ -56,6 +58,7 @@ try {
       job_id:'october',expected_state_version:0,idempotency_key:'october',lease_id:'october',status:'running'});
     await publish(session,job,result);
   });
+  const prepare=await setupReporting({db,run,password_hash,ref,following,aggregateReports});
   const app=createApp({origin,secret:randomUUID(),secure:false},client,require('pino')({level:'warn'}));
   const agent=require('supertest').agent(app);
   const auth=await agent.post('/api/auth/login').send({email,password}).expect(200);
@@ -83,7 +86,11 @@ try {
   assert.ok(plan.ok,JSON.stringify(plan.body.error));
   assert.ok(plan.body.data.allocations.reduce((n,r)=>n+r.allocated_units,0)<=16);
   console.log('Staff allocation reserve check passed');
+  if(mode==='test') await verifyReporting({app,require,origin,password,run,db,client,workOnce,prepare});
   if(mode==='serve'||mode==='browser'){
+    timer=setInterval(()=>{
+      if(!worker) worker=workOnce(client,console,prepare).catch(console.error).finally(()=>{worker=null});
+    },750);
     server=app.listen(0,'127.0.0.1');
     await new Promise((ok,fail)=>server.once('listening',ok).once('error',fail));
     const frontend=resolve(backend,'../frontend');
@@ -164,6 +171,7 @@ try {
         await visit('help','Using EpiWatch');
         await visit('bridge','Review history & case actions');
         await page.getByText(investigation.investigation_id,{exact:true}).first().waitFor();
+        await checkBrowser(page,origin,password,submit);
         assert.deepEqual(failures,[]);
         console.log('React login, dashboard and Pulse tiers passed');
       }catch(error){
@@ -171,11 +179,14 @@ try {
         throw error;
       }finally{await browser.close()}
     }else{
+      console.log('Also available: hospital_reporter, laboratory_reporter, district_officer, analyst @demo.invalid. Submit for Solapur before advancing to 22 Oct.');
       console.log('Local demo',origin,email,'temporary password:',password);
       await new Promise(ok=>process.once('SIGINT',ok));
     }
   }
 } finally {
+  clearInterval(timer);
+  await worker;
   await vite?.close();
   server?.close();
   await db.runs.db.close();

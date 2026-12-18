@@ -159,7 +159,7 @@ export function Ranking() {
 }
 
 export default function Command() {
-  const { s, rows, user, mock, loadingDistrict } = useSpace(),
+  const { s, rows, user, mock, loadingDistrict, runs } = useSpace(),
     { cases } = useView();
 
   const known = rows.filter((d) => d.cases != null);
@@ -223,6 +223,12 @@ export default function Command() {
 
   return (
     <>
+      {s.run === "sim_001" && !mock && user.role === "state_admin" &&
+        runs.some(r => r.simulation_run_id === s.run && r.interactive && r.data_mode === "simulation") && (
+          <p>{s.date === "2024-10-21"
+            ? "Solapur reporting is open. Submit hospital and lab reports, then select Next day to run the analysis."
+            : "Solapur reporting is closed. Fever and lab signals use submitted reports. Case counts and resources are simulated."}</p>
+        )}
       <div className="metrics">
         <Metric
           title="Reported cases"

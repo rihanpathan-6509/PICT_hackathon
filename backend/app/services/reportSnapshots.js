@@ -94,7 +94,7 @@ export async function aggregateReports(run, asOf, from) {
 // This reporting-only publication is restricted to the isolated demo.
 // No detector, forecast, risk or response recommendation is synthesized.
 export async function stageReportingSnapshot(run, job) {
-  check(interactive(run), 409, 'Expected reporting demo');
+  check(interactive(run) && run.data_mode === 'mock', 409, 'Expected reporting demo');
   const scope = runKey(run);
   const cutoff = job.as_of_timestamp;
   const rows = await aggregateReports(run, cutoff, shift(localDay(cutoff), -28));

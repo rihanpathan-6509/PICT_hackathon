@@ -155,7 +155,7 @@ export async function publish(run, job, result) {
   );
   check(moved.modifiedCount, 409, 'Run changed');
 }
-export async function workOnce(client, logger) {
+export async function workOnce(client, logger, prepareSimulation) {
   const job = await db.inferences
     .findOneAndUpdate(
       { $or: [{ status: 'queued' }, { status: 'running', lease_until: { $lt: new Date() } }] },
@@ -174,11 +174,12 @@ export async function workOnce(client, logger) {
       409,
       'Replay versions changed',
     );
-    if (interactive(run)) {
+    if (interactive(run) && run.data_mode === 'mock') {
       await transaction(async () => publish(run, job, await stageReportingSnapshot(run, job)));
       return true;
     }
-    const input = await buildRequest(run, job);
+    const prepared = interactive(run) ? await prepareSimulation(run, job) : null;
+    const input = prepared ? prepared.input : await buildRequest(run, job);
     const input_hash = hash(JSON.stringify(input));
     const locked = await db.inferences.updateOne(
       {
@@ -191,7 +192,10 @@ export async function workOnce(client, logger) {
     );
     check(locked.matchedCount, 409, 'Replay inputs changed or lease lost');
     const result = await client.invoke('infer', input);
-    await transaction(() => publish(run, job, result));
+    await transaction(async () => {
+      if (prepared) await prepared.persist();
+      await publish(run, job, result);
+    });
   } catch (err) {
     logger?.error({ job_id: job.job_id, type: err.name }, 'Replay failed');
     await transaction(async () => {

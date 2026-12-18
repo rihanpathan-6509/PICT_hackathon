@@ -428,7 +428,9 @@ function AnalyticsWorkspace({
       !switching &&
       (!hasPermission(user, "replay:run") ||
         (!view.playing &&
-          !confirm("Publish a new simulation snapshot for " + target + "?")))
+          !confirm(r.interactive && r.data_mode === "simulation" && r.simulation_run_id === "sim_001"
+            ? "Close Solapur reporting and run the analysis for " + target + "? Missing reports may leave the district unscored."
+            : "Publish a new simulation snapshot for " + target + "?")))
     )
       return;
     const epoch = generation.current;

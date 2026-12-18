@@ -4,7 +4,7 @@ import { runKey, districtFilter } from '../repositories/context.js';
 
 export const reporters = ['hospital_reporter', 'laboratory_reporter'];
 export const isReporter = (user) => reporters.includes(user.role);
-export const interactive = (run) => run.interactive === true && run.data_mode === 'mock';
+export const interactive = (run) => run.interactive === true && ['mock', 'simulation'].includes(run.data_mode);
 
 // The demo clock is determined only by the published pointer, never by the browser.
 export function reportingClock(run) {

@@ -761,6 +761,10 @@ export default function Portal() {
               ? "Laboratory Reporting Portal"
               : "Hospital Reporting Portal"}
           </h1>
+          {run?.interactive && run.data_mode === "simulation" && runId === "sim_001" && (
+            <p>Solapur simulation. Submit both reports before the admin advances to 22 October.
+              Fever visits and test positivity feed the analysis. Case counts come from the simulation.</p>
+          )}
           <small>
             Fictional reporting demonstration · Aggregate counts and opaque references only · Never enter patient identifiers.
           </small>
