@@ -1,7 +1,7 @@
 // A disposable two-district browser exercise with real FastAPI inference.
 // Pulse and Horizon models are fitted to synthetic fixtures for this process only.
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { json } from 'node:stream/consumers';
 import { resolve } from 'node:path';
@@ -85,6 +85,24 @@ try {
       pending_job: 'fixture',
     });
     const ref = { source_ref: 'synthetic-fixture', source_version: snapshot_version };
+    for (const [kind, source_name] of [
+      ['observations', 'Synthetic district observations'],
+      ['resources', 'Synthetic resource capacity'],
+    ]) {
+      const rows = input[kind];
+      const dates = rows.map(row => row.date ?? date).sort();
+      await db.manifests.create({
+        ...scope,
+        manifest_id: ref.source_ref + '-' + kind,
+        source_name,
+        version: ref.source_version,
+        path_or_uri: 'mock://synthetic-fixture/' + kind,
+        checksum: createHash('sha256').update(JSON.stringify(rows)).digest('hex'),
+        row_count: rows.length,
+        date_range: { start_date: dates[0], end_date: dates.at(-1) },
+        limitations: ['Two fictional districts for integration testing only'],
+      });
+    }
     await db.districts.insertMany(
       district_ids.map((district_id) => ({
         ...ref,
@@ -179,6 +197,9 @@ try {
       return (await response.json()).data;
     };
     const id = district_ids[0];
+    const quality = await get('data-quality');
+    assert.deepEqual(quality.sources.map(s => s.source_name).sort(),
+      ['Synthetic district observations', 'Synthetic resource capacity']);
     assert.equal((await get('overview')).districts.length, 2);
     assert.equal((await get('forecast/' + id, { ...pin, horizon_days: 14 })).points.length, 14);
     assert.equal(
@@ -191,6 +212,7 @@ try {
       ['nexus', 'Cluster evolution'],
       ['horizon', 'Daily trajectory'],
       ['prism', 'Investigation ranking'],
+      ['data-trust', 'Synthetic district observations'],
       ['shield', 'What if staffing increases?'],
     ]) {
       await page

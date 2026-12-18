@@ -5,6 +5,7 @@ import geography from "../../public/geography/maharashtra.json";
 import { demo } from "../services/mock";
 import { type Geo, burden, sum, fmt, avg, peak, riskLabel } from "../model";
 import { Table } from "../components/Common";
+import { EngineCoverage } from "../components/EngineCoverage";
 import { dateIST } from "../services/api";
 const geo = geography as Geo;
 const make = (date = "2023-09-19") => demo(geo, "Monsoon", date);
@@ -119,5 +120,33 @@ describe("accessible data table", () => {
   it("shows an empty state for an empty result", () => {
     render(<Table label="Queue" head={["Case"]} body={[]} />);
     expect(screen.getByText(/No records/)).toBeDefined();
+  });
+});
+
+describe("planning and data trust", () => {
+  it("rounds the display, keeps zeros and filters by the displayed number", () => {
+    render(<Table label="Scenario" head={["Before", "After"]}
+      body={[[3.916171183586121, 0], [111.56417942047119, null]]} />);
+    expect(screen.getByText("3.92")).toBeTruthy();
+    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getByText("—")).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("Filter rows…"), { target: { value: "111.56" } });
+    expect(screen.getByText("111.56")).toBeTruthy();
+    expect(screen.queryByText("3.92")).toBeNull();
+  });
+
+  it("counts unique visible cluster and watch districts and treats zero staff gap as known", () => {
+    const s = make();
+    const rows = s.rows.slice(0, 2).map((r, i) => ({
+      ...r, detailLoaded: true, demands: [{ target_date: s.date, resource_type: "staff",
+        projected_demand: 4, available_capacity: 4, gap: i ? null : 0, unit: "staff" }],
+    }));
+    s.engines = { nexus: "ok", shield: "ok" };
+    s.issues = [];
+    s.clusters = [{ cluster_id: "one", district_ids: [rows[0].id],
+      watch_district_ids: [rows[1].id, "outside"], start_date: s.date, end_date: s.date, severity: "high" }];
+    render(<EngineCoverage s={s} rows={rows} />);
+    expect(screen.getByText("Districts in a cluster or on watch 2/2 (100%)")).toBeTruthy();
+    expect(screen.getByText("Districts with staff gap estimates 1/2 (50%)")).toBeTruthy();
   });
 });

@@ -112,6 +112,8 @@ export function Metric({
 export type Cell = string | number | null | { text: string; node: ReactNode };
 const text = (v: Cell) =>
   v == null ? "—" : typeof v === "object" ? v.text : String(v);
+const decimal = new Intl.NumberFormat("en", { maximumFractionDigits: 2, useGrouping: false });
+const display = (v: Cell) => typeof v === "number" ? decimal.format(v) : text(v);
 export function cell(text: string, node: ReactNode) {
   return { text, node };
 }
@@ -132,13 +134,16 @@ export function Table({
     [dir, flip] = useState(1),
     [page, go] = useState(0);
   const visible = body.filter((r) =>
-    r.some((v) => text(v).toLowerCase().includes(q.toLowerCase())),
+    r.some((v) => display(v).toLowerCase().includes(q.toLowerCase())),
   );
   if (sort >= 0)
     visible.sort(
-      (a, b) =>
-        dir *
-        text(a[sort]).localeCompare(text(b[sort]), "en", { numeric: true }),
+      (a, b) => {
+        const left = a[sort], right = b[sort];
+        return dir * (typeof left === "number" && typeof right === "number"
+          ? left - right
+          : text(left).localeCompare(text(right), "en", { numeric: true }));
+      },
     );
   const last = Math.max(0, Math.ceil(visible.length / 8) - 1),
     index = Math.min(page, last);
@@ -227,7 +232,7 @@ export function Table({
                   <tr key={i}>
                     {r.map((v, j) => (
                       <td key={j}>
-                        {v != null && typeof v === "object" ? v.node : text(v)}
+                        {v != null && typeof v === "object" ? v.node : display(v)}
                       </td>
                     ))}
                   </tr>

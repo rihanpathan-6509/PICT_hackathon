@@ -15,6 +15,7 @@ import { fmt, formatIST, peak, type Case, type Plan } from "@/model";
 import { hasPermission } from "@/permissions";
 import { DistrictLink } from "./Command";
 
+const scenarioValue = (v: unknown) => typeof v === "number" ? v : String(v ?? "—");
 type Scenario = {
   baseline: Record<string, unknown>;
   result: Record<string, unknown>;
@@ -203,8 +204,8 @@ function Shield() {
                 head={["Measure", "Before", "After"]}
                 body={Object.keys(comparison.result).map((k) => [
                   k,
-                  String(comparison.baseline[k] ?? "—"),
-                  String(comparison.result[k] ?? "—"),
+                  scenarioValue(comparison.baseline[k]),
+                  scenarioValue(comparison.result[k]),
                 ])}
               />
               <p>{comparison.limitations.join(" ")}</p>

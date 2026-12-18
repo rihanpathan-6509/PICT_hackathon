@@ -105,7 +105,11 @@ export default function Support() {
           <EngineCoverage s={s} rows={rows} />
         </div>
         <Panel title="Source registry">
-          <Table
+          {!s.sources.length ? (
+            <p>{s.issues.some(issue => issue.startsWith("data-quality"))
+              ? "Source details could not be loaded. Try Reload snapshot."
+              : "No source metadata was published for this run."}</p>
+          ) : <Table
             label="Sources"
             head={["Source", "Version", "Limitations"]}
             body={s.sources.map((v) => [
@@ -113,7 +117,7 @@ export default function Support() {
               v.version,
               v.limitations.join(", "),
             ])}
-          />
+          />}
           {s.issues.map((issue, i) => (
             <p key={i}>{issue}</p>
           ))}

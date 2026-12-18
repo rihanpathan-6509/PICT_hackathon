@@ -37,7 +37,17 @@ export function EngineCoverage({s,rows}:{s:Snapshot;rows:District[]}){
   }
   const detail=rows.length>0 && rows.every(r=>r.detailLoaded===true);
   const noCapacity=detail?rows.filter(r=>r.beds==null):[];
+  const linked = new Set(s.clusters.flatMap(c => [...c.district_ids, ...c.watch_district_ids]));
+  const staffing = rows.filter(r => r.demands.some(d =>
+    d.resource_type === "staff" && d.gap != null && d.available_capacity != null && d.projected_demand != null
+  ));
   const lines:Record<string,string>={
+    nexus: s.issues.some(issue => issue.startsWith("clusters"))
+      ? "Cluster membership data incomplete"
+      : "Districts in a cluster or on watch " + coverage(rows.filter(r => linked.has(r.id)).length, rows.length),
+    shield: detail
+      ? "Districts with staff gap estimates " + coverage(staffing.length, rows.length)
+      : "Staff gap coverage unavailable until district details load",
     pulse:complete?"Anomaly scores for "+coverage(scored.length,rows.length):"",
     prism:"Risk scores for "+coverage(rows.filter(r=>r.risk!=null).length,rows.length),
     horizon:detail?"Districts with case forecasts "+coverage(rows.filter(r=>r.points.some(p=>p.predicted_cases!=null)).length,rows.length):"",
