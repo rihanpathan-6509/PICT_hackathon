@@ -220,6 +220,7 @@ export default function Portal() {
   const schedulesQuery = useQuery({
     queryKey: [
       "portal-schedules",
+      run?.current_inference_run_id,
       user.user_id,
       user.role,
       runId,
@@ -252,6 +253,7 @@ export default function Portal() {
   const countsQuery = useQuery({
     queryKey: [
       "portal-schedule-counts",
+      run?.current_inference_run_id,
       user.user_id,
       user.role,
       runId,
@@ -286,6 +288,7 @@ export default function Portal() {
   const historyQuery = useQuery({
     queryKey: [
       "portal-history",
+      run?.current_inference_run_id,
       user.user_id,
       user.role,
       runId,
@@ -363,6 +366,7 @@ export default function Portal() {
         updated &&
         (updated.latest_revision !== activeSchedule.latest_revision ||
           updated.next_revision !== activeSchedule.next_revision ||
+          updated.clock !== activeSchedule.clock ||
           updated.status !== activeSchedule.status ||
           updated.can_submit !== activeSchedule.can_submit)
       ) {
@@ -370,7 +374,9 @@ export default function Portal() {
       }
       return;
     }
+    // After a replay step, offer today's report before any older backlog.
     const candidate =
+      schedules.find(s => s.can_submit && s.status === "due" && permittedChannelsForSelected.includes(s.channel)) ??
       schedules.find(
         (s) =>
           s.can_submit &&
@@ -762,8 +768,9 @@ export default function Portal() {
               : "Hospital Reporting Portal"}
           </h1>
           {run?.interactive && run.data_mode === "simulation" && runId === "sim_001" && (
-            <p>Solapur simulation. Submit both reports before the admin advances to 22 October.
-              Fever visits and test positivity feed the analysis. Case counts come from the simulation.</p>
+            <p>{run.current_as_of_timestamp && run.current_as_of_timestamp.slice(0,10) >= run.end_date
+              ? "Reporting week complete. Review submitted reports in Submission History."
+              : "Select a district facility and submit both channels for the current reporting day before the admin advances. The simulation runs through "+run.end_date+"."}</p>
           )}
           <small>
             Fictional reporting demonstration · Aggregate counts and opaque references only · Never enter patient identifiers.
@@ -797,6 +804,7 @@ export default function Portal() {
               value={selectedFacilityId}
               onChange={(e) => {
                 setSelectedFacilityId(e.target.value);
+                setCsvPreview(prev => prev ? {...prev, stale:true} : prev);
                 setActiveSchedule(null);
                 setSchedulePage(1);
                 setHistoryPage(1);

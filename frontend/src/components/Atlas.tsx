@@ -141,7 +141,7 @@ export default function Atlas({ spatial = false }: { spatial?: boolean }) {
     return [...groups].sort(([a],[b])=>a.localeCompare(b));
   },[available,s.rows]);
 
-  const clustersUnavailable = s.issues.some((v) => v.startsWith("clusters"));
+  const clustersUnavailable = s.clustersAvailable === false || s.engines?.nexus === "unavailable";
 
   const { data, unmatched } = useMemo(() => {
     // Prefer verified ID mapping first, then canonical/aliased ADM2 district name

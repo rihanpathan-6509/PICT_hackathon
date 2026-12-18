@@ -246,6 +246,8 @@ export type Snapshot = {
   mode: string;
   rows: District[];
   alerts: Alert[];
+  alertsAvailable?: boolean;
+  clustersAvailable?: boolean;
   pulseRows?: Alert[];
   clusters: Cluster[];
   cases: Case[];

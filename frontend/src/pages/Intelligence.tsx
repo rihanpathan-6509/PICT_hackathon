@@ -1,3 +1,4 @@
+import { candidateCount } from "@/services/coverage";
 import { hasMoreAlerts, priorityLabel, comparePriority } from "@/services/pulsePriority";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -46,7 +47,7 @@ function Pulse() {
         <Metric
           title="Candidate alerts"
           value={
-            s.issues.some((x) => x.startsWith("alerts")) ? "—" : signals.length
+            candidateCount(s,rows) ?? "—"
           }
           note={
             hasMoreAlerts(s)
@@ -431,7 +432,7 @@ function Nexus() {
     ),
   );
   const active = list.find((c) => c.cluster_id === key) ?? list[0];
-  const nexusUnavailable = s.engines.nexus === "unavailable";
+  const nexusUnavailable = s.clustersAvailable === false || s.engines.nexus === "unavailable";
   return (
     <>
       {nexusUnavailable && (
@@ -444,23 +445,23 @@ function Nexus() {
         <Metric
           title="Active clusters"
           value={
-            s.issues.some((x) => x.startsWith("clusters")) ? "—" : list.length
+            nexusUnavailable ? "—" : list.length
           }
-          note="Selected scope"
+          note={s.engines.nexus==="partial" ? "Partial district evidence" : "Selected scope"}
         />
         <Metric
           title="Member districts"
-          value={new Set(list.flatMap((c) => c.district_ids)).size}
+          value={nexusUnavailable ? "—" : new Set(list.flatMap((c) => c.district_ids)).size}
           note="Observed candidates"
         />
         <Metric
           title="New today"
-          value={list.filter((c) => c.start_date === s.date).length}
+          value={nexusUnavailable ? "—" : list.filter((c) => c.start_date === s.date).length}
           note="First detected today"
         />
         <Metric
           title="Persisting"
-          value={list.filter((c) => c.start_date < s.date).length}
+          value={nexusUnavailable ? "—" : list.filter((c) => c.start_date < s.date).length}
           note="Earlier formation"
         />
       </div>

@@ -137,6 +137,8 @@ function ReporterWorkspace({
   const [runIndex, setRunIndex] = useState(0);
   const runsQuery = useQuery({
     queryKey: ["portal-runs", user.user_id, user.role],
+    refetchOnWindowFocus: mock ? false : "always",
+    refetchOnMount: mock ? false : "always",
     queryFn: ({ signal }) =>
       mock ? Promise.resolve([MOCK_PORTAL_RUN]) : api.runs(signal),
   });
@@ -429,7 +431,7 @@ function AnalyticsWorkspace({
       (!hasPermission(user, "replay:run") ||
         (!view.playing &&
           !confirm(r.interactive && r.data_mode === "simulation" && r.simulation_run_id === "sim_001"
-            ? "Close Solapur reporting and run the analysis for " + target + "? Missing reports may leave the district unscored."
+            ? "Publish the daily analysis for all 36 districts on " + target + "? Districts without submissions use simulated data. A missing channel can leave a district unscored."
             : "Publish a new simulation snapshot for " + target + "?")))
     )
       return;

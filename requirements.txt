@@ -1,10 +1,10 @@
-# Common AI/ML foundation, Python 3.12
+# Common AI/ML foundation, Python 3.12-3.14
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 python-dotenv>=1,<2
 pydantic>=2.10,<3
 numpy>=2,<3
-pyarrow>=18,<26
+pyarrow>=18,<27
 joblib>=1.4,<2
 scikit-learn>=1.5,<2
 pytest>=8,<10
@@ -17,3 +17,4 @@ geopandas>=1.0,<2
 shapely>=2.0,<3
 pyproj>=3.6,<4
 xgboost>=2.1,<4
+pandas>=2.2,<4

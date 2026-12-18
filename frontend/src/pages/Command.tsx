@@ -1,3 +1,4 @@
+import { bedCoverage, candidateCount } from "@/services/coverage";
 import { Idsp } from "@/components/Idsp";
 import { WhoNews } from "@/components/WhoNews";
 import { Weather } from "@/components/Weather";
@@ -15,7 +16,7 @@ import {
   burden,
   fmt,
   pct,
-  short,
+  short, shift,
   sum,
   riskLabel,
   type District,
@@ -83,7 +84,7 @@ export function Alerts({
   if (!events.length)
     return (
       <Empty>
-        {s.issues.some((x) => x.startsWith("alerts"))
+        {s.alertsAvailable === false
           ? "Alerts unavailable"
           : "No current signals"}
       </Empty>
@@ -177,6 +178,7 @@ export default function Command() {
   const { s, rows, user, mock, loadingDistrict, runs } = useSpace(),
     { cases } = useView();
 
+  const replay = runs.find(r=>r.simulation_run_id===s.run);
   const known = rows.filter((d) => d.cases != null);
   const allScope = rows.length === s.rows.length;
   const totalCases =
@@ -188,16 +190,8 @@ export default function Command() {
   const hist = dates.map((date) =>
     rows.map((d) => d.history.find((h) => h.date === date)),
   );
-  const beds = sum(detailLoadedRows.map((d) => d.beds)),
-    occupied = sum(detailLoadedRows.map((d) => d.occupied));
-  const signals = s.alerts.filter((a) =>
-    rows.some((d) => d.id === a.district_id),
-  );
-  const signalCount = s.issues.some((x) => x.startsWith("alerts"))
-    ? "—"
-    : allScope && s.summary?.active_candidate_alerts != null
-      ? s.summary.active_candidate_alerts
-      : signals.length;
+  const {beds,occupied,count:bedCount,paired}=bedCoverage(rows);
+  const signalCount=candidateCount(s,rows) ?? "-";
 
   const highRiskCount =
     allScope && s.summary?.high_priority_districts != null && rows.every((d) => d.risk == null)
@@ -239,10 +233,10 @@ export default function Command() {
   return (
     <>
       {s.run === "sim_001" && !mock && user.role === "state_admin" &&
-        runs.some(r => r.simulation_run_id === s.run && r.interactive && r.data_mode === "simulation") && (
-          <p className="report-window" role="status">{s.date === "2024-10-21"
-            ? "Solapur reporting is open. Submit hospital and lab reports, then select Next day to run the analysis."
-            : "Solapur reporting is closed. Fever and lab signals use submitted reports. Case counts and resources are simulated."}</p>
+        replay?.interactive && replay.data_mode === "simulation" && (
+          <p className="report-window" role="status">{s.date < replay.end_date
+            ? "Reporting is open for "+short(shift(s.date,1))+" across all 36 districts. Submit hospital and lab reports before selecting Next day. Districts without submissions use simulated data."
+            : "Reporting week complete. The final snapshot includes reports through "+short(replay.end_date)+"."}</p>
         )}
       <div className="metrics">
         <Metric
@@ -290,14 +284,8 @@ export default function Command() {
         <Metric
           title="Staffed beds used"
           value={pct(beds && occupied != null ? occupied / beds : null)}
-          note={
-            (beds != null || occupied != null
-              ? fmt(occupied) + " of " + fmt(beds)
-              : loadingDistrict
-                ? "Loading…"
-                : "Unavailable") +
-            (partialDetail ? ` · ${detailLoadedRows.length}/${rows.length}` : "")
-          }
+          note={bedCount ? fmt(occupied)+" of "+fmt(beds)+" · "+bedCount+"/"+rows.length+" districts"
+            : loadingDistrict ? "Loading" : "No paired bed reports"}
           tone="#776bc4"
         />
         <Metric
@@ -400,14 +388,14 @@ export default function Command() {
         <Panel title="Capacity and reporting" action={<More to="/echo" />}>
           <p>
             {fmt(beds != null && occupied != null ? beds - occupied : null)}{" "}
-            staffed beds free ·{" "}
+            staffed beds free ({bedCount}/{rows.length} districts) ·{" "}
             {rows.every((d) => d.blind == null)
               ? "Unknown"
               : rows.filter((d) => d.blind).length}{" "}
             reporting blind spots
             {partialDetail ? ` · ${detailLoadedRows.length}/${rows.length} districts loaded` : ""}
           </p>
-          {detailLoadedRows.slice(0, 4).map((d) => (
+          {paired.slice(0, 4).map((d) => (
             <div className="rank" key={d.id}>
               <DistrictLink d={d} />
               <progress

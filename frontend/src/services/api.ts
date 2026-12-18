@@ -628,6 +628,8 @@ export async function loadOverviewSnapshot(
     mode: run.data_mode,
     summary: overview.data.summary,
     rows,
+    alertsAvailable: !!alertsRes,
+    clustersAvailable: !!clustersRes,
     pulseRows: alertsRes?.data,
     alerts: (alertsRes?.data ?? []).filter((a) => a.candidate),
     alertsTotal: alertsRes?.meta.total,

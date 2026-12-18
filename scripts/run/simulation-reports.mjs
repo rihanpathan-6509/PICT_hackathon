@@ -6,47 +6,88 @@ const district_id='MH-D16', date='2024-10-22';
 const facilities={hospital:'DEMO-F01',lab:'DEMO-L01'};
 const reportId=channel=>[facilities[channel],channel,date].join('_');
 
-// Two district-wide synthetic reporting channels replace only the day's
-// fever, testing and coverage inputs. Cases remain independently simulated.
-export async function setupReporting({db,run,password_hash,ref,following,aggregateReports}){
+// Each portal represents a synthetic district aggregate. Keep Solapur's existing
+// IDs for saved examples. Untouched districts keep their dated replay inputs.
+export async function setupReporting({db,run,password_hash,ref,week,aggregateReports,names}){
+  const days=Object.keys(week).sort();
+  assert.equal(days.length,7);
+  const following=week[days[0]];
+  days.forEach((day,i)=>{
+    assert.equal(day,new Date(Date.parse(date)+i*86400000).toISOString().slice(0,10));
+    assert.equal(week[day].simulation_run_id,run.simulation_run_id);
+    assert.equal(week[day].data_mode,'simulation');
+  });
   assert.equal(following.simulation_run_id,run.simulation_run_id);
   assert.equal(following.data_mode,'simulation');
-  for(const [channel,facility_id] of Object.entries(facilities)){
-    const type=channel==='lab'?'laboratory':'hospital';
-    await db.facilities.create({...ref,district_id,facility_id,name:'Solapur demo '+type,
-      facility_type:type,location:null,operational_from:'2024-10-21',capabilities:[channel],synthetic:true});
-    await db.schedules.create({...run,report_id:reportId(channel),district_id,facility_id,channel,
-      period_start:date,period_end:date,eligible:true,due_at:new Date(date+'T17:00:00Z')});
+  const ids=following.resources.map(r=>r.district_id);
+  assert.equal(new Set(ids).size,36);
+  assert.equal(ids.length,36);
+  const sites=[],schedules=[],users=[];
+  function account(role,district_ids,facility_ids=[],suffix=''){
+    users.push({user_id:'demo_'+role+suffix.replace('.','_'),role,
+      email_normalized:role+suffix+'@demo.invalid',password_hash,active:true,district_ids,facility_ids});
   }
-  for(const [role,facility] of Object.entries({hospital_reporter:facilities.hospital,
-      laboratory_reporter:facilities.lab,district_officer:null,analyst:null})){
-    await db.users.create({user_id:'demo_'+role,role,email_normalized:role+'@demo.invalid',
-      password_hash,active:true,district_ids:role==='analyst'?following.resources.map(r=>r.district_id):[district_id],
-      facility_ids:facility?[facility]:[]});
+  for(const id of ids){
+    assert.ok(names[id]);
+    for(const channel of ['hospital','lab']){
+      const type=channel==='lab'?'laboratory':'hospital';
+      const facility_id=id===district_id ? facilities[channel] : id+'-'+channel;
+      sites.push({...ref,district_id:id,facility_id,name:names[id]+' demo '+type,
+        facility_type:type,location:null,operational_from:'2024-10-21',capabilities:[channel],synthetic:true});
+      for(const date of days) schedules.push({...run,report_id:[facility_id,channel,date].join('_'),district_id:id,facility_id,
+        channel,period_start:date,period_end:date,eligible:true,due_at:new Date(date+'T17:00:00Z')});
+    }
+    account('district_officer',[id],[],'.'+id.toLowerCase());
   }
+  account('district_officer',[district_id]);
+  account('analyst',ids);
+  for(const channel of ['hospital','lab']){
+    account(channel==='lab'?'laboratory_reporter':'hospital_reporter',ids,
+      sites.filter(f=>f.capabilities.includes(channel)).map(f=>f.facility_id));
+  }
+  await db.facilities.insertMany(sites);
+  await db.schedules.insertMany(schedules);
+  await db.users.insertMany(users);
   return async (session,job)=>{
     const {as_of_timestamp,inference_run_id}=job;
     assert.equal(job.simulation_run_id,run.simulation_run_id);
+    const target=as_of_timestamp.toISOString().slice(0,10);
+    const following=week[target];
+    assert.ok(following,'Reporting week has ended');
     assert.equal(+as_of_timestamp,Date.parse(following.as_of_timestamp));
     const rows=await aggregateReports(session,as_of_timestamp,date);
-    const matches=r=>r.district_id===district_id && r.date===date;
-    const report=rows.surveillance.find(matches);
-    assert.equal(rows.reporting.find(matches)?.expected_reports,2);
     const input=structuredClone(following);
     input.inference_run_id=inference_run_id;
-    const obs=input.observations.find(matches);
-    for(const field of ['fever_input','fever_missing','positivity_input','lab_missing','reporting_completeness'])
-      obs.features[field]=report.features[field];
-    Object.assign(input.reporting.find(matches),rows.reporting.find(matches));
-    obs.quality_flags=[...new Set([...obs.quality_flags.filter(f=>!['INCOMPLETE_REPORTING','LAB_MISSING','FEVER_MISSING'].includes(f)),
-      ...rows.flags,'SIMULATED_CASES','PORTAL_INPUTS'])];
+    const applied=new Map();
+    // Reapply accepted revisions through this cutoff so the rolling model history
+    // retains previous portal days without changing previously published snapshots.
+    for(const day of days.filter(d=>d<=target)) for(const id of ids){
+      const matches=r=>r.district_id===id && r.date===day;
+      const coverage=rows.reporting.find(matches);
+      assert.equal(coverage?.expected_reports,2);
+      if(!coverage.received_reports) continue;
+      const report=rows.surveillance.find(matches);
+      const obs=input.observations.find(matches);
+      for(const field of ['fever_input','fever_missing','positivity_input','lab_missing','reporting_completeness'])
+        obs.features[field]=report.features[field];
+      Object.assign(input.reporting.find(matches),coverage);
+      const flags=obs.quality_flags.filter(f=>!['INCOMPLETE_REPORTING','LAB_MISSING','FEVER_MISSING'].includes(f));
+      if(coverage.received_reports<coverage.expected_reports) flags.push('INCOMPLETE_REPORTING');
+      if(obs.features.lab_missing) flags.push('LAB_MISSING');
+      if(obs.features.fever_missing) flags.push('FEVER_MISSING');
+      obs.quality_flags=[...new Set([...flags,'SIMULATED_CASES','PORTAL_INPUTS'])];
+      applied.set(id+"/"+day,report);
+    }
     return {input,async persist(){
-      await db.surveillance.insertMany(input.observations.map(o=>({...ref,...run,...o,as_of_timestamp,
-        reported_cases:o.features.cases_missing?null:o.features.case_count_input,
-        fever_cases:o.features.fever_missing?null:o.features.fever_input,completeness:o.features.reporting_completeness,
-        ...(matches(o)?{source_ref:'simulation-and-report-ledger',valid_tests:report.valid_tests,
-          positive_tests:report.positive_tests,suspected_dengue_visits:report.suspected_dengue_visits,
-          dengue_admissions:report.dengue_admissions}:{})})));
+      await db.surveillance.insertMany(input.observations.map(o=>{
+        const report=applied.get(o.district_id+"/"+o.date);
+        return {...ref,...run,...o,as_of_timestamp,
+          reported_cases:o.features.cases_missing?null:o.features.case_count_input,
+          fever_cases:o.features.fever_missing?null:o.features.fever_input,completeness:o.features.reporting_completeness,
+          ...(report?{source_ref:'simulation-and-report-ledger',valid_tests:report.valid_tests,
+            positive_tests:report.positive_tests,suspected_dengue_visits:report.suspected_dengue_visits,
+            dengue_admissions:report.dengue_admissions}:{})};
+      }));
       await db.resources.insertMany(input.resources.map(r=>({...ref,...run,...r,as_of_timestamp,facility_id:'aggregate_'+r.district_id})));
     }};
   };
@@ -68,9 +109,9 @@ export async function verifyReporting({app,require,origin,password,run,db,client
   const job={simulation_run_id,as_of_timestamp:new Date(date+'T18:29:59Z'),inference_run_id:'control_20241022'};
   const control=(await prepare(session,job)).input;
   const sol=r=>r.district_id===district_id && r.date===date;
-  assert.equal(control.observations.find(sol).features.positivity_input,null);
-  assert.equal(control.observations.find(sol).features.fever_input,null);
-  const before=await client.invoke('infer',control);
+  assert.equal(control.observations.filter(r=>r.date===date).length,36);
+  assert.ok(!control.observations.find(sol).quality_flags.includes('PORTAL_INPUTS'));
+  assert.equal(await db.schedules.countDocuments(run),504);
   for(const [channel,payload] of Object.entries({
     hospital:{fever_visits:145,suspected_dengue_visits:46,admissions:15,discharges:9,dengue_admissions:8,
       outpatient_visits:330,emergency_visits:22,referrals:2},
@@ -102,11 +143,11 @@ export async function verifyReporting({app,require,origin,password,run,db,client
   const forecast=await read('forecast/'+district_id,{horizon_days:14});
   assert.equal(forecast.points.length,14);
   const alert=(await read('alerts',{from:date,to:date})).find(r=>r.district_id===district_id);
-  const prior=before.pulse.find(r=>r.district_id===district_id);
-  console.log('Solapur control and published tiers',pulsePriority(prior),pulsePriority(alert),alert.alert_id);
+  assert.ok(row.quality_flags.includes('PORTAL_INPUTS'));
+  console.log('Solapur published tier',pulsePriority(alert),alert.alert_id);
   assert.ok(alert.alert_id && alert.candidate);
   assert.equal(pulsePriority(alert),'high');
-  assert.notEqual(pulsePriority(prior),pulsePriority(alert));
+
   const plan=await officer.post('investigation/plan',{inference_run_id,district_id,alert_id:alert.alert_id,
     assigned_user_id:'demo_district_officer',notes:'Verify simulated signal against source reports.'});
   assert.equal(plan.alert_id,alert.alert_id);

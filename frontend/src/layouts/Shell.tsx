@@ -468,6 +468,7 @@ export function Replay() {
   const canReplay = hasPermission(user, "replay:run");
   const disabled = busy || (!mock && !canReplay);
   const forwardOnly = !!run.interactive && !mock;
+  const totalDays = Math.round((Date.parse(run.end_date)-Date.parse(run.start_date))/86400000);
   const fraction =
     (Date.parse(s.date) - Date.parse(run.start_date)) /
     Math.max(1, Date.parse(run.end_date) - Date.parse(run.start_date));
@@ -498,6 +499,9 @@ export function Replay() {
       </div>
       <div className="steps">
         {forwardOnly ? <>
+          <span aria-label="Reporting days completed" style={{fontSize:12,fontWeight:500}}>
+            {Math.round(totalDays*fraction)}/{totalDays} days
+          </span>
           <input type="date" aria-label="Replay date" value={s.date} readOnly />
           {canReplay && <button className="primary" aria-label="Next day"
             disabled={disabled || s.date >= run.end_date}
