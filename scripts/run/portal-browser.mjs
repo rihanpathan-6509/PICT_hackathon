@@ -46,7 +46,7 @@ try {
   } else {
   const child=spawn(process.execPath,['scripts/live-integration.mjs'],{cwd:frontend,stdio:'inherit',
     env:{...process.env,EPIWATCH_TEST_ORIGIN:origin,EPIWATCH_DEMO_PASSWORD:password,
-      EPIWATCH_CHROMIUM_PATH:process.env.EPIWATCH_CHROMIUM_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe'}});
+      EPIWATCH_CHROMIUM_PATH:process.env.EPIWATCH_CHROMIUM_PATH || ''}});
   const [code]=await once(child,'exit');
   assert.equal(code,0,'Reporting rehearsal failed');
   }

@@ -1,35 +1,29 @@
-# EpiWatch — frontend/backend integration
+# EpiWatch integration results — 18 December 2026
 
-Updated 17 December 2026. This integration combines `Backend` (ad69f96) and `frontend/reporting-portal` (d682f08). It does not merge a separate AIML implementation. The demo uses fictional seeded records; it is not clinical or disease-surveillance validation.
+[Windows setup and step-by-step tests](WALKTHROUGH.md)
 
-## Verification results
+The combined source is based on Integration (643c00f), which already contained AIML (93c0032) and the earlier frontend/backend branch (9f02ff7). These checks used Node 24, Python 3.12, MongoDB 7.0.22, Chromium and disposable fictional data.
 
-| Check | Result |
-|---|---|
-| Frontend TypeScript | Passed |
-| Frontend automated tests | 27/27 passed |
-| Backend automated tests | 71/71 passed across five files, with a real MongoDB replica set |
-| Backend-mode production build | Passed; Vite warns about large chunks |
-| Live browser rehearsal | 8/8 checkpoints passed using the compiled frontend, Express API, and real MongoDB |
-| HTTP/API errors during final browser rehearsal | No uncaught JavaScript exceptions or API 5xx responses |
-| MongoDB version | 7.0.22, single-node replica set. MongoDB 8 could not start in the validation environment due to its allocator/CPU topology requirement. Retest 8.0 on the deployment host. |
-| Private ML service | Not connected. Health reports `db: ok`, `ml_service: unavailable`, `status: partial`. The demo uses mock inference data, not mock HTTP responses. |
-| Public production deployment | Not performed |
+| Check | Observed result |
+| --- | --- |
+| Python | 186 passed, 37 subtests passed. An AnyIO pytest deprecation warning remains. |
+| Express and MongoDB | 71 passed. Includes transactions, permissions, stale writes and API contract checks. |
+| Frontend | 45 passed, one alert test skipped because the Maharashtra alert fixture was missing. |
+| TypeScript and backend-mode build | Passed. MapLibre still exceeds the Vite chunk warning threshold. |
+| Intercepted browser checks | Session refresh, CSRF, replay recovery, reporter isolation, CSV, mobile layout and role restrictions passed. |
+| Reporting browser test | Eight checkpoints passed with real Express and MongoDB, five roles, seeded analytics. |
+| Private FastAPI | Auth, version mismatches, historical pin, partial availability and reporting aggregates passed. |
+| Two-district browser test | Real FastAPI inference with six engines, Express publication to MongoDB, Pulse through Shield navigation, 14-day forecast, risk consistency, staff scenario and allocation reserve passed. |
+| Full 36-district simulation | Blocked. The trained sim-ops artifacts, reference tables and processed inputs are not present. See the bundle checklist in the walkthrough. |
+| External feeds and live map tiles | No live availability claim. Validate on the demo network. |
+| Predictive model evaluation and production deployment | Pending. No model performance or operational readiness claim. |
 
-The browser acceptance script ran the following checks against fresh rehearsal data:
+The six-engine test uses temporary Pulse and Horizon models trained on the repository's two-district synthetic fixture. It does not reproduce the team's full simulation. The five-role reporting test runs separately.
 
-1. Hospital reporter: clinical submission, CSV preview with zero writes, confirmation, report history, 360px layout.
-2. Laboratory reporter: lab submission; 9 positive tests / 30 valid tests = 30% positivity.
-3. State admin: live alert list and clicking the notification bell again to return to Command Centre.
-4. State admin: account creation, run switching, facility reassignment and persistence.
-5. State admin: staff what-if scenario, resource proposal and explicit approval, without dispatch.
-6. State admin: replay publishes the portal reporting data to the new pin, 3/3 coverage and 145 fever visits.
-7. District officer: run switching, published data, standalone assigned investigation, review/status change, direct case link and reload.
-8. Analyst: read-only route restrictions, denied direct mutation (403) and logout.
+## Earlier reporting-only rehearsal — 17 December
 
-The backend tests additionally cover authorization and session revocation, investigation reassignment, concurrent writes, allocation edits and delivery, replay publication, idempotency, and contract/schema checks. The browser suite is a workflow smoke test, not an exhaustive test of every API operation or every possible browser interaction.
+The following instructions cover the earlier persistent take1/take2 workflow. Use the [current guide](WALKTHROUGH.md) for ML testing.
 
-## Windows rehearsal results — 17 December 2026
 
 The Windows run used Node.js 24.18.0, local MongoDB 7.0.40, Express on port 4001 and Vite on port 5173. The browser script passed all eight checks with a fresh rehearsal database. The State Admin dashboard showed the following values for `run_portal` on 18 September 2023.
 

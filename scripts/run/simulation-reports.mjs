@@ -124,7 +124,7 @@ export async function checkBrowser(page,origin,password,submit){
   page.setDefaultTimeout(20000);
 async function login(role, customPassword = password) {
   await page.getByLabel("Officer email").fill(role.includes("@") ? role : role+"@demo.invalid");
-  await page.getByLabel("Password").fill(customPassword);
+  await page.getByLabel("Password", {exact:true}).fill(customPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 async function logout() {

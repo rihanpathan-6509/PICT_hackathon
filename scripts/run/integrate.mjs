@@ -1,3 +1,4 @@
+import {json} from 'node:stream/consumers';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {resolve} from 'node:path';
@@ -8,7 +9,7 @@ import {pulsePriority} from '../../frontend/src/services/pulsePriority.ts';
 
 const [backend,mode,port,path]=process.argv.slice(2);
 import {setupReporting, verifyReporting, checkBrowser} from './simulation-reports.mjs';
-const {key,names,following}=JSON.parse(readFileSync(0,'utf8'));
+const {key,names,following}=await json(process.stdin);
 const input=JSON.parse(readFileSync(path,'utf8'));
 const load=p=>import(pathToFileURL(resolve(backend,p)));
 const require=createRequire(resolve(backend,'package.json'));
@@ -101,7 +102,7 @@ try {
     await vite.listen();
     if(mode==='browser'){
       const {chromium}=await load('../frontend/node_modules/playwright/index.mjs');
-      const browser=await chromium.launch({channel:'chrome',headless:true});
+      const browser=await chromium.launch({executablePath:process.env.EPIWATCH_CHROMIUM_PATH || undefined,headless:true});
       const page=await browser.newPage({viewport:{width:1440,height:950}});
       const failures=[];
       page.on('pageerror',e=>failures.push(e.message));

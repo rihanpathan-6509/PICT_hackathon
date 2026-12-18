@@ -44,13 +44,33 @@ function planningPayload(action, input) {
     action === 'allocate'
       ? 'resource_type available_units minimum_reserve'
       : 'district_id horizon_days assumptions';
-  if (input.data_mode === 'simulation') {
+  // HTTP fixtures use the private Horizon labels. Restore them before
+  // Shield compares the evidence against its immutable inference snapshot.
+  const fixture = input.data_mode === 'mock';
+  if (
+    input.data_mode === 'simulation' ||
+    (fixture &&
+      (action === 'allocate' ||
+        input.evidence?.every((row) => 'projected_demand' in row && 'available_capacity' in row)))
+  ) {
     const payload = { ...common, data_mode: input.data_mode, ...pick(input, props) };
     if (input.evidence?.length) {
-      payload.evidence = action === 'allocate'
-        ? input.evidence.map((r) => pick(r, 'district_id gap unit target_date'))
-        : { forecasts: input.evidence.map((r) =>
-            pick(r, 'target_date resource_type projected_demand available_capacity gap unit')) };
+      payload.evidence =
+        action === 'allocate'
+          ? input.evidence.map((r) => pick(r, 'district_id gap unit target_date'))
+          : {
+              forecasts: input.evidence.map((r) => {
+                const point = pick(
+                  r,
+                  'target_date resource_type projected_demand available_capacity gap unit',
+                );
+                if (fixture && point.resource_type === 'staff')
+                  point.resource_type = 'medical_staff';
+                if (fixture && point.resource_type === 'stock_units')
+                  point.resource_type = 'supply_stock';
+                return point;
+              }),
+            };
     }
     return payload;
   }
@@ -126,7 +146,18 @@ export function createClient({ mlUrl, timeout, token, httpMock = false }) {
         } catch (err) {
           throw failure(err, input);
         }
-        if (action === 'infer') return normalizeResult(raw, payload);
+        if (action === 'infer') {
+          const output = normalizeResult(raw, payload);
+          if (payload.data_mode === 'mock') {
+            for (const series of output.horizon.resource_forecasts) {
+              for (const point of series.forecasts) {
+                if (point.resource_type === 'medical_staff') point.resource_type = 'staff';
+                if (point.resource_type === 'supply_stock') point.resource_type = 'stock_units';
+              }
+            }
+          }
+          return output;
+        }
       }
       const parsed = shapes[action].safeParse(raw);
       return check(parsed.success && parsed.data, 503, 'Invalid ML response');

@@ -9,7 +9,7 @@ const server = await createServer({
   server: { host: "127.0.0.1", port: 5192 },
 });
 await server.listen();
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ executablePath: process.env.EPIWATCH_CHROMIUM_PATH || undefined });
 try {
   const page = await browser.newPage();
   page.setDefaultTimeout(12000);
@@ -169,9 +169,9 @@ try {
   });
   await page.goto(server.resolvedUrls.local[0]);
   await page.getByLabel("Officer email").fill("test@example.org");
-  await page.getByLabel("Password").fill("browser-fixture-only");
+  await page.getByLabel("Password", {exact:true}).fill("browser-fixture-only");
   await page.screenshot({ path: "../screens/Login.png" });
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByText(/Partial snapshot/).waitFor();
   assert.equal(
     await page.locator(".metric strong").first().textContent(),
@@ -196,7 +196,7 @@ try {
   );
   assert.equal(keys.size, 2);
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByLabel("Password").waitFor();
+  await page.getByLabel("Password", {exact:true}).waitFor();
   assert.deepEqual(violations, []);
   assert.equal(user, false);
   console.log(

@@ -1,14 +1,12 @@
-param([string]$Checkout = "logs/integration-9f02ff7")
+param([string]$Checkout = ".")
 $ErrorActionPreference = "Stop"
 Push-Location (Join-Path $PSScriptRoot "../..")
 $previous = $env:EPIWATCH_ALERT_FIXTURE
 try {
     $frontend = (Resolve-Path "$Checkout/frontend").Path
     $fixture = Join-Path $PWD "data/processed/sim_001_v2/live_alerts.json"
-    if (!(Test-Path "data/processed/sim_001_v2/replay_request.json")) {
-        python -m pipelines.generation.replay --refresh
-        if ($LASTEXITCODE) { throw "Replay generation failed" }
-    }
+    python scripts/run/check_bundle.py
+    if ($LASTEXITCODE) { throw "Simulation data or models missing." }
     python -m pipelines.generation.service_check --backend $Checkout
     if ($LASTEXITCODE) { throw "Live backend client check failed" }
     $env:EPIWATCH_ALERT_FIXTURE = $fixture

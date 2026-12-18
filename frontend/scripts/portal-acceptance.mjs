@@ -680,7 +680,7 @@ const server = createServer(async (req, res) => {
 
 await new Promise((r) => server.listen(5195, "localhost", r));
 const browser = await chromium.launch({
-  channel: "chrome",
+  executablePath: process.env.EPIWATCH_CHROMIUM_PATH || undefined,
   args: ["--enable-unsafe-swiftshader"],
 });
 
@@ -693,8 +693,8 @@ try {
 
   async function signIn(email) {
     await page.getByLabel("Officer email").fill(email);
-    await page.getByLabel("Password").fill("fixture-demo-password-12");
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Password", {exact:true}).fill("fixture-demo-password-12");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
   }
 
   // Step 1: hospital_reporter submits daily clinical counts
@@ -750,9 +750,9 @@ try {
 
   // Sign out + Browser Back check
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   await page.goBack();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
 
   // Step 3: laboratory_reporter submits diagnostic report & checks 30% positivity
   await signIn("laboratory_reporter@demo.invalid");
@@ -777,7 +777,7 @@ try {
   await page.getByText(/30% \(positive tests \/ valid tests/).waitFor();
   await page.screenshot({ path: join(outDir, "Portal-Lab.png") });
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
 
   // Step 4: state_admin inspects accounts & triggers Next day replay on run_portal
   await signIn("state_admin@demo.invalid");
@@ -792,7 +792,7 @@ try {
   await page.getByText("3/3").waitFor();
   await page.getByText("145").waitFor();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
 
   // Step 5 & 6: district_officer verifies 3/3, 145, 9/30 (30%), creates standalone investigation & reloads
   await signIn("district_officer@demo.invalid");
@@ -816,9 +816,10 @@ try {
   await page.reload();
   await page.getByText("Verify reporting completeness with both sites.").waitFor();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
 
   // Step 7: analyst verifies scoped read-only analytics and blocked routes
+  await page.goto("http://localhost:5195/");
   await signIn("analyst@demo.invalid");
   await page.getByText("3/3").waitFor();
   assert.equal(await page.locator(".navigation").getByText("Bridge").count(), 0);
@@ -827,7 +828,7 @@ try {
   await page.goto("http://localhost:5195/bridge");
   await page.getByRole("heading", { name: "Access denied" }).waitFor();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
 
   assert.deepEqual(pageErrors, []);
   assert.deepEqual(state.violations, []);

@@ -35,12 +35,12 @@ const selectRun = async run => {
 };
 async function login(role, customPassword = password) {
   await page.getByLabel("Officer email").fill(role.includes("@") ? role : role+"@demo.invalid");
-  await page.getByLabel("Password").fill(customPassword);
+  await page.getByLabel("Password", {exact:true}).fill(customPassword);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 async function logout() {
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
 }
 async function get(path) {
   const res = await page.request.get(origin + "/api/" + path);
@@ -91,7 +91,7 @@ try {
   pass("Hospital clinical report, CSV preview zero writes, confirmation and mobile layout");
   await logout();
   await page.goBack();
-  await page.getByRole("button", { name: "Sign in" }).waitFor();
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
 
   await login("laboratory_reporter");
   await page.getByRole("heading", { name: "Laboratory Reporting Portal" }).waitFor();

@@ -8,7 +8,6 @@ import pyarrow.parquet as pq
 import shapely
 import zipfile
 from .prepare import cache,proc,refs,read,run
-from .simulate import private
 from .calibrate_echo import path as echo_policy
 from ml.common.core import Unavailable
 from ml.common.core import Settings
@@ -98,6 +97,7 @@ def main():
         if '--one' in sys.argv:return
     keys=['district_id','date']
     def truth(name,field):
+        from .simulate import private
         df=pd.read_parquet(private/name,columns=keys+[field])
         df.date=df.date.dt.date
         return df

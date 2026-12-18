@@ -2,7 +2,7 @@
 
 PICT Hackathon | HC-06 Public Health Outbreak Detection & Response Intelligence
 
-This integration branch contains the [Express and MongoDB application](backend/README.md). Start with the [Windows and Linux setup](backend/DEPLOYMENT.md), [frontend guide](backend/INTEGRATION.md), [hospital and laboratory portal contract](backend/REPORTING_PORTAL_INTEGRATION.md) and [verification results](backend/VERIFICATION.md). See the [latest connected integration status, setup instructions and demo recording guide](INTEGRATION_STATUS.md). The demo uses fictional observations. The private FastAPI source lives on the separate AIML branch.
+Start with the [Windows setup, six-engine demo and five-role walkthrough](WALKTHROUGH.md) and [verification results](INTEGRATION_STATUS.md). This checkout includes React, Express, MongoDB integration and the FastAPI source. The local fixtures are fictional. Running the 36-district replay requires separately supplied models and data.
 
 ## Where to put things
 
@@ -14,8 +14,8 @@ This integration branch contains the [Express and MongoDB application](backend/R
 | `pipelines/generation/` | Each member's original generator scripts and dependencies. Preserve internal package layouts until integration. |
 | `pipelines/` | Ingestion, preprocessing, integration, feature engineering, validation and as-of replay. |
 | `schemas/`, `configs/` | Shared IDs, dataset/API contracts, calibration parameters and experiment configurations. |
-| `ml/` | Pulse, Echo, Nexus, Horizon, Prism, Shield and Bridge modules; training, inference and evaluation. Bridge also has a frontend page and backend services. |
-| `backend/`, `frontend/` | Express API and reserved React workspace. |
+| `ml/` | Pulse, Echo, Nexus, Horizon, Prism, Shield modules; training, inference and evaluation. Bridge also has a frontend page and backend services. |
+| `backend/`, `frontend/` | Express API and React dashboard. |
 | `database/` | MongoDB index migration. Backend models and the demo seed live in backend/app. |
 | `tests/`, `reports/` | Tests, data quality and evaluation results. |
 | `deployment/`, `.github/workflows/` | Deployment and CI configuration when implemented. |
@@ -35,4 +35,4 @@ Extract this ZIP and copy the contents of its `PICT_hackathon/` folder into your
 
 Empty folders contain `.gitkeep` so Git can track the structure. By default, dataset payloads under `data/`, model artifacts under `ml/artifacts/`, logs, credentials and generated caches are ignored. The folder markers are retained. Commit source code, contracts, configuration without secrets, and documentation. Track only intentionally selected, small, shareable datasets or samples by adding explicit exceptions to `.gitignore`. For large data use external storage or Git LFS, subject to data licensing and privacy requirements. Never commit secrets or identifiable patient information.
 
-This is an organizational scaffold, not a runnable implementation. Dependencies and deployment configurations will be added when the respective modules are integrated.
+For backend deployment see [deployment notes](backend/DEPLOYMENT.md). The local test launchers use disposable databases and temporary accounts.

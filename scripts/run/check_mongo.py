@@ -16,8 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--backend", type=Path, help="Path to an installed backend checkout")
-    parser.add_argument("--replay", choices=["test","serve","browser","portal-tests","portal-browser","portal-serve"])
+    parser.add_argument("--replay", choices=["backend-tests","fixture-browser","fixture-serve","test","serve","browser","portal-tests","portal-browser","portal-serve"])
     args = parser.parse_args()
+    if args.replay in ("test", "serve", "browser"):
+        subprocess.run([sys.executable, "scripts/run/check_bundle.py"], cwd=ROOT, check=True)
     mongod = shutil.which("mongod") or r"C:\Program Files\MongoDB\Server\7.0\bin\mongod.exe"
     shell = shutil.which("mongosh")
     if not shell or not Path(mongod).exists():
@@ -31,7 +33,7 @@ def main():
     rs = "demo" + secrets.token_hex(5)
     with tempfile.TemporaryDirectory(prefix="epiwatch-db-") as tmp:
         log = Path(tmp)/"mongo.log"
-        server = subprocess.Popen([mongod,"--dbpath",tmp,"--logpath",str(log),
+        server = subprocess.Popen([mongod,*(["--nounixsocket"] if os.name != "nt" else []),"--dbpath",tmp,"--logpath",str(log),
             "--bind_ip","127.0.0.1","--port",str(port),"--replSet",rs,
             "--oplogSize","64","--wiredTigerCacheSizeGB","0.25","--setParameter",
             "diagnosticDataCollectionEnabled=false"],env=env)
@@ -71,8 +73,11 @@ def main():
                 if not (backend/"node_modules/mongoose/package.json").exists():
                     raise SystemExit("Backend dependencies missing. Run npm ci in the backend folder.")
                 env["TEST_MONGODB_URI"]=f"mongodb://{host}/epiwatch_test?replicaSet={rs}&directConnection=true"
-                if args.replay=="portal-tests":
-                    subprocess.run(["node","node_modules/vitest/vitest.mjs","run","tests/portal.test.js",
+                if args.replay in ("fixture-browser", "fixture-serve"):
+                    subprocess.run([sys.executable, str(backend/"tests/live_aiml.py"), args.replay], cwd=ROOT, env=env, check=True)
+                elif args.replay in ("portal-tests", "backend-tests"):
+                    tests = ["tests/portal.test.js"] if args.replay == "portal-tests" else []
+                    subprocess.run(["node","node_modules/vitest/vitest.mjs","run",*tests,
                                     "--testTimeout=30000","--hookTimeout=60000"],cwd=backend,env=env,check=True)
                 elif args.replay in ("portal-browser","portal-serve"):
                     subprocess.run(["node","scripts/run/portal-browser.mjs",str(backend),args.replay],cwd=ROOT,env=env,check=True)

@@ -45,6 +45,20 @@ def serve(settings):
 def main():
     if not os.environ.get("TEST_MONGODB_URI"):
         raise RuntimeError("Set TEST_MONGODB_URI to a disposable replica set")
+    if sys.argv[1:] in (["fixture-browser"], ["fixture-serve"]):
+        from tests.unit.test_prism_integration import PrismIntegration
+        try:
+            PrismIntegration.setUpClass()
+            config = PrismIntegration.settings
+            with serve(config) as ml:
+                subprocess.run(
+                    ["node", "tests/fixture-stack.mjs", sys.argv[1]], cwd=Path(__file__).resolve().parents[1],
+                    input=PrismIntegration.req.model_dump_json(), text=True, check=True,
+                    env=dict(os.environ, ML_URL=ml, ML_TOKEN=config.token.get_secret_value()),
+                )
+        finally:
+            PrismIntegration.doClassCleanups()
+        return
     try:
         Fixture.setUpClass()
         # The fixture's private ledger and model artifacts belong exclusively to run_demo.
