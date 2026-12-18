@@ -16,6 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--backend", type=Path, help="Path to an installed backend checkout")
+<<<<<<< HEAD
+=======
+    parser.add_argument("--replay", choices=["test","serve","browser","portal-tests","portal-browser","portal-serve"])
+>>>>>>> 3318824 (Complete statewide seven-day simulation updates)
     args = parser.parse_args()
     mongod = shutil.which("mongod") or r"C:\Program Files\MongoDB\Server\7.0\bin\mongod.exe"
     shell = shutil.which("mongosh")
@@ -70,7 +74,20 @@ def main():
                 if not (backend/"node_modules/mongoose/package.json").exists():
                     raise SystemExit("Backend dependencies missing. Run npm ci in the backend folder.")
                 env["TEST_MONGODB_URI"]=f"mongodb://{host}/epiwatch_test?replicaSet={rs}&directConnection=true"
+<<<<<<< HEAD
                 subprocess.run([sys.executable,str(backend/"tests/live_aiml.py")],cwd=ROOT,env=env,check=True)
+=======
+                if args.replay=="portal-tests":
+                    subprocess.run(["node","node_modules/vitest/vitest.mjs","run","tests/portal.test.js",
+                                    "--testTimeout=30000","--hookTimeout=60000"],cwd=backend,env=env,check=True)
+                elif args.replay in ("portal-browser","portal-serve"):
+                    subprocess.run(["node","scripts/run/portal-browser.mjs",str(backend),args.replay],cwd=ROOT,env=env,check=True)
+                elif args.replay:
+                    subprocess.run([sys.executable,"-m","pipelines.generation.service_check",
+                                    "--integrate",str(backend),args.replay],cwd=ROOT,env=env,check=True)
+                else:
+                    subprocess.run([sys.executable,str(backend/"tests/live_aiml.py")],cwd=ROOT,env=env,check=True)
+>>>>>>> 3318824 (Complete statewide seven-day simulation updates)
         finally:
             if server.poll() is None:
                 server.terminate()

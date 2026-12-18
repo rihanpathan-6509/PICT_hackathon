@@ -2,12 +2,19 @@
 from pathlib import Path
 import json
 import pandas as pd
+<<<<<<< HEAD
 from .simulate import private,proc
+=======
+>>>>>>> 3318824 (Complete statewide seven-day simulation updates)
 from ml.engines.echo.metrics import Policy
 
 path=Path('configs/models/echo_sim_v3.toml')
 
 def calibrate():
+<<<<<<< HEAD
+=======
+    from .simulate import private, proc
+>>>>>>> 3318824 (Complete statewide seven-day simulation updates)
     cols=['district_id','date','expected_reports','received_reports','on_time_reports']
     period=[('date','>=',pd.Timestamp('2023-01-01')),('date','<',pd.Timestamp('2024-01-01'))]
     df=pd.read_parquet(proc/'district_daily',filters=period,columns=cols)

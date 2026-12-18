@@ -1,0 +1,472 @@
+diff --git a/frontend/src/pages/Command.tsx b/frontend/src/pages/Command.tsx
+--- a/frontend/src/pages/Command.tsx
++++ b/frontend/src/pages/Command.tsx
+@@ -1,4 +1,5 @@
+ import { lazy } from "react";
++import { Idsp } from "@/components/Idsp";
+ import { WhoNews } from "@/components/WhoNews";
+ import { Weather } from "@/components/Weather";
+ import {
+@@ -358,6 +359,7 @@
+       </div>
+       <Weather />
+       <WhoNews />
++      <Idsp />
+       <div className="split">
+         <Panel title="Disease trends" action={<More to="/horizon" />}>
+           <Trend rows={covered.length ? covered : detailLoadedRows.length ? detailLoadedRows : rows} />
+diff --git a/frontend/vite.config.ts b/frontend/vite.config.ts
+--- a/frontend/vite.config.ts
++++ b/frontend/vite.config.ts
+@@ -1,10 +1,11 @@
++import { idspPlugin } from "./src/services/idsp.server";
+ import { defineConfig, loadEnv } from "vite";
+ import react from "@vitejs/plugin-react";
+ import tailwind from "@tailwindcss/vite";
+ import { fileURLToPath } from "node:url";
+ import { whoURL } from "./src/services/who";
+ export default defineConfig(({ mode }) => ({
+-  plugins: [react(), tailwind(), {
++  plugins: [idspPlugin(), react(), tailwind(), {
+     name: "who-public-reports",
+     configureServer(server) {
+       server.middlewares.use("/who-reports", async (req,res) => {
+diff --git a/frontend/src/services/idsp.ts b/frontend/src/services/idsp.ts
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/services/idsp.ts
+@@ -0,0 +1,22 @@
++export const indexURL="https://idsp.mohfw.gov.in/index4.php?lang=1&level=0&lid=3689&linkid=406";
++export type Bulletin={year:number;week:number;url:string};
++export function bulletins(html:string){
++  const found=new Map<string,Bulletin>();
++  for(const row of html.split(/<tr\b/i).slice(1)){
++    const cells=row.split(/<\/tr>/i)[0];
++    const year=Number(cells.replace(/<[^>]+>/g," ").match(/\b20\d{2}\b/)?.[0]);
++    if(!year || year>new Date().getFullYear())continue;
++    for(const m of cells.matchAll(/<a\b[^>]*?\bhref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)){
++      const label=m[2].replace(/<[^>]*>/g,"").replace(/&nbsp;/g," ").trim();
++      const week=Number(label.match(/^(?:week\s*)?(\d{1,2})(?:st|nd|rd|th)?\b/i)?.[1]);
++      if(!week || week>53)continue;
++      try{
++        const url=new URL(m[1].replace(/&amp;/g,"&"),indexURL);
++        if(url.hostname!=="idsp.mohfw.gov.in" || !/^https?:$/.test(url.protocol) || url.port || url.username || url.password || !url.pathname.toLowerCase().endsWith(".pdf"))continue;
++        url.protocol="https:";
++        found.set(year+"-"+week,{year,week,url:url.href});
++      }catch{continue}
++    }
++  }
++  return [...found.values()].sort((a,b)=>b.year-a.year || b.week-a.week);
++}
+diff --git a/frontend/src/services/idsp.server.ts b/frontend/src/services/idsp.server.ts
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/services/idsp.server.ts
+@@ -0,0 +1,29 @@
++import type {Plugin,Connect} from "vite";
++import {indexURL,bulletins,type Bulletin} from "./idsp";
++export function idspPlugin():Plugin{
++  let latest:Bulletin[]=[];
++  let next=0,checked=0,failed=false;
++  let pending:Promise<void>|undefined;
++  async function update(){
++    try{
++      const response=await fetch(indexURL,{signal:AbortSignal.timeout(18000),redirect:"error"});
++      if(!response.ok)throw Error();
++      const data=bulletins(await response.text());
++      if(!data.length)throw Error();
++      latest=data.slice(0,5);
++      checked=Date.now();
++      failed=false;
++    }catch{failed=true}
++    next=Date.now()+(failed?600000:21600000);
++  }
++  const install=(server:{middlewares:Connect.Server})=>{
++    server.middlewares.use("/idsp-weekly",async(req,res)=>{
++      if(req.method!=="GET"){res.statusCode=405;res.end();return}
++      if(!pending && Date.now()>=next)pending=update().finally(()=>{pending=undefined});
++      await pending;
++      res.setHeader("Content-Type","application/json");
++      res.end(JSON.stringify({latest,checked,failed}));
++    });
++  };
++  return {name:"idsp-weekly",configureServer:install,configurePreviewServer:install};
++}
+diff --git a/frontend/src/services/idspArchive.json b/frontend/src/services/idspArchive.json
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/services/idspArchive.json
+@@ -0,0 +1,295 @@
++[
++{"id": "MH/THA/2025/48/2158", "district": "Thane", "year": 2025, "week": 48, "cases": 10, "page": 21},
++{"id": "MH/JAL/2025/45/2021", "district": "Jalgaon", "year": 2025, "week": 45, "cases": 10, "page": 20},
++{"id": "MH/RAI/2025/45/2023", "district": "Raigad", "year": 2025, "week": 45, "cases": 12, "page": 21},
++{"id": "MH/DHA/2025/39/1810", "district": "Dharashiv", "year": 2025, "week": 39, "cases": 14, "page": 27},
++{"id": "MH/KOL/2025/37/1732", "district": "Kolhapur", "year": 2025, "week": 37, "cases": 20, "page": 33},
++{"id": "MH/DHA/2025/35/1622", "district": "Dharashiv", "year": 2025, "week": 35, "cases": 54, "page": 13},
++{"id": "MH/JAL/2025/35/1623", "district": "Jalgaon", "year": 2025, "week": 35, "cases": 48, "page": 14},
++{"id": "MH/JAL/2025/35/1635", "district": "Jalgaon", "year": 2025, "week": 35, "cases": 47, "page": 19},
++{"id": "MH/GAD/2025/33/1521", "district": "Gadchiroli", "year": 2025, "week": 33, "cases": 16, "page": 23},
++{"id": "MH/GAD/2025/33/1522", "district": "Gadchiroli", "year": 2025, "week": 33, "cases": 68, "page": 24},
++{"id": "MH/KOL/2025/24/1033", "district": "Kolhapur", "year": 2025, "week": 24, "cases": 6, "page": 16},
++{"id": "MH/RAI/2025/24/1036", "district": "Raigad", "year": 2025, "week": 24, "cases": 8, "page": 17},
++{"id": "MH/SAT/2025/20/855", "district": "Satara", "year": 2025, "week": 20, "cases": 20, "page": 12},
++{"id": "MH/WAS/2024/48/2854", "district": "Washim", "year": 2024, "week": 48, "cases": 9, "page": 13},
++{"id": "MH/WHD/2024/47/2809", "district": "Wardha", "year": 2024, "week": 47, "cases": 5, "page": 14},
++{"id": "MH/AHM/2024/45/2701", "district": "Ahilyanagar", "year": 2024, "week": 45, "cases": 23, "page": 8},
++{"id": "MH/PLG/2024/44/2659", "district": "Palghar", "year": 2024, "week": 44, "cases": 22, "page": 10},
++{"id": "MH/OSM/2024/36/2224", "district": "Dharashiv", "year": 2024, "week": 36, "cases": 21, "page": 14},
++{"id": "MH/NAN/2024/36/2223", "district": "Nanded", "year": 2024, "week": 36, "cases": 7, "page": 14},
++{"id": "MH/THE/2024/36/2226", "district": "Thane", "year": 2024, "week": 36, "cases": 7, "page": 15},
++{"id": "MH/PNE/2024/35/2182", "district": "Pune", "year": 2024, "week": 35, "cases": 37, "page": 20},
++{"id": "MH/PLG/2024/34/2076", "district": "Palghar", "year": 2024, "week": 34, "cases": 3, "page": 14},
++{"id": "MH/NSK/2024/30/1729", "district": "Nashik", "year": 2024, "week": 30, "cases": 3, "page": 32},
++{"id": "MH/NSK/2024/30/1730", "district": "Nashik", "year": 2024, "week": 30, "cases": 1, "page": 32},
++{"id": "MH/STR/2024/29/1614", "district": "Satara", "year": 2024, "week": 29, "cases": 17, "page": 22},
++{"id": "MH/LAT/2024/28/1502", "district": "Latur", "year": 2024, "week": 28, "cases": 7, "page": 22},
++{"id": "MH/RIG/2024/28/1506", "district": "Raigad", "year": 2024, "week": 28, "cases": 1, "page": 23},
++{"id": "MH/ESAGRN/2024/28/1507", "district": "Sangli", "year": 2024, "week": 28, "cases": 2, "page": 23},
++{"id": "MH/THN/2024/28/1508", "district": "Thane", "year": 2024, "week": 28, "cases": 2, "page": 23},
++{"id": "MH/WHI/2024/28/1509", "district": "Washim", "year": 2024, "week": 28, "cases": 6, "page": 24},
++{"id": "MH/KOP/2024/26/1340", "district": "Kolhapur", "year": 2024, "week": 26, "cases": 1, "page": 14},
++{"id": "MH/NAS/2024/26/1374", "district": "Nashik", "year": 2024, "week": 26, "cases": 5, "page": 26},
++{"id": "MH/PNE/2024/26/1343", "district": "Pune", "year": 2024, "week": 26, "cases": 5, "page": 15},
++{"id": "MH/RGD/2024/26/1345", "district": "Raigad", "year": 2024, "week": 26, "cases": 2, "page": 15},
++{"id": "MH/RGD/2024/26/1376", "district": "Raigad", "year": 2024, "week": 26, "cases": 84, "page": 26},
++{"id": "MH/STA/2024/26/1347", "district": "Satara", "year": 2024, "week": 26, "cases": 7, "page": 16},
++{"id": "MH/YVT/2024/26/1349", "district": "Yavatmal", "year": 2024, "week": 26, "cases": 40, "page": 16},
++{"id": "MH/OSM/2024/25/1289", "district": "Dharashiv", "year": 2024, "week": 25, "cases": 14, "page": 15},
++{"id": "MH/KOP/2024/25/1287", "district": "Kolhapur", "year": 2024, "week": 25, "cases": 24, "page": 15},
++{"id": "MH/NAN/2024/24/1217", "district": "Nanded", "year": 2024, "week": 24, "cases": 13, "page": 19},
++{"id": "MH/THN/2024/23/1142", "district": "Thane", "year": 2024, "week": 23, "cases": 24, "page": 12},
++{"id": "MH/GAD/2024/22/1087", "district": "Gadchiroli", "year": 2024, "week": 22, "cases": 48, "page": 16},
++{"id": "MH/NAN/2024/22/1088", "district": "Nanded", "year": 2024, "week": 22, "cases": 12, "page": 17},
++{"id": "MH/PNE/2024/22/1089", "district": "Pune", "year": 2024, "week": 22, "cases": 7, "page": 17},
++{"id": "MH/NAG/2024/21/1015", "district": "Nagpur", "year": 2024, "week": 21, "cases": 16, "page": 14},
++{"id": "MH/NAN/2024/20/956", "district": "Nanded", "year": 2024, "week": 20, "cases": 7, "page": 17},
++{"id": "MH/RGD/2024/20/958", "district": "Raigad", "year": 2024, "week": 20, "cases": 24, "page": 18},
++{"id": "MH/STA/2024/20/959", "district": "Satara", "year": 2024, "week": 20, "cases": 16, "page": 18},
++{"id": "MH/WAS/2024/20/960", "district": "Washim", "year": 2024, "week": 20, "cases": 6, "page": 18},
++{"id": "MH/AKL/2024/18/836", "district": "Akola", "year": 2024, "week": 18, "cases": 22, "page": 16},
++{"id": "MH/STA/2024/18/841", "district": "Satara", "year": 2024, "week": 18, "cases": 10, "page": 18},
++{"id": "MH/CND/2024/17/664", "district": "Chandrapur", "year": 2024, "week": 17, "cases": 6, "page": 18},
++{"id": "MH/NDD/2024/17/767", "district": "Nanded", "year": 2024, "week": 17, "cases": 6, "page": 19},
++{"id": "MH/RGD/2024/17/768", "district": "Raigad", "year": 2024, "week": 17, "cases": 8, "page": 19},
++{"id": "MH/WAS/2024/17/769", "district": "Washim", "year": 2024, "week": 17, "cases": 11, "page": 20},
++{"id": "MH/YVT/2024/17/793", "district": "Yavatmal", "year": 2024, "week": 17, "cases": 14, "page": 28},
++{"id": "MH/WDH/2024/15/642", "district": "Wardha", "year": 2024, "week": 15, "cases": 36, "page": 16},
++{"id": "MH/RGD/2024/14/582", "district": "Raigad", "year": 2024, "week": 14, "cases": 5, "page": 12},
++{"id": "MH/AKL/2024/12/492", "district": "Akola", "year": 2024, "week": 12, "cases": 26, "page": 12},
++{"id": "MH/AMR/2024/12/493", "district": "Amravati", "year": 2024, "week": 12, "cases": 64, "page": 13},
++{"id": "MH/OSM/2024/12/494", "district": "Dharashiv", "year": 2024, "week": 12, "cases": 6, "page": 13},
++{"id": "MH/LTR/2024/11/432", "district": "Latur", "year": 2024, "week": 11, "cases": 5, "page": 17},
++{"id": "MH/RGD/2024/07/227", "district": "Raigad", "year": 2024, "week": 7, "cases": 6, "page": 13},
++{"id": "MH/OSM/2024/06/184", "district": "Dharashiv", "year": 2024, "week": 6, "cases": 9, "page": 10},
++{"id": "MH/PLR/2024/04/099", "district": "Palghar", "year": 2024, "week": 4, "cases": 16, "page": 8},
++{"id": "MH/THN/2024/03/0568", "district": "Thane", "year": 2024, "week": 3, "cases": 5, "page": 9},
++{"id": "MH/THN/2024/03/082", "district": "Thane", "year": 2024, "week": 3, "cases": 13, "page": 15},
++{"id": "MH/RGD/2023/51/1829", "district": "Raigad", "year": 2023, "week": 51, "cases": 1, "page": 12},
++{"id": "MH/PLR/2023/50/1792", "district": "Palghar", "year": 2023, "week": 50, "cases": 7, "page": 10},
++{"id": "MH/PNE/2023/49/1755", "district": "Pune", "year": 2023, "week": 49, "cases": 7, "page": 12},
++{"id": "MH/PNE/2023/49/1766", "district": "Pune", "year": 2023, "week": 49, "cases": 7, "page": 15},
++{"id": "MH/THN/2023/49/1756", "district": "Thane", "year": 2023, "week": 49, "cases": 8, "page": 12},
++{"id": "MH/NAS/2023/47/1700", "district": "Nashik", "year": 2023, "week": 47, "cases": 13, "page": 19},
++{"id": "MH/BED/2023/45/1613", "district": "Beed", "year": 2023, "week": 45, "cases": 5, "page": 11},
++{"id": "MH/BED/2023/45/1630", "district": "Beed", "year": 2023, "week": 45, "cases": 5, "page": 17},
++{"id": "MH/OSM/2023/45/1616", "district": "Dharashiv", "year": 2023, "week": 45, "cases": 31, "page": 12},
++{"id": "MH/NAN/2023/45/1615", "district": "Nanded", "year": 2023, "week": 45, "cases": 10, "page": 12},
++{"id": "MH/NAN/2023/45/1631", "district": "Nanded", "year": 2023, "week": 45, "cases": 6, "page": 17},
++{"id": "MH/NAN/2023/45/1632", "district": "Nanded", "year": 2023, "week": 45, "cases": 12, "page": 17},
++{"id": "MH/SGL/2023/45/1617", "district": "Sangli", "year": 2023, "week": 45, "cases": 6, "page": 12},
++{"id": "MH/STA/2023/45/1618", "district": "Satara", "year": 2023, "week": 45, "cases": 16, "page": 13},
++{"id": "MH/AMN/2023/44/1573", "district": "Ahilyanagar", "year": 2023, "week": 44, "cases": 26, "page": 11},
++{"id": "MH/NDB/2023/44/1575", "district": "Nandurbar", "year": 2023, "week": 44, "cases": 11, "page": 12},
++{"id": "MH/THN/2023/44/1576", "district": "Thane", "year": 2023, "week": 44, "cases": 3, "page": 12},
++{"id": "MH/AKL/2023/43/1533", "district": "Akola", "year": 2023, "week": 43, "cases": 8, "page": 12},
++{"id": "MH/AKL/2023/43/1534", "district": "Akola", "year": 2023, "week": 43, "cases": 9, "page": 12},
++{"id": "MH/AMR/2023/43/1535", "district": "Amravati", "year": 2023, "week": 43, "cases": 5, "page": 13},
++{"id": "MH/BED/2023/43/1537", "district": "Beed", "year": 2023, "week": 43, "cases": 3, "page": 14},
++{"id": "MH/BED/2023/43/1538", "district": "Beed", "year": 2023, "week": 43, "cases": 1, "page": 14},
++{"id": "MH/AGB/2023/43/1536", "district": "Chhatrapati Sambhajinagar", "year": 2023, "week": 43, "cases": 17, "page": 13},
++{"id": "MH/OSM/2023/43/1540", "district": "Dharashiv", "year": 2023, "week": 43, "cases": 6, "page": 15},
++{"id": "MH/BED/2023/42/1477", "district": "Beed", "year": 2023, "week": 42, "cases": 5, "page": 15},
++{"id": "MH/BED/2023/42/1478", "district": "Beed", "year": 2023, "week": 42, "cases": 5, "page": 16},
++{"id": "MH/AGB/2023/42/1476", "district": "Chhatrapati Sambhajinagar", "year": 2023, "week": 42, "cases": 5, "page": 15},
++{"id": "MH/DHL/2023/42/1479", "district": "Dhule", "year": 2023, "week": 42, "cases": 12, "page": 16},
++{"id": "MH/DHL/2023/42/1480", "district": "Dhule", "year": 2023, "week": 42, "cases": 18, "page": 17},
++{"id": "MH/GAD/2023/42/1481", "district": "Gadchiroli", "year": 2023, "week": 42, "cases": 3, "page": 17},
++{"id": "MH/NAG/2023/42/1483", "district": "Nagpur", "year": 2023, "week": 42, "cases": 9, "page": 18},
++{"id": "MH/NAN/2023/42/1484", "district": "Nanded", "year": 2023, "week": 42, "cases": 8, "page": 19},
++{"id": "MH/NAN/2023/42/1485", "district": "Nanded", "year": 2023, "week": 42, "cases": 6, "page": 19},
++{"id": "MH/NAN/2023/42/1507", "district": "Nanded", "year": 2023, "week": 42, "cases": 11, "page": 27},
++{"id": "MH/NAN/2023/42/1508", "district": "Nanded", "year": 2023, "week": 42, "cases": 12, "page": 27},
++{"id": "MH/PRB/2023/42/1487", "district": "Parbhani", "year": 2023, "week": 42, "cases": 19, "page": 20},
++{"id": "MH/THN/2023/42/1488", "district": "Thane", "year": 2023, "week": 42, "cases": 1, "page": 21},
++{"id": "MH/THN/2023/42/1510", "district": "Thane", "year": 2023, "week": 42, "cases": 10, "page": 28},
++{"id": "MH/BUL/2023/41/1430", "district": "Buldhana", "year": 2023, "week": 41, "cases": 24, "page": 11},
++{"id": "MH/AGB/2023/41/1429", "district": "Chhatrapati Sambhajinagar", "year": 2023, "week": 41, "cases": 4, "page": 11},
++{"id": "MH/PNE/2023/41/1431", "district": "Pune", "year": 2023, "week": 41, "cases": 59, "page": 11},
++{"id": "MH/AMR/2023/40/1380", "district": "Amravati", "year": 2023, "week": 40, "cases": 26, "page": 12},
++{"id": "MH/BED/2023/40/1381", "district": "Beed", "year": 2023, "week": 40, "cases": 5, "page": 12},
++{"id": "MH/NAG/2023/40/1382", "district": "Nagpur", "year": 2023, "week": 40, "cases": 89, "page": 13},
++{"id": "MH/RGD/2023/40/1383", "district": "Raigad", "year": 2023, "week": 40, "cases": 6, "page": 13},
++{"id": "MH/THN/2023/40/1385", "district": "Thane", "year": 2023, "week": 40, "cases": 3, "page": 14},
++{"id": "MH/THN/2023/40/1386", "district": "Thane", "year": 2023, "week": 40, "cases": 7, "page": 14},
++{"id": "MH/BED/2023/39/1337", "district": "Beed", "year": 2023, "week": 39, "cases": 10, "page": 15},
++{"id": "MH/AGB/2023/39/1336", "district": "Chhatrapati Sambhajinagar", "year": 2023, "week": 39, "cases": 3, "page": 14},
++{"id": "MH/THN/2023/39/1349", "district": "Thane", "year": 2023, "week": 39, "cases": 6, "page": 20},
++{"id": "MH/BED/2023/37/1285", "district": "Beed", "year": 2023, "week": 38, "cases": 5, "page": 12},
++{"id": "MH/CND/2023/37/1286", "district": "Chandrapur", "year": 2023, "week": 38, "cases": 9, "page": 13},
++{"id": "MH/JGA/2023/37/1288", "district": "Jalgaon", "year": 2023, "week": 38, "cases": 40, "page": 13},
++{"id": "MH/PRB/2023/37/1289", "district": "Parbhani", "year": 2023, "week": 38, "cases": 13, "page": 14},
++{"id": "MH/PRB/2023/37/1290", "district": "Parbhani", "year": 2023, "week": 38, "cases": 6, "page": 14},
++{"id": "MH/THN/2023/37/1291", "district": "Thane", "year": 2023, "week": 38, "cases": 7, "page": 15},
++{"id": "MH/THN/2023/37/1292", "district": "Thane", "year": 2023, "week": 38, "cases": 5, "page": 15},
++{"id": "MH/AMR/2023/37/1229", "district": "Amravati", "year": 2023, "week": 37, "cases": 10, "page": 12},
++{"id": "MH/BED/2023/37/1231", "district": "Beed", "year": 2023, "week": 37, "cases": 5, "page": 13},
++{"id": "MH/JLN/2023/37/1255", "district": "Jalna", "year": 2023, "week": 37, "cases": 6, "page": 24},
++{"id": "MH/LTR/2023/37/1232", "district": "Latur", "year": 2023, "week": 37, "cases": 4, "page": 14},
++{"id": "MH/PRB/2023/37/1233", "district": "Parbhani", "year": 2023, "week": 37, "cases": 24, "page": 14},
++{"id": "MH/RGD/2023/37/1236", "district": "Raigad", "year": 2023, "week": 37, "cases": 3, "page": 16},
++{"id": "MH/WAS/2023/37/1238", "district": "Washim", "year": 2023, "week": 37, "cases": 9, "page": 17},
++{"id": "MH/KOP/2023/36/1180", "district": "Kolhapur", "year": 2023, "week": 36, "cases": 22, "page": 12},
++{"id": "MH/PNE/2023/36/1181", "district": "Pune", "year": 2023, "week": 36, "cases": 29, "page": 12},
++{"id": "MH/YVT/2023/36/1183", "district": "Yavatmal", "year": 2023, "week": 36, "cases": 7, "page": 13},
++{"id": "MH/OSM/2023/35/1116", "district": "Dharashiv", "year": 2023, "week": 35, "cases": 10, "page": 19},
++{"id": "MH/OSM/2023/35/1117", "district": "Dharashiv", "year": 2023, "week": 35, "cases": 18, "page": 19},
++{"id": "MH/KOP/2023/35/1114", "district": "Kolhapur", "year": 2023, "week": 35, "cases": 56, "page": 18},
++{"id": "MH/RGD/2023/35/1118", "district": "Raigad", "year": 2023, "week": 35, "cases": 10, "page": 20},
++{"id": "MH/AGB/2023/34/1038", "district": "Chhatrapati Sambhajinagar", "year": 2023, "week": 34, "cases": 19, "page": 9},
++{"id": "MH/KOP/2023/34/1041", "district": "Kolhapur", "year": 2023, "week": 34, "cases": 43, "page": 10},
++{"id": "MH/GAD/2023/33/987", "district": "Gadchiroli", "year": 2023, "week": 33, "cases": 34, "page": 15},
++{"id": "MH/GAD/2023/33/988", "district": "Gadchiroli", "year": 2023, "week": 33, "cases": 11, "page": 16},
++{"id": "MH/STA/2023/32/946", "district": "Satara", "year": 2023, "week": 32, "cases": 5, "page": 14},
++{"id": "MH/AGB/2023/31/884", "district": "Chhatrapati Sambhajinagar", "year": 2023, "week": 31, "cases": 11, "page": 12},
++{"id": "MH/BNR/2023/30/835", "district": "Bhandara", "year": 2023, "week": 30, "cases": 30, "page": 10},
++{"id": "MH/BUL/2023/30/855", "district": "Buldhana", "year": 2023, "week": 30, "cases": 33, "page": 16},
++{"id": "MH/OSM/2023/30/837", "district": "Dharashiv", "year": 2023, "week": 30, "cases": 9, "page": 10},
++{"id": "MH/NAG/2023/30/836", "district": "Nagpur", "year": 2023, "week": 30, "cases": 91, "page": 10},
++{"id": "MH/RGD/2023/30/838", "district": "Raigad", "year": 2023, "week": 30, "cases": 11, "page": 10},
++{"id": "MH/OSM/2023/29/796", "district": "Dharashiv", "year": 2023, "week": 29, "cases": 7, "page": 18},
++{"id": "MH/GAD/2023/29/795", "district": "Gadchiroli", "year": 2023, "week": 29, "cases": 44, "page": 17},
++{"id": "MH/JLN/2023/28/741", "district": "Jalna", "year": 2023, "week": 28, "cases": 10, "page": 11},
++{"id": "MH/PLR/2023/28/742", "district": "Palghar", "year": 2023, "week": 28, "cases": 12, "page": 12},
++{"id": "MH/AKL/2023/27/695", "district": "Akola", "year": 2023, "week": 27, "cases": 17, "page": 12},
++{"id": "MH/KOP/2023/27/697", "district": "Kolhapur", "year": 2023, "week": 27, "cases": 44, "page": 13},
++{"id": "MH/STA/2023/27/711", "district": "Satara", "year": 2023, "week": 27, "cases": 5, "page": 19},
++{"id": "MH/SIN/2023/27/712", "district": "Sindhudurg", "year": 2023, "week": 27, "cases": 10, "page": 19},
++{"id": "MH/PNE/2023/26/651", "district": "Pune", "year": 2023, "week": 26, "cases": 5, "page": 16},
++{"id": "MH/STA/2023/26/664", "district": "Satara", "year": 2023, "week": 26, "cases": 5, "page": 19},
++{"id": "MH/THN/2023/26/665", "district": "Thane", "year": 2023, "week": 26, "cases": 8, "page": 20},
++{"id": "MH/KOP/2023/25/589", "district": "Kolhapur", "year": 2023, "week": 25, "cases": 79, "page": 20},
++{"id": "MH/KOP/2023/25/590", "district": "Kolhapur", "year": 2023, "week": 25, "cases": 34, "page": 21},
++{"id": "MH/PNE/2023/25/592", "district": "Pune", "year": 2023, "week": 25, "cases": 9, "page": 21},
++{"id": "MH/OSM/2023/24/530", "district": "Dharashiv", "year": 2023, "week": 24, "cases": 10, "page": 11},
++{"id": "MH/WAS/2023/24/532", "district": "Washim", "year": 2023, "week": 24, "cases": 48, "page": 11},
++{"id": "MH/NAN/2023/17/338", "district": "Nanded", "year": 2023, "week": 17, "cases": 13, "page": 6},
++{"id": "MH/THN/2023/01/26", "district": "Thane", "year": 2023, "week": 1, "cases": 3, "page": 11},
++{"id": "MH/KOP/2022/47/935", "district": "Kolhapur", "year": 2022, "week": 47, "cases": 5, "page": 7},
++{"id": "MH/AGB/2022/46/913", "district": "Chhatrapati Sambhajinagar", "year": 2022, "week": 46, "cases": 2, "page": 8},
++{"id": "MH/DHL/2022/46/914", "district": "Dhule", "year": 2022, "week": 46, "cases": 4, "page": 8},
++{"id": "MH/THN/2022/46/919", "district": "Thane", "year": 2022, "week": 46, "cases": 1, "page": 10},
++{"id": "MH/NGP/2022/44/866", "district": "Pune", "year": 2022, "week": 44, "cases": 7, "page": 5},
++{"id": "MH/NGP/2022/44/867", "district": "Sangli", "year": 2022, "week": 44, "cases": 36, "page": 6},
++{"id": "MH/PNE/2022/42/834", "district": "Pune", "year": 2022, "week": 42, "cases": 10, "page": 5},
++{"id": "MH/SGL/2022/42/835", "district": "Sangli", "year": 2022, "week": 42, "cases": 12, "page": 5},
++{"id": "MH/PNE/2022/40/803", "district": "Pune", "year": 2022, "week": 40, "cases": 20, "page": 4},
++{"id": "MH/CND/2022/38/767", "district": "Chandrapur", "year": 2022, "week": 38, "cases": 17, "page": 7},
++{"id": "MH/SIN/2022/26/508", "district": "Sindhudurg", "year": 2022, "week": 26, "cases": 7, "page": 7},
++{"id": "MH/WAS/2022/25/478", "district": "Pune", "year": 2022, "week": 25, "cases": 7, "page": 5},
++{"id": "MH/JGA/2022/19/248", "district": "Jalgaon", "year": 2022, "week": 19, "cases": 9, "page": 10},
++{"id": "MH/RGD/2022/12/096", "district": "Raigad", "year": 2022, "week": 12, "cases": 11, "page": 5},
++{"id": "MH/STA/2021/50/0713", "district": "Satara", "year": 2021, "week": 50, "cases": 5, "page": 6},
++{"id": "MH/THN/2021/47/0667", "district": "Thane", "year": 2021, "week": 47, "cases": 1, "page": 4},
++{"id": "MH/THN/2021/42/0586", "district": "Thane", "year": 2021, "week": 42, "cases": 5, "page": 7},
++{"id": "MH/BED/2021/41/0549", "district": "Beed", "year": 2021, "week": 41, "cases": 6, "page": 4},
++{"id": "MH/GAD/2021/40/0520", "district": "Gadchiroli", "year": 2021, "week": 40, "cases": 4, "page": 5},
++{"id": "MH/PNE/2021/35/0436", "district": "Pune", "year": 2021, "week": 35, "cases": 23, "page": 6},
++{"id": "MH/STA/2021/34/0417", "district": "Satara", "year": 2021, "week": 34, "cases": 6, "page": 6},
++{"id": "MH/THN/2021/33/0398", "district": "Thane", "year": 2021, "week": 33, "cases": 5, "page": 4},
++{"id": "MH/OSM/2021/32/0386", "district": "Dharashiv", "year": 2021, "week": 32, "cases": 3, "page": 5},
++{"id": "MH/STA/2021/32/0387", "district": "Satara", "year": 2021, "week": 32, "cases": 10, "page": 5},
++{"id": "MH/AMR/2021/31/0357", "district": "Amravati", "year": 2021, "week": 31, "cases": 13, "page": 5},
++{"id": "MH/STA/2021/31/0373", "district": "Satara", "year": 2021, "week": 31, "cases": 6, "page": 9},
++{"id": "MH/WDH/2021/31/0374", "district": "Wardha", "year": 2021, "week": 31, "cases": 4, "page": 9},
++{"id": "MH/NAG/2021/30/0341", "district": "Buldhana", "year": 2021, "week": 30, "cases": 7, "page": 6},
++{"id": "MH/NAG/2021/30/0346", "district": "Dharashiv", "year": 2021, "week": 30, "cases": 4, "page": 7},
++{"id": "MH/NAG/2021/29/0325", "district": "Nagpur", "year": 2021, "week": 29, "cases": 4, "page": 6},
++{"id": "MH/AMR/2021/28/0296", "district": "Amravati", "year": 2021, "week": 28, "cases": 5, "page": 5},
++{"id": "MH/NAG/2021/28/0308", "district": "Nagpur", "year": 2021, "week": 28, "cases": 9, "page": 8},
++{"id": "MH/NAG/2021/28/0309", "district": "Nagpur", "year": 2021, "week": 28, "cases": 6, "page": 8},
++{"id": "MH/PLK/2021/27/0278", "district": "Amravati", "year": 2021, "week": 27, "cases": 3, "page": 4},
++{"id": "MH/PNE/2021/26/0266", "district": "Pune", "year": 2021, "week": 26, "cases": 6, "page": 7},
++{"id": "MH/KOP/2021/25/0243", "district": "Kolhapur", "year": 2021, "week": 25, "cases": 5, "page": 5},
++{"id": "MH/SIN/2021/25/0237", "district": "Sindhudurg", "year": 2021, "week": 25, "cases": 41, "page": 4},
++{"id": "MH/PNE/2021/20/0196", "district": "Pune", "year": 2021, "week": 20, "cases": 4, "page": 5},
++{"id": "MH/THN/2021/20/0199", "district": "Thane", "year": 2021, "week": 20, "cases": 2, "page": 5},
++{"id": "MH/STA/2021/07/0084", "district": "Satara", "year": 2021, "week": 7, "cases": 19, "page": 5},
++{"id": "MH/STA/2021/02/0012", "district": "Satara", "year": 2021, "week": 2, "cases": 8, "page": 4},
++{"id": "MH/PNE/2020/49/502", "district": "Pune", "year": 2020, "week": 49, "cases": 5, "page": 5},
++{"id": "MH/STA/2020/49/503", "district": "Satara", "year": 2020, "week": 49, "cases": 27, "page": 5},
++{"id": "MH/STA/2020/48/494", "district": "Satara", "year": 2020, "week": 48, "cases": 30, "page": 6},
++{"id": "MH/WDH/2020/48/496", "district": "Wardha", "year": 2020, "week": 48, "cases": 4, "page": 6},
++{"id": "MH/AMR/2020/21/321", "district": "Amravati", "year": 2020, "week": 21, "cases": 10, "page": 4},
++{"id": "MH/KOP/2020/17/279", "district": "Kolhapur", "year": 2020, "week": 17, "cases": 4, "page": 4},
++{"id": "MH/STA/2020/05/0098", "district": "Satara", "year": 2020, "week": 5, "cases": 6, "page": 11},
++{"id": "MH/THN/2020/05/0099", "district": "Thane", "year": 2020, "week": 5, "cases": 6, "page": 11},
++{"id": "MH/KOP/2020/04/0054", "district": "Kolhapur", "year": 2020, "week": 4, "cases": 2, "page": 4},
++{"id": "MH/CND/2019/51/1666", "district": "Chandrapur", "year": 2019, "week": 51, "cases": 34, "page": 7},
++{"id": "MH/PLR/2019/49/1622", "district": "Palghar", "year": 2019, "week": 49, "cases": 16, "page": 11},
++{"id": "MH/BED/2019/47/1563", "district": "Beed", "year": 2019, "week": 47, "cases": 16, "page": 12},
++{"id": "MH/JGA/2019/46/1530", "district": "Jalgaon", "year": 2019, "week": 46, "cases": 8, "page": 8},
++{"id": "MH/KOP/2019/46/1531", "district": "Kolhapur", "year": 2019, "week": 46, "cases": 7, "page": 8},
++{"id": "MH/SHO/2019/45/1500", "district": "Solapur", "year": 2019, "week": 45, "cases": 11, "page": 14},
++{"id": "MH/BUL/2019/44/1441", "district": "Buldhana", "year": 2019, "week": 44, "cases": 98, "page": 4},
++{"id": "MH/JGA/2019/43/1423", "district": "Jalgaon", "year": 2019, "week": 43, "cases": 26, "page": 13},
++{"id": "MH/AMN/2019/42/1347", "district": "Ahilyanagar", "year": 2019, "week": 42, "cases": 27, "page": 6},
++{"id": "MH/LTR/2019/42/1374", "district": "Latur", "year": 2019, "week": 42, "cases": 28, "page": 13},
++{"id": "MH/LTR/2019/42/1375", "district": "Latur", "year": 2019, "week": 42, "cases": 9, "page": 13},
++{"id": "MH/PNE/2019/41/1325", "district": "Pune", "year": 2019, "week": 41, "cases": 2, "page": 7},
++{"id": "MH/SGL/2019/41/1326", "district": "Sangli", "year": 2019, "week": 41, "cases": 33, "page": 7},
++{"id": "MH/JGA/2019/40/1282", "district": "Jalgaon", "year": 2019, "week": 40, "cases": 42, "page": 5},
++{"id": "MH/NDB/2019/40/1283", "district": "Nandurbar", "year": 2019, "week": 40, "cases": 26, "page": 5},
++{"id": "MH/PNE/2019/40/1303", "district": "Pune", "year": 2019, "week": 40, "cases": 82, "page": 10},
++{"id": "MH/AMN/2019/39/1249", "district": "Ahilyanagar", "year": 2019, "week": 39, "cases": 20, "page": 6},
++{"id": "MH/KOP/2019/39/1250", "district": "Kolhapur", "year": 2019, "week": 39, "cases": 6, "page": 7},
++{"id": "MH/NDB/2019/39/1252", "district": "Nandurbar", "year": 2019, "week": 39, "cases": 26, "page": 7},
++{"id": "MH/PNE/2019/39/1269", "district": "Pune", "year": 2019, "week": 39, "cases": 44, "page": 11},
++{"id": "MH/AGB/2019/38/1224", "district": "Chhatrapati Sambhajinagar", "year": 2019, "week": 38, "cases": 67, "page": 8},
++{"id": "MH/JLN/2019/38/1225", "district": "Jalna", "year": 2019, "week": 38, "cases": 9, "page": 8},
++{"id": "MH/STA/2019/38/1226", "district": "Satara", "year": 2019, "week": 38, "cases": 26, "page": 9},
++{"id": "MH/AGB/2019/37/1194", "district": "Chhatrapati Sambhajinagar", "year": 2019, "week": 37, "cases": 53, "page": 10},
++{"id": "MH/PRB/2019/37/1180", "district": "Parbhani", "year": 2019, "week": 37, "cases": 32, "page": 6},
++{"id": "MH/SIN/2019/37/1181", "district": "Sindhudurg", "year": 2019, "week": 37, "cases": 8, "page": 6},
++{"id": "MH/THN/2019/37/1195", "district": "Thane", "year": 2019, "week": 37, "cases": 6, "page": 10},
++{"id": "MH/THN/2019/36/1163", "district": "Thane", "year": 2019, "week": 36, "cases": 61, "page": 11},
++{"id": "MH/THN/2019/36/1164", "district": "Thane", "year": 2019, "week": 36, "cases": 4, "page": 11},
++{"id": "MH/AMN/2019/35/1090", "district": "Ahilyanagar", "year": 2019, "week": 35, "cases": 40, "page": 5},
++{"id": "MH/AMN/2019/35/1124", "district": "Ahilyanagar", "year": 2019, "week": 35, "cases": 32, "page": 14},
++{"id": "MH/KOP/2019/35/1091", "district": "Kolhapur", "year": 2019, "week": 35, "cases": 5, "page": 6},
++{"id": "MH/NAG/2019/35/1093", "district": "Nagpur", "year": 2019, "week": 35, "cases": 23, "page": 6},
++{"id": "MH/PLR/2019/35/1125", "district": "Palghar", "year": 2019, "week": 35, "cases": 143, "page": 14},
++{"id": "MH/STA/2019/29/0910", "district": "Satara", "year": 2019, "week": 29, "cases": 28, "page": 13},
++{"id": "MH/RGD/2019/26/0747", "district": "Raigad", "year": 2019, "week": 26, "cases": 15, "page": 6},
++{"id": "MH/KOP/2019/25/0725", "district": "Kolhapur", "year": 2019, "week": 25, "cases": 7, "page": 11},
++{"id": "MH/STA/2019/25/0726", "district": "Satara", "year": 2019, "week": 25, "cases": 6, "page": 11},
++{"id": "MH/KOP/2019/09/0220", "district": "Kolhapur", "year": 2019, "week": 9, "cases": 7, "page": 5},
++{"id": "MH/NAS/2019/02/064", "district": "Nashik", "year": 2019, "week": 2, "cases": 27, "page": 8},
++{"id": "MH/AKL/2018/50/1580", "district": "Akola", "year": 2018, "week": 50, "cases": 8, "page": 5},
++{"id": "MH/STA/2018/50/1590", "district": "Satara", "year": 2018, "week": 50, "cases": 64, "page": 7},
++{"id": "MH/AKL/2018/48/1524", "district": "Akola", "year": 2018, "week": 48, "cases": 14, "page": 4},
++{"id": "MH/NAS/2018/47/1514", "district": "Nashik", "year": 2018, "week": 47, "cases": 14, "page": 7},
++{"id": "MH/BED/2018/46/1476", "district": "Beed", "year": 2018, "week": 46, "cases": 12, "page": 5},
++{"id": "MH/NAG/2018/46/1490", "district": "Nagpur", "year": 2018, "week": 46, "cases": 15, "page": 8},
++{"id": "MH/NAG/2018/46/1492", "district": "Nagpur", "year": 2018, "week": 46, "cases": 18, "page": 8},
++{"id": "MH/NAG/2018/46/1493", "district": "Nagpur", "year": 2018, "week": 46, "cases": 52, "page": 8},
++{"id": "MH/SHO/2018/46/1495", "district": "Solapur", "year": 2018, "week": 46, "cases": 16, "page": 9},
++{"id": "MH/SHO/2018/46/1496", "district": "Solapur", "year": 2018, "week": 46, "cases": 7, "page": 9},
++{"id": "MH/AMR/2018/44/1427", "district": "Amravati", "year": 2018, "week": 44, "cases": 17, "page": 6},
++{"id": "MH/BED/2018/40/1329", "district": "Beed", "year": 2018, "week": 40, "cases": 10, "page": 4},
++{"id": "MH/PNE/2018/40/1338", "district": "Pune", "year": 2018, "week": 40, "cases": 51, "page": 6},
++{"id": "MH/KOP/2018/27/978", "district": "Kolhapur", "year": 2018, "week": 27, "cases": 69, "page": 13},
++{"id": "MH/SGL/2018/27/982", "district": "Sangli", "year": 2018, "week": 27, "cases": 10, "page": 14},
++{"id": "MH/STA/2018/27/983", "district": "Satara", "year": 2018, "week": 27, "cases": 26, "page": 14},
++{"id": "MH/PLR/2018/26/927", "district": "Palghar", "year": 2018, "week": 26, "cases": 10, "page": 6},
++{"id": "MH/SGL/2018/24/856", "district": "Sangli", "year": 2018, "week": 24, "cases": 14, "page": 13},
++{"id": "MH/OSM/2018/20/665", "district": "Dharashiv", "year": 2018, "week": 20, "cases": 11, "page": 6},
++{"id": "MH/AMN/2018/18/622", "district": "Ahilyanagar", "year": 2018, "week": 18, "cases": 16, "page": 12},
++{"id": "MH/JLN/2018/17/582", "district": "Jalna", "year": 2018, "week": 17, "cases": 18, "page": 14},
++{"id": "MH/SIN/2017/51/1689", "district": "Sindhudurg", "year": 2017, "week": 51, "cases": 6, "page": 5},
++{"id": "MH/KOP/2017/47/1616", "district": "Kolhapur", "year": 2017, "week": 47, "cases": 1, "page": 4},
++{"id": "MH/BED/2017/44/1537", "district": "Beed", "year": 2017, "week": 44, "cases": 19, "page": 4},
++{"id": "MH/PRB/2017/44/1540", "district": "Parbhani", "year": 2017, "week": 44, "cases": 14, "page": 5},
++{"id": "MH/BED/2017/43/1515", "district": "Beed", "year": 2017, "week": 43, "cases": 50, "page": 6},
++{"id": "MH/NAG/2017/40/1424", "district": "Nagpur", "year": 2017, "week": 40, "cases": 529, "page": 4},
++{"id": "MH/PNE/2017/39/1405", "district": "Pune", "year": 2017, "week": 39, "cases": 26, "page": 4},
++{"id": "MH/PNE/2017/39/1406", "district": "Pune", "year": 2017, "week": 39, "cases": 8, "page": 4},
++{"id": "MH/PNE/2017/39/1407", "district": "Pune", "year": 2017, "week": 39, "cases": 6, "page": 4},
++{"id": "MH/PNE/2017/39/1408", "district": "Pune", "year": 2017, "week": 39, "cases": 40, "page": 4},
++{"id": "MH/PNE/2017/39/1411", "district": "Pune", "year": 2017, "week": 39, "cases": 13, "page": 5},
++{"id": "MH/NAG/2017/38/1373", "district": "Nagpur", "year": 2017, "week": 38, "cases": 5, "page": 5},
++{"id": "MH/AGB/2017/37/1342", "district": "Chhatrapati Sambhajinagar", "year": 2017, "week": 37, "cases": 18, "page": 6},
++{"id": "MH/STA/2017/33/1206", "district": "Satara", "year": 2017, "week": 33, "cases": 26, "page": 5},
++{"id": "MH/JGA/2016/41/2395", "district": "Jalgaon", "year": 2016, "week": 41, "cases": 65, "page": 6}
++]
+diff --git a/frontend/src/components/Idsp.tsx b/frontend/src/components/Idsp.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/components/Idsp.tsx
+@@ -0,0 +1,41 @@
++import {useState} from "react";
++import {useQuery} from "@tanstack/react-query";
++import {Panel} from "./Common";
++import archive from "../services/idspArchive.json";
++import {indexURL,type Bulletin} from "../services/idsp";
++
++const districts=[...new Set(archive.map(r=>r.district))].sort();
++export function Idsp(){
++  const [district,setDistrict]=useState("");
++  const [year,setYear]=useState("");
++  const rows=archive.filter(r=>(!district || r.district===district)&&(!year || r.year===Number(year)));
++  const {data}=useQuery<{latest:Bulletin[];checked:number;failed:boolean}>({
++    queryKey:["idsp-weekly"],staleTime:600000,retry:false,refetchInterval:21600000,
++    queryFn:async({signal})=>{
++      const r=await fetch("/idsp-weekly",{signal,credentials:"omit"});
++      if(!r.ok)throw Error();
++      return r.json();
++    }
++  });
++  return <Panel title="IDSP · Maharashtra dengue archive" action={<a href={indexURL} target="_blank" rel="noreferrer">Weekly reports ↗</a>}>
++    <small>2016–2025 · Provisional extraction from government outbreak reports. Cases may include unconfirmed diagnoses. Gaps in coverage do not imply zero cases.</small>
++    <div style={{display:"flex",gap:12,flexWrap:"wrap",margin:"14px 0"}}>
++      <select aria-label="Archive district" value={district} onChange={e=>setDistrict(e.target.value)}>
++        <option value="">All districts in archive</option>{districts.map(d=><option key={d}>{d}</option>)}
++      </select>
++      <select aria-label="Archive year" value={year} onChange={e=>setYear(e.target.value)}>
++        <option value="">All years</option>{[...new Set(archive.map(r=>r.year))].map(y=><option key={y}>{y}</option>)}
++      </select>
++    </div>
++    <details><summary>{rows.length} outbreak records · {rows.reduce((n,r)=>n+r.cases,0).toLocaleString("en-IN")} reported cases</summary>
++      <div style={{maxHeight:300,overflow:"auto"}}><table style={{width:"100%",textAlign:"left"}}>
++        <thead><tr><th>Year</th><th>Week</th><th>District</th><th>Cases</th><th>PDF page</th></tr></thead>
++        <tbody>{rows.map(r=><tr key={r.id}><td>{r.year}</td><td>{r.week}</td><td>{r.district}</td><td>{r.cases}</td><td>{r.page}</td></tr>)}</tbody>
++      </table></div>
++    </details>
++    {data?.latest?.length ? <div style={{marginTop:14}}>
++      <small>{data.failed?"Cached":"Recent"} national bulletins · Separate from archive counts</small>
++      <div style={{display:"flex",gap:14,flexWrap:"wrap"}}>{data.latest.map(r=><a key={r.url} href={r.url} target="_blank" rel="noreferrer">{r.year} week {r.week} ↗</a>)}</div>
++    </div>:<small>Open Weekly reports for the official national bulletins.</small>}
++  </Panel>;
++}
+diff --git a/frontend/src/tests/idsp.test.tsx b/frontend/src/tests/idsp.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/tests/idsp.test.tsx
+@@ -0,0 +1,27 @@
++// @vitest-environment jsdom
++import {it,expect,vi} from "vitest";
++import {render,screen,fireEvent} from "@testing-library/react";
++import {QueryClientProvider,QueryClient} from "@tanstack/react-query";
++import {Idsp} from "../components/Idsp";
++import {bulletins} from "../services/idsp";
++import archive from "../services/idspArchive.json";
++it("retains unique records",()=>{
++ expect(new Set(archive.map(r=>r.id)).size).toBe(293);
++ expect(new Set(archive.map(r=>r.district)).size).toBe(31);
++});
++it("accepts official PDFs only and sorts by reporting week",()=>{
++ const links=bulletins('<tr><td>2025</td><td><a href="/a.pdf">1<sup>st</sup></a><a href="https://other.org/a.pdf">52nd</a><a href="/b.pdf">41st</a></td></tr>');
++ expect(links.map(x=>x.week)).toEqual([41,1]);
++ expect(links[0].url).toBe("https://idsp.mohfw.gov.in/b.pdf");
++});
++it("keeps archive filters available offline",()=>{
++ vi.stubGlobal("fetch",vi.fn(async()=>{throw Error()}));
++ try{
++ render(<QueryClientProvider client={new QueryClient()}><Idsp/></QueryClientProvider>);
++ expect(screen.getByText(/293 outbreak records/)).toBeTruthy();
++ fireEvent.change(screen.getByLabelText("Archive year"),{target:{value:"2025"}});
++ expect(screen.getByText(/13 outbreak records/)).toBeTruthy();
++ fireEvent.change(screen.getByLabelText("Archive district"),{target:{value:"Thane"}});
++ expect(screen.getByText(new RegExp("^"+archive.filter(r=>r.year===2025&&r.district==="Thane").length+" outbreak records"))).toBeTruthy();
++ }finally{vi.unstubAllGlobals()}
++});

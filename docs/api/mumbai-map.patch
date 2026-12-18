@@ -1,0 +1,31 @@
+diff --git a/frontend/src/components/Atlas.tsx b/frontend/src/components/Atlas.tsx
+--- a/frontend/src/components/Atlas.tsx
++++ b/frontend/src/components/Atlas.tsx
+@@ -20,6 +20,7 @@
+   [80.98, 22.08],
+ ];
+ const aliases: Record<string, string> = {
++  "Mumbai City": "Mumbai",
+   Aurangabad: "Chhatrapati Sambhajinagar",
+   Ahmednagar: "Ahilyanagar",
+   Ahmadnagar: "Ahilyanagar",
+diff --git a/frontend/src/components/Weather.tsx b/frontend/src/components/Weather.tsx
+--- a/frontend/src/components/Weather.tsx
++++ b/frontend/src/components/Weather.tsx
+@@ -38,13 +38,14 @@
+   return "https://api.open-meteo.com/v1/forecast?"+params;
+ }
+ const display = (n:number|null,unit:string) => n==null ? "—" : n+unit;
++function mapName(name:string){ return name==="Mumbai City" ? "Mumbai" : name; }
+ export function Weather() {
+   const {geo,d,rows}=useSpace();
+   const points=geo.features.map(f=>f.properties);
+-  const options=points.filter(p=>rows.some(r=>r.id===p.id || r.name===p.name))
++  const options=points.filter(p=>rows.some(r=>r.id===p.id || mapName(r.name)===p.name))
+     .sort((a,b)=>a.name.localeCompare(b.name));
+   const [chosen,setChosen]=useState("");
+-  const point=options.find(p=>p.id===chosen) ?? options.find(p=>p.id===d.id || p.name===d.name) ?? options[0];
++  const point=options.find(p=>p.id===chosen) ?? options.find(p=>p.id===d.id || p.name===mapName(d.name)) ?? options[0];
+   const url=weatherURL(points);
+   const q=useQuery({queryKey:["open-meteo",url],enabled:!!point,staleTime:hour,gcTime:2*hour,
+     refetchInterval:hour,retry:1,queryFn:async ({signal})=>{

@@ -1,0 +1,185 @@
+diff --git a/frontend/src/pages/Command.tsx b/frontend/src/pages/Command.tsx
+--- a/frontend/src/pages/Command.tsx
++++ b/frontend/src/pages/Command.tsx
+@@ -1,4 +1,5 @@
+ import { lazy } from "react";
++import { GdeltNews } from "@/components/GdeltNews";
+ import { WhoNews } from "@/components/WhoNews";
+ import { Weather } from "@/components/Weather";
+ import {
+@@ -358,6 +359,7 @@
+       </div>
+       <Weather />
+       <WhoNews />
++      <GdeltNews />
+       <div className="split">
+         <Panel title="Disease trends" action={<More to="/horizon" />}>
+           <Trend rows={covered.length ? covered : detailLoadedRows.length ? detailLoadedRows : rows} />
+diff --git a/frontend/vite.config.ts b/frontend/vite.config.ts
+--- a/frontend/vite.config.ts
++++ b/frontend/vite.config.ts
+@@ -1,10 +1,11 @@
++import { gdeltPlugin } from "./src/services/gdelt.server";
+ import { defineConfig, loadEnv } from "vite";
+ import react from "@vitejs/plugin-react";
+ import tailwind from "@tailwindcss/vite";
+ import { fileURLToPath } from "node:url";
+ import { whoURL } from "./src/services/who";
+ export default defineConfig(({ mode }) => ({
+-  plugins: [react(), tailwind(), {
++  plugins: [gdeltPlugin(), react(), tailwind(), {
+     name: "who-public-reports",
+     configureServer(server) {
+       server.middlewares.use("/who-reports", async (req,res) => {
+diff --git a/frontend/src/services/gdelt.server.ts b/frontend/src/services/gdelt.server.ts
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/services/gdelt.server.ts
+@@ -0,0 +1,61 @@
++import type { Plugin, Connect } from "vite";
++
++const endpoint = "https://api.gdeltproject.org/api/v2/doc/doc?query=dengue%20Maharashtra&mode=artlist&format=json&maxrecords=10&timespan=30d&sort=datedesc";
++type Article = {title:string; url:string; domain:string};
++type Feed = {articles:Article[]; checked:number};
++
++export function createFeed(request = fetch, now = Date.now) {
++  let cache:Feed | undefined;
++  let next=0, pending:Promise<void> | undefined, limited=false;
++  async function refresh() {
++    next=now()+60000;
++    limited=false;
++    try {
++      const res=await request(endpoint,{signal:AbortSignal.timeout(12000),redirect:"error"});
++      const text=await res.text();
++      limited=res.status===429 || /please limit requests/i.test(text);
++      if(limited){
++        const retry=res.headers.get("retry-after");
++        const until=retry && /^\d+$/.test(retry) ? now()+Number(retry)*1000 : Date.parse(retry || "");
++        next=Math.max(now()+60000,until || 0);
++        return;
++      }
++      if(!res.ok) return;
++      const rows=JSON.parse(text)?.articles;
++      if(!Array.isArray(rows)) return;
++      const articles=new Map<string,Article>();
++      for(const row of rows){
++        if(typeof row?.title!=="string" || !row.title.trim() || typeof row.url!=="string") continue;
++        try {
++          const url=new URL(row.url);
++          if(!["http:","https:"].includes(url.protocol) || url.username || url.password) continue;
++          url.hash="";
++          articles.set(url.href,{title:row.title.trim(),url:url.href,domain:url.hostname});
++        } catch { continue; }
++        if(articles.size===5) break;
++      }
++      if(rows.length && !articles.size) return;
++      cache={articles:[...articles.values()],checked:now()};
++      next=now()+1800000;
++    } catch { /* Preserve the previous successful feed on transient failures. */ }
++  }
++  return async () => {
++    if(!pending && now()>=next) pending=refresh().finally(()=>{pending=undefined});
++    await pending;
++    return {feed:cache ?? null,limited,stale:!!cache && now()-cache.checked>=1800000,
++      retryAfter:Math.max(0,Math.ceil((next-now())/1000))};
++  };
++}
++export type NewsResult = Awaited<ReturnType<ReturnType<typeof createFeed>>>;
++export function gdeltPlugin():Plugin {
++  const get=createFeed();
++  const install=(server:{middlewares:Connect.Server})=>{
++    server.middlewares.use("/gdelt-news",async(req,res)=>{
++      if(req.method!=="GET"){res.statusCode=405;res.end();return;}
++      res.setHeader("Content-Type","application/json");
++      res.setHeader("Cache-Control","no-store");
++      res.end(JSON.stringify(await get()));
++    });
++  };
++  return {name:"gdelt-news",configureServer:install,configurePreviewServer:install};
++}
+diff --git a/frontend/src/components/GdeltNews.tsx b/frontend/src/components/GdeltNews.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/components/GdeltNews.tsx
+@@ -0,0 +1,34 @@
++import { useQuery } from "@tanstack/react-query";
++import { Panel } from "./Common";
++import type { NewsResult } from "../services/gdelt.server";
++
++export function GdeltNews(){
++  const q=useQuery<NewsResult>({
++    queryKey:["gdelt-maharashtra"],retry:false,staleTime:60000,refetchOnWindowFocus:false,
++    refetchInterval:query=>{
++      const data=query.state.data;
++      if(data?.feed && !data.stale) return 1800000;
++      return Math.max(60000,(data?.retryAfter ?? 60)*1000);
++    },
++    queryFn:async({signal})=>{
++      const r=await fetch("/gdelt-news",{signal,credentials:"omit"});
++      if(!r.ok) throw Error("News unavailable");
++      return r.json();
++    }
++  });
++  const feed=q.data?.feed;
++  return <Panel title="Maharashtra dengue news">
++    <small>Media coverage via GDELT · Unverified reports excluded from district risk scores</small>
++    {q.isPending && <p role="status">Checking news…</p>}
++    {q.data?.limited && <p role="status">GDELT is limiting requests. The dashboard will retry automatically.</p>}
++    {(q.isError || (q.data && !feed && !q.data.limited)) && <p role="status">News feed unavailable.</p>}
++    {feed && <>
++      <p><small>{q.data?.stale || q.isError ? "Cached reports" : "Last checked"} · {new Date(feed.checked).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</small></p>
++      {!feed.articles.length && <p>No matching articles in the last 30 days.</p>}
++      {feed.articles.map(a=><div key={a.url} style={{padding:"10px 0",borderBottom:"1px solid #87939f33"}}>
++        <a href={a.url} target="_blank" rel="noreferrer" style={{textDecoration:"underline"}}>{a.title} ↗</a>
++        <br/><small>{a.domain}</small>
++      </div>)}
++    </>}
++  </Panel>;
++}
+diff --git a/frontend/src/tests/gdelt.test.ts b/frontend/src/tests/gdelt.test.ts
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/tests/gdelt.test.ts
+@@ -0,0 +1,42 @@
++import {it,expect,vi} from "vitest";
++import {createFeed} from "../services/gdelt.server";
++const article={url:"https://example.org/news",title:"Example"};
++function success(){
++  return new Response(JSON.stringify({articles:[article,article,{...article,url:"javascript:test"}]}));
++}
++it("shares concurrent requests, filters invalid links and caches for 30 minutes",async()=>{
++  let t=100;
++  const request=vi.fn(async()=>success());
++  const read=createFeed(request,()=>t);
++  const [a,b]=await Promise.all([read(),read()]);
++  expect(a).toEqual(b);
++  expect(a.feed?.articles).toEqual([{...article,domain:"example.org"}]);
++  t+=1799999;
++  await read();
++  expect(request).toHaveBeenCalledTimes(1);
++  t++;
++  await read();
++  expect(request).toHaveBeenCalledTimes(2);
++});
++it("recognizes a plain text throttle and recovers after a minute",async()=>{
++  let t=0;
++  const request=vi.fn(async()=>t===0?new Response("Please limit requests to one every 5 seconds"):success());
++  const read=createFeed(request,()=>t);
++  expect(await read()).toMatchObject({limited:true,feed:null,retryAfter:60});
++  t=59000;
++  expect((await read()).limited).toBe(true);
++  t=60000;
++  expect((await read()).limited).toBe(false);
++  expect(request).toHaveBeenCalledTimes(2);
++});
++it("retains cached stories and respects a longer Retry-After",async()=>{
++  let t=0;
++  const request=vi.fn(async()=>t===0?success():new Response("",{status:429,headers:{"Retry-After":"120"}}));
++  const read=createFeed(request,()=>t);
++  const first=await read();
++  t=1800000;
++  expect(await read()).toMatchObject({stale:true,feed:first.feed,limited:true,retryAfter:120});
++  t+=61000;
++  await read();
++  expect(request).toHaveBeenCalledTimes(2);
++});

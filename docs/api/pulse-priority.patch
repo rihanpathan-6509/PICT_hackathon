@@ -1,0 +1,185 @@
+diff --git a/frontend/src/model.ts b/frontend/src/model.ts
+--- a/frontend/src/model.ts
++++ b/frontend/src/model.ts
+@@ -256,6 +256,7 @@
+   flags: string[];
+   summary?: OverviewSummary;
+   alertsTotal?: number;
++  alertRowsLoaded?: number;
+   casesTotal?: number;
+   dashboardBulk?: boolean;
+   coverage?: { districts: number; observed: number };
+diff --git a/frontend/src/pages/Command.tsx b/frontend/src/pages/Command.tsx
+--- a/frontend/src/pages/Command.tsx
++++ b/frontend/src/pages/Command.tsx
+@@ -1,3 +1,4 @@
++import { hasMoreAlerts, priorityLabel } from "@/services/pulsePriority";
+ import { lazy } from "react";
+ import {
+   TriangleAlert,
+@@ -55,6 +56,7 @@
+       level: a.level,
+       date: a.date,
+       source: "Pulse",
++      priority: priorityLabel(a),
+     })),
+     ...rows
+       .filter((d) => d.blind && !pulseOnly)
+@@ -64,6 +66,7 @@
+         level: "Blind spot",
+         date: s.date,
+         source: "Echo",
++          priority: null,
+       })),
+   ]
+     .filter((e) => rows.some((d) => d.id === e.id))
+@@ -108,6 +111,7 @@
+             </span>
+             <div>
+               <b>{d.name}</b> <Badge value={a.level} />
++                {a.priority && <small>{a.priority}</small>}
+               <p>
+                 {echo
+                   ? "Incomplete reporting"
+@@ -227,8 +231,8 @@
+           title="Outbreak signals"
+           value={signalCount}
+           note={
+-            s.alertsTotal != null && s.alertsTotal > s.alerts.length
+-              ? `Partial (${s.alerts.length}/${s.alertsTotal})`
++            hasMoreAlerts(s)
++              ? `Partial (${s.alertRowsLoaded ?? s.alerts.length}/${s.alertsTotal})`
+               : "Active candidates"
+           }
+           tone="#da5b4d"
+diff --git a/frontend/src/pages/Intelligence.tsx b/frontend/src/pages/Intelligence.tsx
+--- a/frontend/src/pages/Intelligence.tsx
++++ b/frontend/src/pages/Intelligence.tsx
+@@ -1,3 +1,4 @@
++import { hasMoreAlerts, priorityLabel, comparePriority } from "@/services/pulsePriority";
+ import { useEffect, useState } from "react";
+ import { useQuery } from "@tanstack/react-query";
+ import { Link } from "react-router-dom";
+@@ -27,7 +28,7 @@
+     { set, cases } = useView();
+   const signals = s.alerts
+     .filter((a) => rows.some((x) => x.id === a.district_id))
+-    .sort((a, b) => (b.anomaly_score ?? -1) - (a.anomaly_score ?? -1));
++    .sort(comparePriority);
+   const duration = (a: (typeof signals)[number]) =>
+     Number(a.evidence.find((e) => e.metric === "consecutive_days")?.value ?? 0);
+   const today = d.history.at(-1),
+@@ -48,8 +49,8 @@
+             s.issues.some((x) => x.startsWith("alerts")) ? "—" : signals.length
+           }
+           note={
+-            s.alertsTotal != null && s.alertsTotal > s.alerts.length
+-              ? `Showing ${s.alerts.length} of ${s.alertsTotal} alerts`
++            hasMoreAlerts(s)
++              ? `Showing ${s.alertRowsLoaded ?? s.alerts.length} of ${s.alertsTotal} alert rows`
+               : "Human review required"
+           }
+         />
+@@ -94,12 +95,13 @@
+         <Table
+           label="Pulse"
+           partialNote={
+-            s.alertsTotal != null && s.alertsTotal > s.alerts.length
+-              ? `Partial view: displaying ${s.alerts.length} of ${s.alertsTotal} alerts.`
++            hasMoreAlerts(s)
++              ? `Partial view: displaying ${s.alertRowsLoaded ?? s.alerts.length} of ${s.alertsTotal} alert rows.`
+               : undefined
+           }
+           head={[
+             "District",
++            "Priority",
+             "Severity",
+             "Score",
+             "Signal date",
+@@ -109,6 +111,7 @@
+           ]}
+           body={signals.map((a) => [
+             districtCell(rows.find((x) => x.id === a.district_id)!),
++            priorityLabel(a),
+             badge(a.level),
+             a.anomaly_score,
+             a.date,
+diff --git a/frontend/src/services/api.ts b/frontend/src/services/api.ts
+--- a/frontend/src/services/api.ts
++++ b/frontend/src/services/api.ts
+@@ -630,6 +630,7 @@
+     rows,
+     alerts: (alertsRes?.data ?? []).filter((a) => a.candidate),
+     alertsTotal: alertsRes?.meta.total,
++    alertRowsLoaded: alertsRes?.data.length,
+     clusters: clustersRes?.data ?? [],
+     cases: casesRes?.data ?? [],
+     casesTotal: casesRes?.meta.total,
+diff --git a/frontend/src/services/pulsePriority.ts b/frontend/src/services/pulsePriority.ts
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/services/pulsePriority.ts
+@@ -0,0 +1,39 @@
++type PulseRow = {
++  candidate: boolean;
++  anomaly_score: number | null;
++  priority_tier?: string | null;
++  evidence: readonly { engine?: string; metric: string; value: unknown }[];
++};
++
++export type PulsePriority = 'high' | 'watch' | 'none' | 'unscored' | 'unknown';
++
++// The Express alert schema retains evidence even when it strips priority_tier.
++export function pulsePriority(row: PulseRow): PulsePriority {
++  const values = new Set(row.evidence
++    .filter(e => e.engine === 'pulse' && e.metric === 'priority_tier')
++    .map(e => e.value));
++  if (row.priority_tier != null) values.add(row.priority_tier);
++  if (values.size !== 1) return 'unknown';
++  const [tier] = values;
++  if (row.anomaly_score == null)
++    return !row.candidate && tier === 'unscored' ? 'unscored' : 'unknown';
++  if (!row.candidate) return tier === 'none' ? 'none' : 'unknown';
++  return tier === 'high' || tier === 'watch' ? tier : 'unknown';
++}
++
++export function priorityLabel(row: PulseRow): string {
++  const tier = pulsePriority(row);
++  return tier === 'high' ? 'High priority' : tier === 'watch' ? 'Watchlist' : 'Priority unavailable';
++}
++
++export function comparePriority(a: PulseRow, b: PulseRow): number {
++  const rank = { high: 0, watch: 1, unknown: 2, none: 3, unscored: 4 };
++  return rank[pulsePriority(a)] - rank[pulsePriority(b)] ||
++    (b.anomaly_score ?? -1) - (a.anomaly_score ?? -1);
++}
++
++export function hasMoreAlerts(s: {
++  alertsTotal?: number; alertRowsLoaded?: number; alerts: readonly unknown[];
++}): boolean {
++  return s.alertsTotal != null && s.alertsTotal > (s.alertRowsLoaded ?? s.alerts.length);
++}
+diff --git a/frontend/src/tests/pulsePriority.test.ts b/frontend/src/tests/pulsePriority.test.ts
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/tests/pulsePriority.test.ts
+@@ -0,0 +1,19 @@
++import { it, expect } from "vitest";
++import { comparePriority, priorityLabel, hasMoreAlerts } from "../services/pulsePriority";
++
++const watch = { candidate: true, anomaly_score: .99,
++  evidence: [{engine: "pulse", metric: "priority_tier", value: "watch"}] };
++const high = { candidate: true, anomaly_score: .81, evidence: [], priority_tier: "high" };
++
++it("puts corroborated alerts before higher scoring watchlist entries", () => {
++  expect([watch, high].sort(comparePriority).map(priorityLabel)).toEqual(["High priority","Watchlist"]);
++});
++it("keeps conflicting or legacy evidence unclassified", () => {
++  expect(priorityLabel({...watch, priority_tier:"high"})).toBe("Priority unavailable");
++  expect(priorityLabel({...watch, evidence:[]})).toBe("Priority unavailable");
++});
++it("checks pagination before filtering candidates", () => {
++  const page = {alerts:[watch], alertRowsLoaded:36, alertsTotal:36};
++  expect(hasMoreAlerts(page)).toBe(false);
++  expect(hasMoreAlerts({...page,alertsTotal:37})).toBe(true);
++});

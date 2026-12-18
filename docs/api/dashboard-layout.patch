@@ -1,0 +1,16 @@
+diff --git a/frontend/src/base.css b/frontend/src/base.css
+--- a/frontend/src/base.css
++++ b/frontend/src/base.css
+@@ -1,9 +1,11 @@
+-@import "tailwindcss";
++@import "tailwindcss" source(none);
+ @import "tw-animate-css";
+ @import "@fontsource/geist/latin-400.css";
+ @import "@fontsource/geist/latin-500.css";
+ @import "@fontsource/geist/latin-600.css";
+ @import "@fontsource/geist-mono/latin-400.css";
++@source "./**/*.{ts,tsx}";
++@source "../index.html";
+ @custom-variant dark (&:is(.dark *));
+ @theme inline {
+   --font-sans: "Geist", sans-serif;
