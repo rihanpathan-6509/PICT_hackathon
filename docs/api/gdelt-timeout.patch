@@ -1,0 +1,104 @@
+diff --git a/frontend/src/services/gdelt.server.ts b/frontend/src/services/gdelt.server.ts
+--- a/frontend/src/services/gdelt.server.ts
++++ b/frontend/src/services/gdelt.server.ts
+@@ -5,13 +5,15 @@
+ type Feed = {articles:Article[]; checked:number};
+ 
+ export function createFeed(request = fetch, now = Date.now) {
++  let issue: string | null = null;
+   let cache:Feed | undefined;
+   let next=0, pending:Promise<void> | undefined, limited=false;
+   async function refresh() {
+     next=now()+60000;
+     limited=false;
++    issue=null;
+     try {
+-      const res=await request(endpoint,{signal:AbortSignal.timeout(12000),redirect:"error"});
++      const res=await request(endpoint,{signal:AbortSignal.timeout(45000),redirect:"error"});
+       const text=await res.text();
+       limited=res.status===429 || /please limit requests/i.test(text);
+       if(limited){
+@@ -20,9 +22,9 @@
+         next=Math.max(now()+60000,until || 0);
+         return;
+       }
+-      if(!res.ok) return;
++      if(!res.ok){ issue="GDELT returned HTTP "+res.status+"."; return; }
+       const rows=JSON.parse(text)?.articles;
+-      if(!Array.isArray(rows)) return;
++      if(!Array.isArray(rows)){ issue="Unexpected response from GDELT."; return; }
+       const articles=new Map<string,Article>();
+       for(const row of rows){
+         if(typeof row?.title!=="string" || !row.title.trim() || typeof row.url!=="string") continue;
+@@ -34,15 +36,24 @@
+         } catch { continue; }
+         if(articles.size===5) break;
+       }
+-      if(rows.length && !articles.size) return;
++      if(rows.length && !articles.size){ issue="No usable links in the response."; return; }
+       cache={articles:[...articles.values()],checked:now()};
+       next=now()+1800000;
+-    } catch { /* Preserve the previous successful feed on transient failures. */ }
++    } catch (error) {
++      const code=(error as {cause?:{code?:string}})?.cause?.code;
++      issue=error instanceof SyntaxError ? "GDELT did not return JSON."
++        : (error instanceof Error && error.name==="TimeoutError") || code==="UND_ERR_CONNECT_TIMEOUT" || code==="ETIMEDOUT"
++          ? "GDELT timed out."
++          : code==="ENOTFOUND" || code==="EAI_AGAIN" ? "Could not resolve the GDELT address."
++          : "Could not connect to GDELT.";
++    } finally {
++      if(issue) next=now()+60000;
++    }
+   }
+   return async () => {
+     if(!pending && now()>=next) pending=refresh().finally(()=>{pending=undefined});
+     await pending;
+-    return {feed:cache ?? null,limited,stale:!!cache && now()-cache.checked>=1800000,
++    return {issue,feed:cache ?? null,limited,stale:!!cache && now()-cache.checked>=1800000,
+       retryAfter:Math.max(0,Math.ceil((next-now())/1000))};
+   };
+ }
+diff --git a/frontend/src/components/GdeltNews.tsx b/frontend/src/components/GdeltNews.tsx
+--- a/frontend/src/components/GdeltNews.tsx
++++ b/frontend/src/components/GdeltNews.tsx
+@@ -19,9 +19,11 @@
+   const feed=q.data?.feed;
+   return <Panel title="Maharashtra dengue news">
+     <small>Media coverage via GDELT · Unverified reports excluded from district risk scores</small>
+-    {q.isPending && <p role="status">Checking news…</p>}
++    {q.isPending && <p role="status">Checking GDELT for reports (up to 45 seconds)…</p>}
+     {q.data?.limited && <p role="status">GDELT is limiting requests. The dashboard will retry automatically.</p>}
+-    {(q.isError || (q.data && !feed && !q.data.limited)) && <p role="status">News feed unavailable.</p>}
++    {q.isError && <p role="status">Local news service unavailable. Check the dashboard server.</p>}
++    {q.data?.issue && <p role="status">{q.data.issue} Retrying automatically in about a minute.</p>}
++    {q.data && !feed && !q.data.limited && !q.data.issue && <p role="status">News feed unavailable.</p>}
+     {feed && <>
+       <p><small>{q.data?.stale || q.isError ? "Cached reports" : "Last checked"} · {new Date(feed.checked).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</small></p>
+       {!feed.articles.length && <p>No matching articles in the last 30 days.</p>}
+diff --git a/frontend/src/tests/gdelt.test.ts b/frontend/src/tests/gdelt.test.ts
+--- a/frontend/src/tests/gdelt.test.ts
++++ b/frontend/src/tests/gdelt.test.ts
+@@ -40,3 +40,23 @@
+   await read();
+   expect(request).toHaveBeenCalledTimes(2);
+ });
++
++it("allows a slow response and backs off after a timeout",async()=>{
++  vi.useFakeTimers();
++  try {
++    const request=vi.fn(async(_url:RequestInfo|URL,init?:RequestInit)=>{
++      await new Promise(resolve=>setTimeout(resolve,15000));
++      init?.signal?.throwIfAborted();
++      return success();
++    });
++    const pending=createFeed(request)();
++    await vi.advanceTimersByTimeAsync(15000);
++    expect((await pending).feed?.articles.length).toBe(1);
++    const read=createFeed(async()=>{throw new DOMException("timeout","TimeoutError")});
++    expect(await read()).toMatchObject({issue:"GDELT timed out.",limited:false,retryAfter:60});
++  } finally {vi.useRealTimers()}
++});
++it("distinguishes HTTP errors from a valid empty response",async()=>{
++  expect((await createFeed(async()=>new Response("",{status:503}))()).issue).toContain("503");
++  expect(await createFeed(async()=>new Response('{"articles":[]}'))()).toMatchObject({issue:null,feed:{articles:[]}});
++});

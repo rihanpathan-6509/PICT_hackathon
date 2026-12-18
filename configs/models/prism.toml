@@ -1,0 +1,15 @@
+# Illustrative, uncalibrated weights. Increase the version for each policy change.
+version = "prism-v1"
+weights = [0.45, 0.30, 0.15, 0.10] # clinical, laboratory, spatial, environmental
+minimum_weight = 0.60
+positivity_bounds = [0.0, 0.50]
+rain_bounds_mm = [0.0, 20.0]
+humidity_bounds_pct = [50.0, 90.0]
+watch_factor = 0.50
+cluster_strength = [0.0, 0.40, 0.75, 1.0] # none, watch, high, critical
+bands = [40.0, 65.0, 80.0]
+low_reliability = 0.8
+severe_reporting = 0.45
+growth_watch = 0.25
+growth_high = 0.75
+critical_gap_fraction = 0.25

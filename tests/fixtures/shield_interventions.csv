@@ -1,0 +1,3 @@
+simulation_run_id,data_mode,district_id,available_at,parameter,value
+run_demo,mock,DEMO-D01,2023-04-18T10:00:00Z,case_multiplier,0.8
+run_demo,mock,DEMO-D01,2023-04-19T10:00:00Z,case_multiplier,0.5

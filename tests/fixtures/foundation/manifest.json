@@ -1,0 +1,38 @@
+{
+  "simulation_run_id": "run_demo",
+  "data_mode": "mock",
+  "source_version": "demo-v1",
+  "graph_version": "fictional-v1",
+  "tables": {
+    "districts": {
+      "file": "districts.csv"
+    },
+    "facilities": {
+      "file": "facilities.csv"
+    },
+    "adjacency": {
+      "file": "adjacency.csv"
+    },
+    "surveillance": {
+      "file": "surveillance.csv",
+      "columns": {
+        "cases": "reported_cases"
+      }
+    },
+    "lab": {
+      "file": "lab.csv"
+    },
+    "weather": {
+      "file": "weather.csv"
+    },
+    "resources": {
+      "file": "resources.csv"
+    },
+    "schedule": {
+      "file": "schedule.csv"
+    },
+    "revisions": {
+      "file": "revisions.csv"
+    }
+  }
+}

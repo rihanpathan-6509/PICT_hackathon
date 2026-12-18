@@ -1,0 +1,136 @@
+diff --git a/frontend/src/pages/Command.tsx b/frontend/src/pages/Command.tsx
+--- a/frontend/src/pages/Command.tsx
++++ b/frontend/src/pages/Command.tsx
+@@ -1,2 +1,3 @@
+ import { lazy } from "react";
++import { Weather } from "@/components/Weather";
+ import {
+@@ -355,4 +356,5 @@
+         </Panel>
+       </div>
++      <Weather />
+       <div className="split">
+         <Panel title="Disease trends" action={<More to="/horizon" />}>
+diff --git a/frontend/src/components/Weather.tsx b/frontend/src/components/Weather.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/components/Weather.tsx
+@@ -0,0 +1,72 @@
++import { useQuery } from "@tanstack/react-query";
++import { useState } from "react";
++import { useSpace } from "@/store/view";
++import { Panel } from "./Common";
++import type { Geo } from "@/model";
++
++type Reading = {
++  current: {time: string; temperature_2m: number | null; relative_humidity_2m: number | null; precipitation: number | null; interval: number};
++  daily: {time: string[]; temperature_2m_max: (number|null)[]; temperature_2m_min: (number|null)[]; precipitation_sum: (number|null)[]};
++};
++type Point = Geo["features"][number]["properties"];
++const hour = 3600000;
++const valid = (n: unknown) => n === null || Number.isFinite(n);
++export function parseWeather(raw: unknown, points: Point[]): Reading[] {
++  const rows = Array.isArray(raw) ? raw : [raw];
++  if (!points.length || rows.length !== points.length) throw Error("Incomplete weather");
++  return rows.map((r,i) => {
++    const c = r?.current, d = r?.daily, [lon,lat] = points[i].xy;
++    if (!Number.isFinite(r?.latitude) || !Number.isFinite(r.longitude) ||
++        Math.abs(r.latitude-lat) > .5 || Math.abs(r.longitude-lon) > .5 ||
++        r.utc_offset_seconds !== 19800 || !Number.isFinite(Date.parse(c?.time+"+05:30")) ||
++        !(c.interval > 0) || ![c.temperature_2m,c.relative_humidity_2m,c.precipitation].every(valid) ||
++        !Array.isArray(d?.time) || d.time.length !== 14 ||
++        !d.time.every((t:string,j:number) => /^\d{4}-\d{2}-\d{2}$/.test(t) &&
++          Date.parse(t) === Date.parse(d.time[0])+j*86400000) ||
++        ![d.temperature_2m_max,d.temperature_2m_min,d.precipitation_sum].every(
++          a=>Array.isArray(a) && a.length===14 && a.every(valid))) throw Error("Invalid weather");
++    return {current:c,daily:d};
++  });
++}
++export function weatherURL(points: Point[]) {
++  const params=new URLSearchParams({
++    latitude:points.map(p=>p.xy[1]).join(","),longitude:points.map(p=>p.xy[0]).join(","),
++    current:"temperature_2m,relative_humidity_2m,precipitation",
++    daily:"temperature_2m_max,temperature_2m_min,precipitation_sum",
++    timezone:"Asia/Kolkata",forecast_days:"14"
++  });
++  return "https://api.open-meteo.com/v1/forecast?"+params;
++}
++const display = (n:number|null,unit:string) => n==null ? "—" : n+unit;
++export function Weather() {
++  const {geo,d,rows}=useSpace();
++  const points=geo.features.map(f=>f.properties);
++  const options=points.filter(p=>rows.some(r=>r.id===p.id || r.name===p.name))
++    .sort((a,b)=>a.name.localeCompare(b.name));
++  const [chosen,setChosen]=useState("");
++  const point=options.find(p=>p.id===chosen) ?? options.find(p=>p.id===d.id || p.name===d.name) ?? options[0];
++  const url=weatherURL(points);
++  const q=useQuery({queryKey:["open-meteo",url],enabled:!!point,staleTime:hour,gcTime:2*hour,
++    refetchInterval:hour,retry:1,queryFn:async ({signal})=>{
++      const res=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(12000)]),credentials:"omit",referrerPolicy:"no-referrer"});
++      if(!res.ok) throw Error("Weather unavailable");
++      return parseWeather(await res.json(),points);
++    }});
++  if(!point) return null;
++  const data=q.data?.[points.indexOf(point)];
++  const c=data?.current, daily=data?.daily;
++  return <Panel title="District weather" action={<select aria-label="Weather district" value={point.id}
++    onChange={e=>setChosen(e.target.value)}>{options.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>}>
++    <small>Current weather at one map point · Separate from replay data · <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather by Open-Meteo</a></small>
++    {q.isError && <p role="status">{data?"Refresh failed. Showing cached weather.":"Weather unavailable."} <button onClick={()=>q.refetch()}>Retry</button></p>}
++    {q.isPending && <p role="status">Loading weather…</p>}
++    {c && daily && <>
++      <p><strong>{display(c.temperature_2m," °C")}</strong> · Humidity {display(c.relative_humidity_2m,"%")} · Precipitation {display(c.precipitation," mm")} over {c.interval/60} min</p>
++      <small>{c.time.replace("T"," ")} IST · Refreshes hourly while open</small>
++      <details><summary>14-day forecast</summary><div style={{overflowX:"auto"}}>
++        <table style={{width:"100%",textAlign:"left"}}><thead><tr><th>Date</th><th>Low</th><th>High</th><th>Precipitation</th></tr></thead>
++        <tbody>{daily.time.map((t,i)=><tr key={t}><td>{t}</td><td>{display(daily.temperature_2m_min[i]," °C")}</td><td>{display(daily.temperature_2m_max[i]," °C")}</td><td>{display(daily.precipitation_sum[i]," mm")}</td></tr>)}</tbody></table>
++      </div></details>
++    </>}
++  </Panel>;
++}
+diff --git a/frontend/src/tests/weather.test.tsx b/frontend/src/tests/weather.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/tests/weather.test.tsx
+@@ -0,0 +1,41 @@
++// @vitest-environment jsdom
++import { it, expect, vi, afterEach } from "vitest";
++import { cleanup,render,screen,fireEvent } from "@testing-library/react";
++import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
++import {Weather,parseWeather,weatherURL} from "../components/Weather";
++import {Space,type Context} from "../store/view";
++import geo from "../../public/geography/maharashtra.json";
++import type {Geo} from "../model";
++const points=(geo as Geo).features.map(f=>f.properties);
++const pune=points.find(p=>p.name==="Pune")!;
++const fixture={latitude:18.523726,longitude:73.86876,utc_offset_seconds:19800,
++  current:{time:"2026-12-18T00:30",interval:900,temperature_2m:20.4,relative_humidity_2m:51,precipitation:0},
++  daily:{time:Array.from({length:14},(_,i)=>"2026-12-"+(18+i)),
++    temperature_2m_max:[31.6,31.7,32.2,31.7,32.3,32,31.7,31.2,31.6,32.5,32.4,32.6,33,31.9],
++    temperature_2m_min:[16.5,18,18.6,18.3,19.4,19.9,18.3,17.8,18.7,19.5,18.6,18.8,18.6,19.1],
++    precipitation_sum:Array(14).fill(0)}};
++const batch=points.map(p=>({...fixture,latitude:p.xy[1],longitude:p.xy[0]}));
++afterEach(()=>{cleanup();vi.unstubAllGlobals()});
++it("accepts the Pune response and rejects missing days",()=>{
++  expect(parseWeather(fixture,[pune])[0].current.temperature_2m).toBe(20.4);
++  expect(()=>parseWeather({...fixture,daily:{...fixture.daily,time:[]}},[pune])).toThrow();
++});
++it("pairs coordinates and rejects incomplete batches",()=>{
++  const url=new URL(weatherURL(points));
++  expect(url.searchParams.get("latitude")?.split(",").length).toBe(36);
++  expect(url.searchParams.get("longitude")).toBe(points.map(p=>p.xy[0]).join(","));
++  expect(()=>parseWeather(batch.slice(1),points)).toThrow();
++});
++it("switches districts without a second request and preserves missing precipitation",async()=>{
++  const data=structuredClone(batch);
++  data[0].current.precipitation=null as unknown as number;
++  const fetcher=vi.fn(async()=>({ok:true,json:async()=>data}));
++  vi.stubGlobal("fetch",fetcher);
++  const value={geo,d:pune,rows:points} as unknown as Context;
++  render(<QueryClientProvider client={new QueryClient()}><Space.Provider value={value}><Weather/></Space.Provider></QueryClientProvider>);
++  await screen.findByText("20.4 °C");
++  expect(screen.getAllByRole("row",{hidden:true})).toHaveLength(15);
++  fireEvent.change(screen.getByRole("combobox"),{target:{value:points[0].id}});
++  expect(screen.getByText(/Precipitation — over 15 min/)).toBeTruthy();
++  expect(fetcher).toHaveBeenCalledTimes(1);
++});

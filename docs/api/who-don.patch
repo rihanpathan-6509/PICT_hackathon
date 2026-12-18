@@ -1,0 +1,138 @@
+diff --git a/frontend/src/pages/Command.tsx b/frontend/src/pages/Command.tsx
+--- a/frontend/src/pages/Command.tsx
++++ b/frontend/src/pages/Command.tsx
+@@ -1,4 +1,5 @@
+ import { lazy } from "react";
++import { WhoNews } from "@/components/WhoNews";
+ import { Weather } from "@/components/Weather";
+ import {
+   TriangleAlert,
+@@ -356,6 +357,7 @@
+         </Panel>
+       </div>
+       <Weather />
++      <WhoNews />
+       <div className="split">
+         <Panel title="Disease trends" action={<More to="/horizon" />}>
+           <Trend rows={covered.length ? covered : detailLoadedRows.length ? detailLoadedRows : rows} />
+diff --git a/frontend/vite.config.ts b/frontend/vite.config.ts
+--- a/frontend/vite.config.ts
++++ b/frontend/vite.config.ts
+@@ -2,8 +2,27 @@
+ import react from "@vitejs/plugin-react";
+ import tailwind from "@tailwindcss/vite";
+ import { fileURLToPath } from "node:url";
++import { whoURL } from "./src/services/who";
+ export default defineConfig(({ mode }) => ({
+-  plugins: [react(), tailwind()],
++  plugins: [react(), tailwind(), {
++    name: "who-public-reports",
++    configureServer(server) {
++      server.middlewares.use("/who-reports", async (req,res) => {
++        if (req.method !== "GET") { res.statusCode=405; res.end(); return; }
++        res.setHeader("Content-Type","application/json");
++        try {
++          const upstream=await fetch(whoURL,{signal:AbortSignal.timeout(12000)});
++          if (!upstream.ok) throw Error("WHO request failed");
++          const body=await upstream.json();
++          res.setHeader("Cache-Control","public, max-age=900");
++          res.end(JSON.stringify(body));
++        } catch {
++          res.statusCode=502;
++          res.end(JSON.stringify({error:"WHO unavailable"}));
++        }
++      });
++    }
++  }],
+   build: {
+     rollupOptions: {
+       output: {
+diff --git a/frontend/src/services/who.ts b/frontend/src/services/who.ts
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/services/who.ts
+@@ -0,0 +1,20 @@
++export const whoURL = "https://www.who.int/api/news/diseaseoutbreaknews?$orderby=PublicationDateAndTime%20desc&$top=10&$select=Id,Title,OverrideTitle,UseOverrideTitle,PublicationDateAndTime,UrlName";
++export const whoIndex = "https://www.who.int/emergencies/disease-outbreak-news";
++type Item = { title: string; date: string; href: string };
++export function parseWHO(payload: unknown, now = Date.now()): Item[] {
++  const rows = (payload as {value?:unknown})?.value;
++  if (!Array.isArray(rows)) throw Error("Missing WHO report list");
++  const items = new Map<string,Item>();
++  for (const r of rows) {
++    const title = (r?.UseOverrideTitle && r.OverrideTitle) || r?.Title;
++    const slug = r?.UrlName;
++    const time = Date.parse(r?.PublicationDateAndTime);
++    if (typeof title !== "string" || !title.trim() || typeof slug !== "string" ||
++        !/^[a-z0-9][a-z0-9_.-]*$/i.test(slug) || !Number.isFinite(time) || time>now) continue;
++    const date = new Date(time).toISOString().slice(0,10);
++    if (!items.has(slug) || items.get(slug)!.date < date)
++      items.set(slug,{title:title.trim(),date,href:whoIndex+"/item/"+slug});
++  }
++  if (!items.size && rows.length) throw Error("Invalid WHO reports");
++  return [...items.values()].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
++}
+diff --git a/frontend/src/components/WhoNews.tsx b/frontend/src/components/WhoNews.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/components/WhoNews.tsx
+@@ -0,0 +1,26 @@
++import { useQuery } from "@tanstack/react-query";
++import { Panel } from "./Common";
++import { parseWHO, whoIndex, whoURL } from "@/services/who";
++
++export function WhoNews() {
++  const feed = useQuery({
++    queryKey:["who-don"], staleTime:3600000, refetchInterval:3600000, retry:1,
++    queryFn:async ({signal})=>{
++      const res=await fetch(import.meta.env.DEV ? "/who-reports" : whoURL,
++        {signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]),credentials:"omit",referrerPolicy:"no-referrer"});
++      if (!res.ok) throw Error("WHO unavailable");
++      return parseWHO(await res.json());
++    }
++  });
++  return <Panel title="WHO Disease Outbreak News" action={<a href={whoIndex} target="_blank" rel="noreferrer">View all ↗</a>}>
++    <small>Global reports from WHO · Separate from district alerts and risk scores</small>
++    {feed.isPending && <p role="status">Checking WHO reports…</p>}
++    {feed.isError && <p role="status">{feed.data ? "Refresh failed. Showing cached reports." : "Reports unavailable."} <button onClick={()=>feed.refetch()}>Retry</button></p>}
++    {feed.data?.length===0 && <p>No reports returned.</p>}
++    {feed.data?.map(item=><div key={item.href} style={{padding:"10px 0",borderBottom:"1px solid #87939f33"}}>
++      <time dateTime={item.date} style={{display:"inline-block",minWidth:110,fontSize:13}}>{item.date}</time>
++      <a style={{textDecoration:"underline"}} href={item.href} target="_blank" rel="noreferrer">{item.title} ↗</a>
++    </div>)}
++    {feed.data && <small>Last checked {new Date(feed.dataUpdatedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</small>}
++  </Panel>;
++}
+diff --git a/frontend/src/tests/who.test.tsx b/frontend/src/tests/who.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/frontend/src/tests/who.test.tsx
+@@ -0,0 +1,28 @@
++// @vitest-environment jsdom
++import {it,expect,vi} from "vitest";
++import {render,screen} from "@testing-library/react";
++import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
++import {parseWHO} from "../services/who";
++import {WhoNews} from "../components/WhoNews";
++const value=[
++ {Title:"Indonesia",UrlName:"2008_01_21-en",PublicationDateAndTime:"2008-01-21T00:00:00Z"},
++ {Title:"China",UrlName:"2013_04_14-en",PublicationDateAndTime:"2013-04-14T00:00:00Z"},
++ {Title:"MERS",UseOverrideTitle:true,OverrideTitle:"Saudi Arabia",UrlName:"middle-east-respiratory-syndrome-coronavirus---saudi-arabia",PublicationDate:"2024-02-23T17:30:36Z",PublicationDateAndTime:"2015-01-05T11:00:00Z"}
++];
++it("uses report dates and removes duplicate items",()=>{
++ const list=parseWHO({value:[...value,...value]});
++ expect(list.map(i=>i.date)).toEqual(["2015-01-05","2013-04-14","2008-01-21"]);
++ expect(list[0].title).toBe("Saudi Arabia");
++});
++it("rejects malformed data and external URL slugs",()=>{
++ expect(()=>parseWHO({})).toThrow();
++ expect(()=>parseWHO({value:[{...value[0],UrlName:"//other.example"}]})).toThrow();
++});
++it("renders WHO links from the feed",async()=>{
++ vi.stubGlobal("fetch",vi.fn(async()=>({ok:true,json:async()=>({value})})));
++ try {
++  render(<QueryClientProvider client={new QueryClient()}><WhoNews/></QueryClientProvider>);
++  const a=await screen.findByRole("link",{name:/Saudi Arabia/});
++  expect(a.getAttribute("href")).toBe("https://www.who.int/emergencies/disease-outbreak-news/item/"+value[2].UrlName);
++ } finally {vi.unstubAllGlobals()}
++});

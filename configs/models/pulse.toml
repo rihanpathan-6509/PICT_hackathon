@@ -1,0 +1,25 @@
+# Provisional development values. Calibrate only on held-out validation periods.
+alpha = 0.20
+history_days = 28
+min_history = 14
+max_gap_days = 3
+scale_floor = 1.0
+min_completeness = 0.80
+min_timeliness = 0.75
+max_backlog_fraction = 0.15
+fixed_cases = 20
+rolling_sigma = 3.0
+ewma_bounds = [1.0, 4.0]
+forest_bounds = [0.48, 0.70]
+ewma_weight = 0.70
+forest_weight = 0.30
+min_z = 1.5
+immediate_z = 5.0
+watch = 0.40
+high = 0.65
+critical = 0.85
+persistence_days = 2
+clear_days = 2
+trees = 100
+max_samples = 256
+min_normal_days = 28

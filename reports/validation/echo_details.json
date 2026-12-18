@@ -1,0 +1,453 @@
+{
+  "simulation_run_id": "run_demo",
+  "inference_run_id": "inf_echo_demo",
+  "data_mode": "mock",
+  "as_of_timestamp": "2023-02-15T18:29:59+00:00",
+  "model_version": "echo-v1",
+  "ledger_used": true,
+  "findings": [
+    {
+      "district_id": "DEMO-D01",
+      "date": "2023-02-15",
+      "metrics": {
+        "expected": 2,
+        "received": 1,
+        "on_time": 1,
+        "completeness": 0.5,
+        "timeliness": 1.0,
+        "on_time_coverage": 0.5,
+        "field_completeness": 1.0,
+        "field_rates": {
+          "valid_tests": 1.0,
+          "positive_tests": 1.0
+        },
+        "field_observations": 1,
+        "backlog": 1,
+        "mean_delay_hours": 0.0,
+        "max_overdue_hours": 4.499722222222222,
+        "reliability": 0.65,
+        "affected": [
+          "F04"
+        ]
+      },
+      "facilities": {
+        "F01": {
+          "expected": 1,
+          "received": 1,
+          "on_time": 1,
+          "completeness": 1.0,
+          "timeliness": 1.0,
+          "on_time_coverage": 1.0,
+          "field_completeness": 1.0,
+          "field_rates": {
+            "valid_tests": 1.0,
+            "positive_tests": 1.0
+          },
+          "field_observations": 1,
+          "backlog": 0,
+          "mean_delay_hours": 0.0,
+          "max_overdue_hours": null,
+          "reliability": 1.0,
+          "affected": []
+        },
+        "F04": {
+          "expected": 1,
+          "received": 0,
+          "on_time": 0,
+          "completeness": 0.0,
+          "timeliness": null,
+          "on_time_coverage": 0.0,
+          "field_completeness": null,
+          "field_rates": {},
+          "field_observations": 0,
+          "backlog": 1,
+          "mean_delay_hours": null,
+          "max_overdue_hours": 4.499722222222222,
+          "reliability": 0.0,
+          "affected": [
+            "F04"
+          ]
+        }
+      },
+      "reports": [
+        {
+          "report_id": "R1_45",
+          "facility_id": "F01",
+          "event_date": "2023-02-15",
+          "due_at": "2023-02-15T14:00:00Z",
+          "submitted_at": "2023-02-15T12:00:00Z",
+          "received_at": "2023-02-15T12:00:00Z",
+          "accepted_at": "2023-02-15T12:00:00Z",
+          "revision": 1,
+          "status": "accepted",
+          "is_nil": false,
+          "fields": 1.0,
+          "presence": {
+            "valid_tests": true,
+            "positive_tests": true
+          },
+          "submission_delay_hours": 0.0,
+          "delay_hours": 0.0,
+          "overdue_hours": null
+        },
+        {
+          "report_id": "EXTRA",
+          "facility_id": "F04",
+          "event_date": "2023-02-15",
+          "due_at": "2023-02-15T14:00:00Z",
+          "submitted_at": null,
+          "received_at": null,
+          "accepted_at": null,
+          "revision": null,
+          "status": "missing",
+          "is_nil": null,
+          "fields": null,
+          "presence": null,
+          "submission_delay_hours": null,
+          "delay_hours": null,
+          "overdue_hours": 4.499722222222222
+        }
+      ],
+      "prior_completeness": 1.0,
+      "blind_spot": true,
+      "severity": "critical",
+      "backlog_spike": false,
+      "corroborated": true,
+      "lifecycle": "opened",
+      "notification_key": "echo/mock/run_demo/DEMO-D01/2023-02-15/3",
+      "evidence": [
+        {
+          "engine": "echo",
+          "metric": "expected",
+          "value": 2.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "accepted",
+          "value": 1.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "backlog",
+          "value": 1.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "late_prior_releases",
+          "value": 0.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "completeness",
+          "value": 0.5,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "timeliness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "on_time_coverage",
+          "value": 0.5,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "field_completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "prior_completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "reliability",
+          "value": 0.65,
+          "unit": "index",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "elevated_cases",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "high_positivity",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "nearby_burden",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "reasons",
+          "value": "LOW_COVERAGE,HISTORICAL_DROP,LOW_RELIABILITY",
+          "unit": "flags",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D01/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        }
+      ]
+    },
+    {
+      "district_id": "DEMO-D02",
+      "date": "2023-02-15",
+      "metrics": {
+        "expected": 1,
+        "received": 1,
+        "on_time": 0,
+        "completeness": 1.0,
+        "timeliness": 0.0,
+        "on_time_coverage": 0.0,
+        "field_completeness": 0.5,
+        "field_rates": {
+          "valid_tests": 1.0,
+          "positive_tests": 0.0
+        },
+        "field_observations": 1,
+        "backlog": 0,
+        "mean_delay_hours": 2.0,
+        "max_overdue_hours": null,
+        "reliability": 0.575,
+        "affected": [
+          "F02"
+        ]
+      },
+      "facilities": {
+        "F02": {
+          "expected": 1,
+          "received": 1,
+          "on_time": 0,
+          "completeness": 1.0,
+          "timeliness": 0.0,
+          "on_time_coverage": 0.0,
+          "field_completeness": 0.5,
+          "field_rates": {
+            "valid_tests": 1.0,
+            "positive_tests": 0.0
+          },
+          "field_observations": 1,
+          "backlog": 0,
+          "mean_delay_hours": 2.0,
+          "max_overdue_hours": null,
+          "reliability": 0.575,
+          "affected": [
+            "F02"
+          ]
+        }
+      },
+      "reports": [
+        {
+          "report_id": "R2_45",
+          "facility_id": "F02",
+          "event_date": "2023-02-15",
+          "due_at": "2023-02-15T14:00:00Z",
+          "submitted_at": "2023-02-15T12:00:00Z",
+          "received_at": "2023-02-15T12:00:00Z",
+          "accepted_at": "2023-02-15T16:00:00Z",
+          "revision": 1,
+          "status": "partial",
+          "is_nil": false,
+          "fields": 0.5,
+          "presence": {
+            "valid_tests": true,
+            "positive_tests": false
+          },
+          "submission_delay_hours": 0.0,
+          "delay_hours": 2.0,
+          "overdue_hours": null
+        }
+      ],
+      "prior_completeness": 1.0,
+      "blind_spot": true,
+      "severity": "critical",
+      "backlog_spike": false,
+      "corroborated": false,
+      "lifecycle": "opened",
+      "notification_key": "echo/mock/run_demo/DEMO-D02/2023-02-15/3",
+      "evidence": [
+        {
+          "engine": "echo",
+          "metric": "expected",
+          "value": 1.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "accepted",
+          "value": 1.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "backlog",
+          "value": 0.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "late_prior_releases",
+          "value": 0.0,
+          "unit": "reports",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "timeliness",
+          "value": 0.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "on_time_coverage",
+          "value": 0.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "field_completeness",
+          "value": 0.5,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "prior_completeness",
+          "value": 1.0,
+          "unit": "fraction",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "reliability",
+          "value": 0.575,
+          "unit": "index",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "elevated_cases",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "high_positivity",
+          "value": false,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "nearby_burden",
+          "value": true,
+          "unit": "flag",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        },
+        {
+          "engine": "echo",
+          "metric": "reasons",
+          "value": "LATE,PARTIAL_FIELDS,LOW_RELIABILITY",
+          "unit": "flags",
+          "source_ref": "run_demo/inf_echo_demo/DEMO-D02/2023-02-15",
+          "observed_at": "2023-02-15T18:29:59Z",
+          "model_version": "echo-v1"
+        }
+      ]
+    }
+  ]
+}
