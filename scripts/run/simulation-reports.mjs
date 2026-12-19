@@ -8,7 +8,7 @@ const reportId=channel=>[facilities[channel],channel,date].join('_');
 
 // Each portal represents a synthetic district aggregate. Keep Solapur's existing
 // IDs for saved examples. Untouched districts keep their dated replay inputs.
-export async function setupReporting({db,run,password_hash,ref,week,aggregateReports,names}){
+export async function setupReporting({db,run,password_hash,ref,week,aggregateReports,names,hashForAccount}){
   const days=Object.keys(week).sort();
   assert.equal(days.length,7);
   const following=week[days[0]];
@@ -47,7 +47,16 @@ export async function setupReporting({db,run,password_hash,ref,week,aggregateRep
   }
   await db.facilities.insertMany(sites);
   await db.schedules.insertMany(schedules);
+  if (hashForAccount) {
+    for (const user of users) user.password_hash = await hashForAccount(user.email_normalized);
+  }
   await db.users.insertMany(users);
+  return prepareReportingWeek({db,run,ref,week,aggregateReports});
+}
+
+export function prepareReportingWeek({db,run,ref,week,aggregateReports}){
+  const days=Object.keys(week).sort();
+  const ids=week[days[0]].resources.map(row=>row.district_id);
   return async (session,job)=>{
     const {as_of_timestamp,inference_run_id}=job;
     assert.equal(job.simulation_run_id,run.simulation_run_id);

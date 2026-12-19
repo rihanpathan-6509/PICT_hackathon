@@ -10,7 +10,12 @@ try {
   const settings = config();
   await connect(process.env.MONGODB_URI);
   await migrate();
-  const client = createClient(settings);
+  let client = createClient(settings);
+  let prepare;
+  if (process.env.EPIWATCH_HOSTED_WEEK) {
+    const { startHostedReplay } = await import('./services/hostedReplay.js');
+    ({ client, prepare } = await startHostedReplay(process.env.EPIWATCH_HOSTED_WEEK, client));
+  }
   const server = createApp(settings, client, logger).listen(
     settings.port,
     process.env.HOST || '127.0.0.1',
@@ -20,7 +25,7 @@ try {
     timer;
   async function poll() {
     try {
-      await workOnce(client, logger);
+      await workOnce(client, logger, prepare);
     } catch (err) {
       logger.error({ type: err.name }, 'Worker unavailable');
     }

@@ -1,0 +1,77 @@
+name: epiwatch-stage
+x-build: &build
+  context: ../..
+  dockerfile: deployment/staging/Dockerfile
+services:
+  prepare:
+    build: { <<: *build, target: ml }
+    user: "0:0"
+    network_mode: none
+    command: ["python", "prepare.py"]
+    volumes:
+      - /opt/epiwatch-kit/data:/srv/data:ro
+      - week:/replay
+  ml:
+    build: { <<: *build, target: ml }
+    restart: unless-stopped
+    networks: [inference]
+    environment:
+      EPIWATCH_INTERNAL_TOKEN: ${ML_TOKEN:?Set ML_TOKEN}
+      EPIWATCH_PULSE_VERSION: sim-ops-v3
+      EPIWATCH_HORIZON_VERSION: sim-ops-v2
+      EPIWATCH_NEXUS_GRAPH: /srv/data/processed/sim_001_v2/graph.json
+      EPIWATCH_HORIZON_CAPACITY: /srv/data/processed/sim_001_v2/capacity.json
+      EPIWATCH_ECHO_POLICY: /srv/configs/models/echo_sim_v3.toml
+    volumes:
+      - /opt/epiwatch-kit/data:/srv/data:ro
+      - /opt/epiwatch-kit/ml/artifacts:/srv/ml/artifacts:ro
+    healthcheck:
+      test: ["CMD","python","-c","import json,os,urllib.request as u; r=u.Request('http://localhost:8000/internal/v1/health',headers={'X-Internal-Token':os.environ['EPIWATCH_INTERNAL_TOKEN']}); assert json.load(u.urlopen(r,timeout=5))['ready']"]
+      interval: 15s
+      timeout: 8s
+      retries: 8
+  backend:
+    build: { <<: *build, target: api }
+    restart: unless-stopped
+    networks: [default, inference]
+    depends_on:
+      prepare: { condition: service_completed_successfully }
+      ml: { condition: service_healthy }
+    environment:
+      APP_ORIGIN: https://${DOMAIN:?Set DOMAIN}
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI:?Set MONGODB_URI}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD}
+      ML_URL: http://ml:8000
+      ML_TOKEN: ${ML_TOKEN:?Set ML_TOKEN}
+      ML_TIMEOUT_MS: 120000
+      EPIWATCH_HOSTED_WEEK: /replay/week.json
+    volumes:
+      - week:/replay:ro
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:4000/health').then(async r=>{if(!r.ok || (await r.json()).data?.db!=='ok')process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 20s
+      retries: 8
+  web:
+    build: { <<: *build, target: web }
+    restart: unless-stopped
+    depends_on:
+      backend: { condition: service_healthy }
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certificates:/data
+      - caddy-config:/config
+volumes:
+  week:
+  certificates:
+  caddy-config:
+networks:
+  inference:
+    internal: true
