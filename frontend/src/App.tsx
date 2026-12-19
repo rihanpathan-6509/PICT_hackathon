@@ -239,6 +239,8 @@ function AnalyticsWorkspace({
   const runStorageKey = `epi_run_${mock ? "mock" : "backend"}_${user.user_id}`;
   const [selectedRunId, setSelectedRunId] = useState(() => {
     try {
+      const link = new URLSearchParams(window.location.hash.slice(1));
+      if (!mock && link.get("snapshot") && link.get("run")) return link.get("run")!;
       return sessionStorage.getItem(runStorageKey) ?? "";
     } catch {
       return "";
@@ -277,6 +279,21 @@ function AnalyticsWorkspace({
   const list = runs.data ?? [],
     run = list.find((r) => r.simulation_run_id === selectedRunId) ?? list[0];
 
+  const { pathname } = useLocation();
+  const historyPage = ["/", "/pulse", "/echo", "/nexus", "/horizon", "/prism", "/data-trust"].includes(pathname);
+  const [past, setPast] = useState<{ runId: string; pin: string } | undefined>(() => {
+    const link = new URLSearchParams(window.location.hash.slice(1));
+    const runId = link.get("run"), pin = link.get("snapshot");
+    return !mock && runId && pin ? { runId, pin } : undefined;
+  });
+  const historyPin = historyPage && past?.runId === run?.simulation_run_id ? past?.pin : undefined;
+  useEffect(() => {
+    if (!historyPage || (run && past?.runId !== run.simulation_run_id)) setPast(undefined);
+    if (new URLSearchParams(window.location.hash.slice(1)).has("snapshot"))
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+  }, [historyPage, run?.simulation_run_id, past?.runId]);
+  const selectedPin = historyPin ?? run?.current_inference_run_id;
+
   // Mock mode builds full snapshot synchronously
   const mockSnap = useQuery<Snapshot>({
     placeholderData: (previous) => previous,
@@ -298,10 +315,10 @@ function AnalyticsWorkspace({
       user.user_id,
       user.role,
       run?.simulation_run_id,
-      run?.current_inference_run_id,
+      selectedPin,
     ],
     enabled: Boolean(!mock && run && geography.data),
-    queryFn: ({ signal }) => api.loadOverviewSnapshot(run!, user, signal),
+    queryFn: ({ signal }) => api.loadOverviewSnapshot({ ...run!, current_inference_run_id: selectedPin ?? null }, user, signal),
   });
 
   const baseSnap = mock ? mockSnap.data : overviewQuery.data;
@@ -396,7 +413,7 @@ function AnalyticsWorkspace({
     }
   }, [composedBackendSnap]);
 
-  const s = mock ? mockSnap.data : (composedBackendSnap ?? remote);
+  const s = mock ? mockSnap.data : (composedBackendSnap ?? (remote?.pin === selectedPin && remote?.run === run?.simulation_run_id ? remote : undefined));
 
   useLayoutEffect(() => {
     view.set({
@@ -406,6 +423,34 @@ function AnalyticsWorkspace({
       cases: s?.cases ?? [],
     });
   }, [s?.pin, s?.cases]);
+
+  async function browseDate(target: string) {
+    if (!run?.current_as_of_timestamp || !historyPage || lock.current) return;
+    const latest = api.dateIST(run.current_as_of_timestamp);
+    if (!target || target < run.start_date || target > latest) return;
+    fail("");
+    if (target === latest) { setPast(undefined); return; }
+    lock.current = true;
+    wait(true);
+    try {
+      const prefix = ["overview", user.user_id, user.role, run.simulation_run_id];
+      const cached = client.getQueriesData<Snapshot>({ queryKey: prefix })
+        .find(([, snap]) => snap?.date === target)?.[1];
+      const pin = cached?.pin ?? (await api.get<{ inference_run_id: string }>("replay/snapshot", {
+        simulation_run_id: run.simulation_run_id, date: target,
+      })).inference_run_id;
+      await client.fetchQuery({
+        queryKey: [...prefix, pin],
+        queryFn: ({ signal }) => api.loadOverviewSnapshot({ ...run, current_inference_run_id: pin }, user, signal),
+      });
+      setPast({ runId: run.simulation_run_id, pin });
+    } catch (e) {
+      fail(String(e));
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+  }
 
   async function choose(r: Run, target: string) {
     if (
@@ -557,7 +602,9 @@ function AnalyticsWorkspace({
         d,
         geo: geography.data,
         admin,
-        canWrite: hasPermission(user, "investigations:write"),
+        canWrite: !historyPin && hasPermission(user, "investigations:write"),
+        browseDate: historyPage && !mock && run?.interactive ? browseDate : undefined,
+        viewingHistory: Boolean(historyPin),
         name: (id) => s.rows.find((x) => x.id === id)?.name ?? id,
         logout,
         runs: list,

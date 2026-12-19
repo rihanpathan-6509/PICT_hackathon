@@ -10,7 +10,7 @@ import { portalRead, template } from '../services/portal.js';
 import { isReporter, interactive } from '../services/reports.js';
 import { readBridge } from '../services/workflow.js';
 import db from '../models/index.js';
-import { check, allowed, scope, iso, shift, pick } from '../core/utils.js';
+import { check, allowed, scope, iso, shift, pick, cutoff, localDay } from '../core/utils.js';
 import {
   context,
   getRun,
@@ -91,6 +91,18 @@ export async function readApi(path, { user, params, query }) {
   const run = await getRun(user, q.simulation_run_id);
   if (path.startsWith('reports/') || path === 'reporting/accounts')
     return portalRead(path, run, q, user);
+  if (path === 'replay/snapshot') {
+    allowed(user, 'state_admin', 'district_officer', 'analyst');
+    check(run.current_as_of_timestamp && q.date >= run.start_date &&
+      q.date <= localDay(run.current_as_of_timestamp), 404, 'No published snapshot for this day');
+    const snapshot = await db.inferences.findOne({
+      simulation_run_id: run.simulation_run_id, data_mode: run.data_mode,
+      as_of_timestamp: { $gt: cutoff(shift(q.date, -1)), $lte: cutoff(q.date) },
+      status: { $in: ['succeeded', 'partial'] },
+    }, 'inference_run_id').sort({ as_of_timestamp: -1, _id: -1 }).lean();
+    check(snapshot, 404, 'No published snapshot for this day');
+    return { data: { inference_run_id: snapshot.inference_run_id } };
+  }
   const ctx = await context(run, q.inference_run_id);
   if (path.startsWith('bridge/')) return readBridge(path, ctx, q, user);
   const { filter, meta, date, observed, snap } = ctx;

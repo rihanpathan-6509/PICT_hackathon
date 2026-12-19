@@ -193,6 +193,14 @@
       "name": "2 · Published snapshot of 17 September",
       "item": [
         {
+          "name": "Find the published snapshot by date",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/replay/snapshot?simulation_run_id=run_demo&date=2023-09-17"
+          }
+        },
+        {
           "name": "District master",
           "request": {
             "method": "GET",

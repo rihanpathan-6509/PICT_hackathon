@@ -174,7 +174,7 @@ function ExternalSources(){
 }
 
 export default function Command() {
-  const { s, rows, user, mock, loadingDistrict, runs } = useSpace(),
+  const { s, rows, user, mock, loadingDistrict, runs, viewingHistory } = useSpace(),
     { cases } = useView();
 
   const known = rows.filter((d) => d.cases != null);
@@ -238,7 +238,7 @@ export default function Command() {
 
   return (
     <>
-      {s.run === "sim_001" && !mock && user.role === "state_admin" &&
+      {!viewingHistory && s.run === "sim_001" && !mock && user.role === "state_admin" &&
         runs.some(r => r.simulation_run_id === s.run && r.interactive && r.data_mode === "simulation") && (
           <p className="report-window" role="status">{s.date === "2024-10-21"
             ? "Solapur reporting is open. Submit hospital and lab reports, then select Next day to run the analysis."

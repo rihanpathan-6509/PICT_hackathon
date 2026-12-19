@@ -41,6 +41,8 @@ export type Context = {
   reload: () => void;
   runs: Run[];
   choose: (r: Run, date: string) => void;
+  browseDate?: (date: string) => void;
+  viewingHistory?: boolean;
   busy: boolean;
   requestDistrictDetail?: (districtId: string) => void;
   loadingDistrict?: boolean;

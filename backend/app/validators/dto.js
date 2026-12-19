@@ -322,6 +322,7 @@ export const responses = {
   'auth/refresh': user,
   'auth/logout': z.object({ status }),
   'auth/me': user,
+  'replay/snapshot': z.object({ inference_run_id: key }),
   'simulation-runs': list(
     z.object({
       simulation_run_id: key,

@@ -383,6 +383,11 @@ describe('EpiWatch', () => {
     expect(await workOnce(client)).toBe(true);
     const done = await state.get('jobs/' + job.job_id, {}).expect(200);
     expect(done.body.data.status).toBe('partial');
+    const prior = await state.get('replay/snapshot', { ...run, date: '2023-09-17' }).expect(200);
+    expect(prior.body.data.inference_run_id).toBe(overview.meta.inference_run_id);
+    const latest = await state.get('replay/snapshot', { ...run, date: body.target_date }).expect(200);
+    expect(latest.body.data.inference_run_id).toBe(job.inference_run_id);
+    await state.get('replay/snapshot', { ...run, date: '2023-09-19' }).expect(404);
     expect((await state.get('overview', run)).body.meta.inference_run_id).toBe(job.inference_run_id);
     expect((await state.get('overview')).body.data).toEqual(overview.data);
     await state.post('replay/day', body).expect(409);

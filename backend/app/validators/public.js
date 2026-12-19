@@ -52,6 +52,7 @@ export const queries = {
     target_id: key,
   }),
   'simulation-runs': z.strictObject({}),
+  'replay/snapshot': z.strictObject({ ...run, date: day }),
   districts: z.strictObject({ ...filter, geometry: z.enum(['true', 'false']).optional() }),
   facilities: z.strictObject({ ...common, ...district, ...paged }),
   overview: z.strictObject(filter),

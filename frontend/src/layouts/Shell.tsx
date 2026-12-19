@@ -498,8 +498,15 @@ export function Replay() {
       </div>
       <div className="steps">
         {forwardOnly ? <>
-          <input type="date" aria-label="Replay date" value={s.date} readOnly />
-          {canReplay && <button className="primary" aria-label="Next day"
+          {space.browseDate && <button className="icon" aria-label="Previous day" title="Previous day"
+            disabled={busy || s.date <= run.start_date}
+            onClick={() => space.browseDate?.(shift(s.date, -1))}><ChevronLeft /></button>}
+          <input type="date" aria-label="Replay date" value={s.date}
+            min={run.start_date} max={run.current_as_of_timestamp ? dateIST(run.current_as_of_timestamp) : s.date}
+            readOnly={!space.browseDate} disabled={busy}
+            onChange={(e) => space.browseDate?.(e.target.value)} />
+          {space.viewingHistory && run.current_as_of_timestamp ? <button className="control" disabled={busy}
+            onClick={() => space.browseDate?.(dateIST(run.current_as_of_timestamp!))}>Return to latest</button> : canReplay && <button className="primary" aria-label="Next day"
             disabled={disabled || s.date >= run.end_date}
             onClick={()=>choose(run,shift(s.date,1))}>
             {busy ? "Processing..." : s.date >= run.end_date ? "Replay complete" : "Next day"}
