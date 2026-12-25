@@ -15,7 +15,9 @@ import { indexURL, bulletins } from '../frontend/src/services/idsp.ts';
 
 const require = createRequire(new URL('../backend/package.json', import.meta.url));
 const express = require('express'), bcrypt = require('bcrypt'), logger = require('pino')();
-const settings = config(), client = createClient(settings);
+const settings = config();
+settings.allowedOrigins = [settings.origin, 'https://epiwatch-pict-swanand.vercel.app'];
+const client = createClient(settings);
 const read = name => JSON.parse(readFileSync(resolve('data/processed/sim_001_v2',name),'utf8'));
 const input=read('replay_request.json'), following=read('following_request.json'), names=read('district_names.json');
 const { simulation_run_id, data_mode, feature_version, config_version, snapshot_version, inference_run_id } = input;
