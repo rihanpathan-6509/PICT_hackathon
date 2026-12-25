@@ -13,14 +13,15 @@ const dto = (u, csrf_token) => ({
   email: u.email_normalized,
   csrf_token,
 });
-export function authentication({ origin, secure, secret }) {
+export function authentication({ origin, allowedOrigins, secure, secret }) {
+  const permitted = new Set([origin, ...(allowedOrigins || [])]);
   const cookie = { httpOnly: true, sameSite: 'lax', secure, path: '/' };
   const csrf = (sid) =>
     createHmac('sha256', secret)
       .update('csrf:' + sid)
       .digest('hex');
   function verifyMutation(req, sid) {
-    check(req.get('origin') === origin, 403, 'Origin required');
+    check(permitted.has(req.get('origin')), 403, 'Origin required');
     const token = Buffer.from(req.get('x-csrf-token') || '');
     check(
       token.length === 64 && timingSafeEqual(token, Buffer.from(csrf(sid))),
