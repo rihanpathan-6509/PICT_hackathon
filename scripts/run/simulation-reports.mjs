@@ -8,9 +8,10 @@ const reportId=channel=>[facilities[channel],channel,date].join('_');
 
 // Two district-wide synthetic reporting channels replace only the day's
 // fever, testing and coverage inputs. Cases remain independently simulated.
-export async function setupReporting({db,run,password_hash,ref,following,aggregateReports}){
+export async function setupReporting({db,run,password_hash,ref,following,aggregateReports,initialize=true}){
   assert.equal(following.simulation_run_id,run.simulation_run_id);
   assert.equal(following.data_mode,'simulation');
+  if(initialize){
   for(const [channel,facility_id] of Object.entries(facilities)){
     const type=channel==='lab'?'laboratory':'hospital';
     await db.facilities.create({...ref,district_id,facility_id,name:'Solapur demo '+type,
@@ -23,6 +24,7 @@ export async function setupReporting({db,run,password_hash,ref,following,aggrega
     await db.users.create({user_id:'demo_'+role,role,email_normalized:role+'@demo.invalid',
       password_hash,active:true,district_ids:role==='analyst'?following.resources.map(r=>r.district_id):[district_id],
       facility_ids:facility?[facility]:[]});
+  }
   }
   return async (session,job)=>{
     const {as_of_timestamp,inference_run_id}=job;
