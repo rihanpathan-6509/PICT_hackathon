@@ -45,7 +45,7 @@ export function createApp(config, client = createClient(config), logger = pino()
   });
   app.use(
     helmet(),
-    cors({ origin: config.origin, credentials: true }),
+    cors({ origin: config.allowedOrigins || config.origin, credentials: true }),
     limiter(300),
     express.json({ limit: '64kb' }),
     cookieParser(),
