@@ -36,14 +36,15 @@ def graph():
     g.save(proc/'graph.json')
     return [Adjacency(**r) for r in adjacency.to_dict('records')]
 
-def snapshots(replay_day=None):
+def snapshots(replay_day=None, *, requests_only=False):
     if replay_day is None:
         adj=graph()
     else:
         adj=[Adjacency(**r) for r in pd.read_parquet(refs/'adjacency.parquet').to_dict('records')]
     settings=Settings.load().model_copy(update=dict(nexus_graph=proc/'graph.json',pulse_version='sim-ops-v3',horizon_version='sim-ops-v2',horizon_capacity=proc/'capacity.json',echo_manifest=None,echo_policy=echo_policy))
-    registry=pulse_registry(settings)
-    assert not registry.failures,registry.failures
+    registry=None if requests_only else pulse_registry(settings)
+    if registry is not None:
+        assert not registry.failures,registry.failures
     start=replay_day-timedelta(days=55) if replay_day else date(2023,11,1)
     end=replay_day or date(2025,12,31)
     frame=pq.read_table(proc/'features.parquet',filters=[('date','>=',start),('date','<=',end)])
@@ -70,7 +71,7 @@ def snapshots(replay_day=None):
             config_version=settings.config_version,feature_version=settings.feature_version,snapshot_version='daily-v2',
             observations=tuple(features[k] for k in keys),reporting=tuple(reports[k] for k in keys),
             resources=tuple(resources[d,day] for d in ids),adjacency=tuple(adj),horizon_days=14)
-        output,context=registry.infer_with_context(request)
+        output,context=(None,None) if requests_only else registry.infer_with_context(request)
         yield day,request,output,context
 
 def main():
