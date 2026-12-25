@@ -1,0 +1,24 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://epiwatch-lmxw.onrender.com/api/:path*"
+    },
+    {
+      "source": "/who-reports",
+      "destination": "https://epiwatch-lmxw.onrender.com/who-reports"
+    },
+    {
+      "source": "/idsp-weekly",
+      "destination": "https://epiwatch-lmxw.onrender.com/idsp-weekly"
+    },
+    {
+      "source": "/health",
+      "destination": "https://epiwatch-lmxw.onrender.com/health"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
