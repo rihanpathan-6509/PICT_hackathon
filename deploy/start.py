@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import signal
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,10 +20,11 @@ proc = ROOT / "data/processed/sim_001_v2"
 os.environ.update(
     EPIWATCH_PULSE_VERSION="sim-ops-v3",
     EPIWATCH_HORIZON_VERSION="sim-ops-v2",
-    EPIWATCH_HORIZON_CAPACITY=str(proc / "capacity.json"),
+    EPIWATCH_HORIZON_CAPACITY=str(proc / "capacity_hosted.json"),
     EPIWATCH_NEXUS_GRAPH=str(proc / "graph.json"),
     EPIWATCH_ECHO_POLICY=str(ROOT / "configs/models/echo_sim_v3.toml"),
     EPIWATCH_ALLOW_MOCK="false",
+    EPIWATCH_TRIM_MEMORY="1",
     EPIWATCH_INTERNAL_TOKEN=os.environ["ML_TOKEN"],
     ML_URL="http://127.0.0.1:8000",
     HOST="0.0.0.0",
@@ -37,8 +39,9 @@ with tempfile.TemporaryDirectory() as temp:
             f.write(chunk)
             if f.tell() > 20000000:
                 raise RuntimeError("Bundle exceeds expected size")
-    if hashlib.sha256(path.read_bytes()).hexdigest() != SHA:
-        raise RuntimeError("Unexpected bundle checksum")
+    with path.open("rb") as f:
+        if hashlib.file_digest(f, "sha256").hexdigest() != SHA:
+            raise RuntimeError("Unexpected bundle checksum")
     with zipfile.ZipFile(path) as z:
         for item in z.infolist():
             parts = Path(item.filename).parts
@@ -50,7 +53,8 @@ with tempfile.TemporaryDirectory() as temp:
             if not any(dest.is_relative_to(ROOT / prefix) for prefix in ("data/processed/sim_001_v2", "data/raw/synthetic/shared_simulation_state/sim_001_v2", "ml/artifacts")):
                 raise RuntimeError("Unexpected output path")
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(z.read(item))
+            with z.open(item) as source, dest.open("wb") as target:
+                shutil.copyfileobj(source, target, length=1048576)
 del token
 print("Verified bundle extracted", flush=True)
 subprocess.run([sys.executable, "-m", "deploy.prepare"], check=True)
@@ -78,7 +82,7 @@ try:
         except (OSError, urllib.error.URLError):
             time.sleep(1)
     else: raise RuntimeError("ML service did not become ready")
-    api = subprocess.Popen(["node","deploy/server.mjs"])
+    api = subprocess.Popen(["node","--expose-gc","deploy/server.mjs"])
     while api.poll() is None and ml.poll() is None: time.sleep(1)
     raise RuntimeError("A service exited")
 finally:
