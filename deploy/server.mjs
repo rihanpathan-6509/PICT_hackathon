@@ -19,14 +19,15 @@ const settings = config();
 settings.allowedOrigins = [settings.origin, 'https://epiwatch-pict-swanand.vercel.app'];
 const client = createClient(settings);
 const read = name => JSON.parse(readFileSync(resolve('data/processed/sim_001_v2',name),'utf8'));
-const input=read('replay_request.json'), following=read('following_request.json'), names=read('district_names.json');
+let input=read('replay_request.json'), names=read('district_names.json');
+const following=read('following_request.json');
 const { simulation_run_id, data_mode, feature_version, config_version, snapshot_version, inference_run_id } = input;
 const run={simulation_run_id,data_mode}, versions={feature_version,config_version,snapshot_version,graph_version:'mh-adm2-v1'};
 const as_of_timestamp=new Date(input.as_of_timestamp), day='2024-10-21';
 const district_ids=input.resources.map(r=>r.district_id);
 if(data_mode!=='simulation' || new Set(district_ids).size!==36) throw Error('Invalid simulation bundle');
 const ref={source_ref:'simulation-replay',source_version:snapshot_version};
-await connect(process.env.MONGODB_URI); await migrate();
+await connect(process.env.MONGODB_URI,{maxPoolSize:10,minPoolSize:0,maxIdleTimeMS:60000}); await migrate();
 const existing=await db.runs.findOne(run).lean();
 const password=process.env.DEMO_PASSWORD;
 if(!password || Buffer.byteLength(password)<12 || Buffer.byteLength(password)>72) throw Error('DEMO_PASSWORD required');
@@ -60,6 +61,9 @@ if(!existing){
     await client.invoke('infer',(await prepare(existing,job)).input);
   }
 }
+input=null;
+names=null;
+global.gc?.();
 const api=createApp(settings,client,logger);
 api.set('trust proxy',1);
 const app=express();
