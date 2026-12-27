@@ -1,5 +1,8 @@
 """Private v1 service. Express owns authentication of end users and all publication."""
 import logging
+import ctypes
+import gc
+import os
 import secrets
 from uuid import uuid4
 
@@ -7,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+from starlette.concurrency import run_in_threadpool
 
 from ml.inference.shield import Pins, project_wire
 from ml.common.core import Unavailable, Contract, Engine, Settings, Version, logger
@@ -38,6 +42,21 @@ def create_app(settings: Settings | None = None, registry: Registry | None = Non
     app = FastAPI(title="EpiWatch internal", version="1.0", docs_url=None,
                   redoc_url=None, openapi_url=None)
 
+    # Only enable the optional allocator trim on the memory-constrained hosted service.
+    trim = None
+    if os.environ.get("EPIWATCH_TRIM_MEMORY") == "1":
+        try:
+            trim = ctypes.CDLL(None).malloc_trim
+            trim.argtypes = [ctypes.c_size_t]
+            trim.restype = ctypes.c_int
+        except (AttributeError, OSError):
+            pass
+
+    def release_unused_memory():
+        gc.collect()
+        if trim is not None:
+            trim(0)
+
     @app.middleware("http")
     async def authenticate(request: Request, call_next):
         request.state.request_id = f"req_{uuid4().hex}"
@@ -53,6 +72,9 @@ def create_app(settings: Settings | None = None, registry: Registry | None = Non
         except Exception:
             log.error("internal failure request_id=%s", request.state.request_id)
             return error(request, 500, "INTERNAL_ERROR", "Internal failure")
+        finally:
+            if trim is not None and request.url.path in ("/internal/v1/infer", "/internal/v1/allocate", "/internal/v1/simulate"):
+                await run_in_threadpool(release_unused_memory)
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
